@@ -3368,33 +3368,6 @@ async function scanHostPc(){
     notify("PC diagnostics completed",String(data.system||"Host")+" · "+String(cpu.physicalCores||"?")+" physical / "+String(cpu.logicalCores||data.logicalCpus||"?")+" logical cores");
   }catch(error){host.textContent="Host scan unavailable · "+error.message;status.textContent="Service unavailable";notify("PC diagnostics unavailable",error.message,"error");}
 }
-
-  const host=$("#hostDiagnosticsResult"),status=$("#hostDiagnosticsStatus");
-  if(!host||!status)return;
-  host.textContent="Scanning host hardware, runtime and PATH…";status.textContent="Scanning…";
-  try{
-    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
-    const data=await KernoLocalService.hostDiagnostics(state.settings),memory=data.memory||{};
-    renderToolVersionChannels(data.toolchain||{},{pythonVersion:data.pythonVersion||""});
-    const items=[
-      ["Operating system",data.platform||data.system||"Unknown"],
-      ["CPU architecture",data.machine||"Unknown"],
-      ["Processor",String(data.processor||"Not reported")+" · "+String(data.logicalCpus||"—")+" logical CPUs"],
-      ["Physical memory",memory.totalMiB==null?"Not reported":formatBytes(memory.totalMiB*1048576)+" total · "+formatBytes((memory.availableMiB||0)*1048576)+" available"],
-      ["Python runtime",data.pythonVersion||"Unknown"],
-      ["Command environment",data.commandPrompt||"Unknown"]
-    ];
-    host.innerHTML="";
-    const grid=document.createElement("div");grid.className="host-summary-grid";
-    items.forEach(([label,value])=>{const card=document.createElement("div");card.className="host-summary-card";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);grid.append(card);});
-    host.append(grid);
-    const heading=document.createElement("h4");heading.className="host-tools-heading";heading.textContent="Detected native tools";host.append(heading);
-    const tools=document.createElement("div");tools.className="host-tool-chips";
-    Object.entries(data.toolchain||{}).forEach(([name,tool])=>{const chip=document.createElement("span");chip.className="host-tool-chip "+(tool&&tool.available?"available":"missing");chip.textContent=name+(tool&&tool.available?" · ready":" · missing");chip.title=tool&&tool.path?tool.path:(tool&&tool.command)||name;tools.append(chip);});
-    host.append(tools);status.textContent="Host scan completed";
-    notify("PC diagnostics completed",String(data.system||"Host")+" · "+String(data.logicalCpus||"")+" logical CPUs");
-  }catch(error){host.textContent="Host scan unavailable · "+error.message;status.textContent="Service unavailable";notify("PC diagnostics unavailable",error.message,"error");}
-}
 async function copyCommandPromptChecks(){
   const commands=["@echo off","echo Kerno host and toolchain diagnostics","echo ===================================","where python 2>nul && python --version","where nasm 2>nul && nasm --version","where x86_64-elf-gcc 2>nul && x86_64-elf-gcc --version","where x86_64-elf-g++ 2>nul && x86_64-elf-g++ --version","where x86_64-elf-ld 2>nul","where grub-mkrescue 2>nul && grub-mkrescue --version","where xorriso 2>nul && xorriso --version","where qemu-system-x86_64 2>nul && qemu-system-x86_64 --version","echo.","echo Install missing tools from their official sources and ensure their bin folders are on PATH.","pause"].join("\r\n");
   try{
