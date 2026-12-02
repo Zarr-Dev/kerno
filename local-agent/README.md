@@ -12,7 +12,8 @@ Kerno Local Service is the native execution companion for the browser IDE.
   - x86_64-elf-ld
   - grub-mkrescue
   - xorriso
-- QEMU emulator: qemu-system-x86_64
+- QEMU emulator: `qemu-system-x86_64`
+- Optional VirtualBox integration: Oracle VirtualBox with `VBoxManage` on PATH or in the standard Windows installation directory.
 
 The service can start without the build tools installed, but its toolchain scan will report missing executables and build requests will fail with a clear diagnostic.
 
@@ -52,6 +53,18 @@ By default, local service data is stored in:
 ```
 
 Set KERNO_DATA_DIR to use a different path. Set KERNO_LOCAL_PORT to change the port. Set KERNO_ALLOWED_ORIGINS to add extra trusted website origins as a comma-separated list.
+
+## VirtualBox host tools (Local Agent 0.6.0)
+
+When Oracle VirtualBox is installed, the Machine workspace can list registered VMs, show guest OS / memory / vCPU details, start an existing VM in GUI or headless mode, and request a normal ACPI shutdown. The integration uses fixed `VBoxManage` argument arrays and validates UUIDs against the registered inventory. It does not create/delete VMs, change VM settings, mount media, edit virtual disks, or force power off a guest. A guest may ignore the ACPI request.
+
+Optional endpoints:
+- GET /api/v1/virtualbox/machines
+- GET /api/v1/virtualbox/machine?uuid={uuid}
+- POST /api/v1/virtualbox/start
+- POST /api/v1/virtualbox/shutdown
+
+VirtualBox is independent from QEMU; use the QEMU workspace for Kerno-generated ISO boot tests. Restart the Local Service after updating its files.
 
 ## API
 
