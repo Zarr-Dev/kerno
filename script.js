@@ -2125,6 +2125,137 @@ async function runOsReadinessCheck(){
     row("Kerno Local Service","passed",(id?"Layanan lokal terhubung · API ":"Local execution service connected · API ")+(health.apiVersion||"available"));
     const hostInfo=await KernoLocalService.hostDiagnostics(state.settings);
     const tools=hostInfo.toolchain||{};
+    const cpu=hostInfo.cpu||{};
+    const memory=hostInfo.memory||{};
+    const storage=hostInfo.storage||{};
+    const virtualization=hostInfo.virtualization||{};
+    const gpu=hostInfo.gpu||{};
+    const profiles=(hostInfo.workloads&&hostInfo.workloads.profiles)||[];
+    const cpuLabel=(cpu.model||hostInfo.processor||"Unknown CPU")+" · "+
+      (cpu.physicalCores==null?"?":cpu.physicalCores)+(id?" inti fisik / ":" physical / ")+
+      (cpu.logicalCores||hostInfo.logicalCpus||"?")+(id?" inti logis":" logical")+
+      (cpu.frequencyMHz?" · "+Math.round(cpu.frequencyMHz)+" MHz reported":"");
+    row(id?"CPU dan topologi inti":"CPU and core topology",cpu.logicalCores>=2?"passed":"warning",
+      cpuLabel+(id?" · jumlah inti fisik bergantung pada dukungan pelaporan OS.":" · physical-core count depends on host OS reporting."));
+    // Native builder probes both compilers, so both are prerequisites even for a single-language source tree.
+    const required=[["assembler","NASM assembler"],["cCompiler","C compiler"],["crossCompiler","C++ cross-compiler"],["linker","x86_64 ELF linker"],["isoBuilder","GRUB ISO builder"],["xorriso","xorriso"]];
+    const missing=required.filter(([key])=>!tools[key]||!tools[key].available);
+    row(id?"Toolchain build":"Native build toolchain",missing.length?"failed":"passed",
+      missing.length
+        ?(id?"Tool belum tersedia: ":"Missing tools: ")+missing.map(([,label])=>label).join(", ")
+        :(id?"NASM, compiler C/C++, linker, GRUB, dan xorriso terdeteksi.":"NASM, C/C++ compilers, linker, GRUB and xorriso were detected."));
+    const qemu=!!(tools.qemu&&tools.qemu.available);
+    row("QEMU",qemu?"passed":"failed",
+      qemu?(id?"qemu-system-x86_64 tersedia pada host.":"qemu-system-x86_64 is available on the host.")
+        :(id?"QEMU tidak ditemukan. Instal atau tambahkan ke PATH untuk menguji ISO.":"QEMU was not found. Install it or add it to PATH to test an ISO."));
+    const available=memory.availableMiB;
+    const margin=Math.max(256,Math.ceil(target.memory*.1));
+    const enough=available==null?null:Number(available)>=target.memory+margin;
+    row(id?"RAM host":"Host RAM",enough===null?"warning":enough?"passed":"warning",
+      available==null
+        ?(id?"Memori tersedia tidak dilaporkan oleh sistem operasi.":"Available memory was not reported by the operating system.")
+        :(id?"Total "+(memory.totalMiB||"?")+" MiB · tersedia "+Math.round(available)+" MiB · kebutuhan guest "+target.memory+" MiB + cadangan "+margin+" MiB.":"Total "+(memory.totalMiB||"?")+" MiB · available "+Math.round(available)+" MiB · guest request "+target.memory+" MiB + "+margin+" MiB headroom."));
+    const freeDisk=storage.freeGiB;
+    row(id?"Ruang penyimpanan":"Storage headroom",freeDisk==null?"warning":freeDisk>=5?"passed":"warning",
+      freeDisk==null
+        ?(id?"Ruang disk direktori kerja Kerno tidak dapat dibaca.":"Free space for Kerno's data directory could not be read.")
+        :(id?Number(freeDisk).toFixed(1)+" GiB tersedia di "+storage.path+".":Number(freeDisk).toFixed(1)+" GiB free on "+storage.path+"."));
+    const accel=virtualization.accelerated;
+    const firmware=virtualization.firmwareEnabled;
+    row(id?"Virtualisasi hardware":"Hardware virtualization",
+      accel===true||firmware===true?"passed":"warning",
+      (firmware===true?(id?"Dukungan firmware terkonfirmasi. ":"Firmware virtualization confirmed. "):(id?"Status firmware belum dapat dipastikan. ":"Firmware status is not confirmed. "))+
+      (virtualization.backend||(id?"Backend tidak dilaporkan.":"Backend not reported."))+
+      (accel===true?(id?" · akselerasi terdeteksi.":" · acceleration detected."):(id?" · QEMU mungkin memakai emulasi perangkat lunak.":" · QEMU may need software emulation.")));
+    const gpuNames=(gpu.adapters||[]).map(adapter=>adapter.name||adapter.vendor||adapter.vendorId).filter(Boolean);
+    row(id?"GPU / akselerator grafis":"GPU / graphics adapter","passed",
+      gpu.available?gpuNames.join(", "):(id?"GPU tidak dapat diidentifikasi dari metadata yang tersedia; ini bukan penghalang build kernel.":"No GPU was identified from available metadata; this does not block a kernel build."));
+    const permissions=hostInfo.permissions||{};
+    const grantedCapabilities=(permissions.capabilities||[]).map(item=>item.id+" ["+item.access+"]").join(", ");
+    row(id?"Izin dan batas akses Kerno":"Kerno access scope","passed",
+      (permissions.model||"Allowlisted local service")+" · "+
+      (id?"elevasi administrator tidak diminta":"administrator elevation is not requested")+
+      (grantedCapabilities?" · "+grantedCapabilities:"")+
+      (id?". Akses shell bebas, driver, firmware, dan root/admin menyeluruh tidak diberikan otomatis.":". No arbitrary shell, driver, firmware or blanket administrator access is granted."));
+    row(id?"Konfirmasi kernel berjalan":"Kernel execution confirmation",
+      state.kernelEntryConfirmed?"passed":"blocked",
+      state.kernelEntryConfirmed
+        ?(id?"Penanda masuk kernel terdeteksi dari serial COM1.":"Kernel entry marker was detected on serial COM1.")
+        :(id?"Belum dikonfirmasi. Build ISO tervalidasi, jalankan QEMU, lalu tunggu penanda kernel pada COM1. Proses QEMU aktif saja belum membuktikan kernel berhasil berjalan.":"Not confirmed. Build a verified ISO, start QEMU, then wait for the kernel marker on COM1. A running QEMU process alone does not prove the kernel executed."));
+    if(profiles.length>=3){
+      const profileStatus=(profile)=>{
+        if(profile.resourceStatus==="not_recommended")return "failed";
+        if(profile.resourceStatus==="unknown")return "blocked";
+        if(profile.resourceStatus==="limited"||profile.softwareStatus!=="ready"||profile.accelerationStatus==="unavailable"||profile.accelerationStatus==="unverified")return "warning";
+        return "passed";
+      };
+      const p0=profiles[0],p1=profiles[1],p2=profiles[2];
+      row(id?"Profil beban ringan":"Light workload profile",profileStatus(p0),
+        p0.summary+" · "+(id?"inti logis minimum ":"min logical cores ")+p0.requirements.logicalCores+" · RAM "+p0.requirements.memoryTotalMiB+" MiB · disk "+p0.requirements.diskFreeGiB+" GiB.");
+      row(id?"Profil beban menengah":"Medium workload profile",profileStatus(p1),
+        p1.summary+" · "+(id?"inti logis minimum ":"min logical cores ")+p1.requirements.logicalCores+" · RAM "+p1.requirements.memoryTotalMiB+" MiB / tersedia "+p1.requirements.memoryAvailableMiB+" MiB · disk "+p1.requirements.diskFreeGiB+" GiB."+
+        (p1.missingTools.length?" "+(id?"Tool kurang: ":"Missing tools: ")+p1.missingTools.join(", "):""));
+      row(id?"Profil beban berat":"Heavy workload profile",profileStatus(p2),
+        p2.summary+" · "+(id?"inti logis minimum ":"min logical cores ")+p2.requirements.logicalCores+" · RAM "+p2.requirements.memoryTotalMiB+" MiB / tersedia "+p2.requirements.memoryAvailableMiB+" MiB · disk "+p2.requirements.diskFreeGiB+" GiB · accel "+p2.accelerationStatus+
+        (p2.missingTools.length?" · "+(id?"Tool kurang: ":"Missing tools: ")+p2.missingTools.join(", "):""));
+      row(id?"Interpretasi profil":"Profile interpretation","warning",
+        id?"Ambang profil adalah estimasi sumber daya, bukan benchmark atau jaminan performa. Tidak ada stress test yang dijalankan.":"These are resource heuristics, not benchmarks or performance guarantees. No stress test is run.");
+    }else{
+      row(id?"Profil beban perangkat":"Device workload profiles","warning",
+        id?"Local Service belum mengirim data profil. Perbarui dan mulai ulang Local Service ke versi 0.7.0.":"The Local Service did not return workload profiles. Update and restart Local Service to version 0.7.0.");
+    }
+    const failed=!supported||missing.length>0||!qemu;
+    notify(id?"Pemeriksaan kesiapan selesai":"Readiness check completed",
+      failed?(id?"Ada prasyarat build/boot yang belum siap; periksa status di atas.":"Some build/boot prerequisites are missing; review the checks above.")
+        :(id?"Prasyarat build terdeteksi. Keberhasilan boot tetap perlu diverifikasi di QEMU.":"Build prerequisites were detected. A successful boot still needs to be verified in QEMU."));
+  }catch(error){
+    row("Kerno Local Service","failed",error.message||"The local service could not be reached.");
+    row(id?"Pemeriksaan host dan toolchain":"Host and toolchain scan","blocked",
+      id?"Pemeriksaan host dilewati karena layanan lokal tidak dapat dihubungi.":"Host and toolchain checks were skipped because the local service is unavailable.");
+    row("QEMU","blocked",id?"Status QEMU belum dapat diperiksa.":"QEMU availability could not be checked.");
+    row(id?"Konfirmasi kernel berjalan":"Kernel execution confirmation","blocked",
+      id?"Belum ada bukti serial COM1 yang dapat diverifikasi.":"No verifiable COM1 kernel-entry marker is available.");
+    notify(id?"Pemeriksaan kesiapan gagal":"Readiness check failed",error.message||"Local service unavailable.","error");
+  }finally{button.disabled=false;}
+}
+
+
+  const button=$("#runOsReadinessButton"),host=$("#osReadinessResults");
+  if(!button||!host)return;
+  button.disabled=true;host.replaceChildren();
+  const row=(title,status,detail)=>{
+    const item=document.createElement("div");item.className="os-readiness-row "+status;
+    const mark=document.createElement("span");mark.className="os-readiness-mark";
+    mark.textContent=status==="passed"?"✓":status==="warning"?"!":status==="blocked"?"–":"×";
+    const copy=document.createElement("span");copy.className="os-readiness-copy";
+    const heading=document.createElement("strong");heading.textContent=title;
+    const description=document.createElement("small");description.textContent=detail;
+    copy.append(heading,description);item.append(mark,copy);host.append(item);
+  };
+  const id=activeLocale()==="id";
+  const config=state.project?state.project.config:{};
+  const target=state.project?{
+    architecture:state.settings.projectArchitecture||config.architecture,
+    firmware:state.settings.projectFirmware||config.firmware,
+    bootloader:state.settings.projectBootloader||config.bootloader,
+    memory:Number(state.settings.projectGuestMemoryMiB||config.memory?.guestMiB||512),
+    language:state.settings.projectKernelLanguage||config.kernelLanguage||"cpp"
+  }:{
+    architecture:state.settings.defaultArchitecture,firmware:state.settings.defaultFirmware,
+    bootloader:state.settings.defaultBootloader,memory:Number(state.settings.guestMemoryMiB||512),
+    language:state.settings.defaultKernelLanguage||"cpp"
+  };
+  const supported=target.architecture==="x86_64"&&target.firmware==="bios"&&target.bootloader==="grub";
+  row(id?"Target ISO native":"Native ISO target",supported?"passed":"failed",
+    supported
+      ?(id?"x86_64 + BIOS + GRUB cocok dengan jalur build Multiboot2 yang didukung.":"x86_64 + BIOS + GRUB matches Kerno's supported Multiboot2 build path.")
+      :(id?"Target ini belum memiliki jalur build ISO native tervalidasi. Gunakan x86_64 + BIOS + GRUB untuk build kernel Kerno.":"This target is not a validated native ISO path. Use x86_64 + BIOS + GRUB for Kerno kernel builds."));
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const health=await KernoLocalService.health();
+    row("Kerno Local Service","passed",(id?"Layanan lokal terhubung · API ":"Local execution service connected · API ")+(health.apiVersion||"available"));
+    const hostInfo=await KernoLocalService.hostDiagnostics(state.settings);
+    const tools=hostInfo.toolchain||{};
     const paths=state.project?Object.keys(state.project.files||[]):[];
     const needsC=paths.some(path=>/\.c$/i.test(path));
     const needsCpp=paths.some(path=>/\.(?:cc|cpp|cxx)$/i.test(path));
@@ -3253,6 +3384,72 @@ async function checkToolchain(){
 }
 
 async function scanHostPc(){
+  const host=$("#hostDiagnosticsResult"),status=$("#hostDiagnosticsStatus");
+  if(!host||!status)return;
+  host.textContent="Scanning host CPU, memory, storage, virtualization and PATH…";status.textContent="Scanning…";
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const data=await KernoLocalService.hostDiagnostics(state.settings),memory=data.memory||{},cpu=data.cpu||{},storage=data.storage||{},gpu=data.gpu||{},virtualization=data.virtualization||{};
+    renderToolVersionChannels(data.toolchain||{},{pythonVersion:data.pythonVersion||""});
+    const gpuNames=(gpu.adapters||[]).map(adapter=>adapter.name||adapter.vendor||adapter.vendorId).filter(Boolean);
+    const items=[
+      ["Operating system",data.platform||data.system||"Unknown"],
+      ["CPU",String(cpu.model||data.processor||"Not reported")],
+      ["Core topology",String(cpu.physicalCores==null?"?":cpu.physicalCores)+" physical · "+String(cpu.logicalCores||data.logicalCpus||"?")+" logical"],
+      ["Physical memory",memory.totalMiB==null?"Not reported":formatBytes(memory.totalMiB*1048576)+" total · "+formatBytes((memory.availableMiB||0)*1048576)+" available"],
+      ["Kerno data disk",storage.freeGiB==null?"Not reported":Number(storage.freeGiB).toFixed(1)+" GiB free"],
+      ["GPU",gpuNames.length?gpuNames.join(", "):"Not reported by host metadata"],
+      ["Virtualization",virtualization.backend||"Not reported"],
+      ["Python runtime",data.pythonVersion||"Unknown"],
+      ["Command environment",data.commandPrompt||"Unknown"]
+    ];
+    host.innerHTML="";
+    const grid=document.createElement("div");grid.className="host-summary-grid";
+    items.forEach(([label,value])=>{const card=document.createElement("div");card.className="host-summary-card";const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);grid.append(card);});
+    host.append(grid);
+    const workloads=(data.workloads&&data.workloads.profiles)||[];
+    if(workloads.length){
+      const profileHeading=document.createElement("h4");profileHeading.className="host-tools-heading";profileHeading.textContent=activeLocale()==="id"?"Kapasitas beban kerja":"Workload capacity";host.append(profileHeading);
+      const profileGrid=document.createElement("div");profileGrid.className="host-workload-grid";
+      const profileLabels={light:activeLocale()==="id"?"Ringan":"Light",medium:activeLocale()==="id"?"Menengah":"Medium",heavy:activeLocale()==="id"?"Berat":"Heavy"};
+      const profileDescriptions=activeLocale()==="id"?{
+        light:"Edit source, dokumentasi, proyek kecil, dan guest QEMU dasar.",
+        medium:"Build kernel native dan satu guest QEMU sederhana sambil membuka aplikasi desktop.",
+        heavy:"Build paralel, RAM guest lebih besar, dan sesi emulator lebih panjang."
+      }:{
+        light:"Source editing, documentation, small projects and a basic QEMU guest.",
+        medium:"Native kernel builds and one modest QEMU guest while other desktop apps are open.",
+        heavy:"Parallel builds, larger guest RAM and longer emulator sessions."
+      };
+      workloads.forEach(profile=>{
+        const card=document.createElement("div");card.className="host-workload-item "+profile.resourceStatus;
+        const title=document.createElement("strong");title.textContent=profileLabels[profile.id]||profile.label;
+        const detail=document.createElement("small");detail.textContent=profileDescriptions[profile.id]||profile.summary;
+        const statusLine=document.createElement("span");
+        statusLine.textContent=(activeLocale()==="id"?"Sumber daya: ":"Resources: ")+profile.resourceStatus+" · Toolchain: "+profile.softwareStatus+
+          (profile.accelerationStatus!=="not_required"?" · accel: "+profile.accelerationStatus:"");
+        card.append(title,detail,statusLine);profileGrid.append(card);
+      });
+      host.append(profileGrid);
+    }
+    const permission=data.permissions||{};
+    if(permission.model){
+      const scope=document.createElement("p");scope.className="host-permission-note";
+      const capabilityText=(permission.capabilities||[]).map(item=>item.id+" ["+item.access+"]").join(", ");
+      scope.textContent=(activeLocale()==="id"?"Model izin: ":"Access model: ")+permission.model+" · "+
+        (activeLocale()==="id"?"elevasi administrator: tidak diminta":"administrator elevation: not requested")+
+        (capabilityText?" · "+capabilityText:"")+
+        (activeLocale()==="id"?". Akses shell bebas dan driver/firmware tidak diberikan otomatis.":". No blanket shell, driver or firmware access is granted.");
+      host.append(scope);
+    }
+    const heading=document.createElement("h4");heading.className="host-tools-heading";heading.textContent="Detected native tools";host.append(heading);
+    const toolChips=document.createElement("div");toolChips.className="host-tool-chips";
+    Object.entries(data.toolchain||{}).forEach(([name,tool])=>{const chip=document.createElement("span");chip.className="host-tool-chip "+(tool&&tool.available?"available":"missing");chip.textContent=name+(tool&&tool.available?" · ready":" · missing");chip.title=tool&&tool.path?tool.path:(tool&&tool.command)||name;toolChips.append(chip);});
+    host.append(toolChips);status.textContent="Host scan completed";
+    notify("PC diagnostics completed",String(data.system||"Host")+" · "+String(cpu.physicalCores||"?")+" physical / "+String(cpu.logicalCores||data.logicalCpus||"?")+" logical cores");
+  }catch(error){host.textContent="Host scan unavailable · "+error.message;status.textContent="Service unavailable";notify("PC diagnostics unavailable",error.message,"error");}
+}
+
   const host=$("#hostDiagnosticsResult"),status=$("#hostDiagnosticsStatus");
   if(!host||!status)return;
   host.textContent="Scanning host hardware, runtime and PATH…";status.textContent="Scanning…";

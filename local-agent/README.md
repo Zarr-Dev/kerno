@@ -23,6 +23,21 @@ Run `diagnose-windows.cmd` from Command Prompt to check Python, NASM, the x86_64
 
 Kerno's **Settings → Toolchain → Host PC & Command Prompt** panel can also inspect host OS, CPU architecture, logical CPU count, memory and PATH-resolved tool availability while the Local Service is connected.
 
+## Host hardware diagnostics and workload profiles (Local Agent 0.7.0)
+
+The read-only `/api/v1/host/diagnostics` response reports:
+- CPU model, physical/logical core counts where the host OS exposes them, and reported frequency when available.
+- Physical RAM totals/available memory and free disk space for Kerno's local data directory.
+- Display-adapter identifiers on supported hosts and hardware-virtualization/KVM status where detectable.
+- Installed native toolchain availability.
+- Light / Medium / Heavy workload profiles based on transparent CPU, RAM, disk, toolchain and acceleration thresholds.
+
+These are resource estimates, not a CPU benchmark, stress test, or performance guarantee. Kerno does not deliberately load the CPU, allocate host RAM, write test files to the disk or modify firmware during this scan.
+
+### Local access and permission boundary
+
+The service listens on loopback and requires its pairing token. Host inspection is read-only. Native builds write only to validated Kerno project inputs and isolated Kerno build directories. QEMU control is limited to QEMU processes started by the service. VirtualBox operations are limited to VMs already registered with the host and normal ACPI shutdown. No blanket administrator/root elevation, arbitrary shell endpoint, driver installation, whole-disk scan or firmware modification is granted.
+
 ## Start
 
 Windows:
@@ -54,7 +69,7 @@ By default, local service data is stored in:
 
 Set KERNO_DATA_DIR to use a different path. Set KERNO_LOCAL_PORT to change the port. Set KERNO_ALLOWED_ORIGINS to add extra trusted website origins as a comma-separated list.
 
-## VirtualBox host tools (Local Agent 0.6.0)
+## VirtualBox host tools (Local Agent 0.7.0)
 
 When Oracle VirtualBox is installed, the Machine workspace can list registered VMs, show guest OS / memory / vCPU details, start an existing VM in GUI or headless mode, and request a normal ACPI shutdown. The integration uses fixed `VBoxManage` argument arrays and validates UUIDs against the registered inventory. It does not create/delete VMs, change VM settings, mount media, edit virtual disks, or force power off a guest. A guest may ignore the ACPI request.
 

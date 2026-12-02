@@ -36,7 +36,7 @@ from iso_editor import (
     write_file as write_iso_workspace_file,
 )
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
@@ -437,7 +437,380 @@ def toolchain_report(settings: dict) -> dict:
     }
 
 
+def parse_linux_cpuinfo(raw: str) -> dict:
+    """Parse CPU identity/topology without running a shell command."""
+    records = []
+    current = {}
+    for line in str(raw or "").splitlines():
+        if not line.strip():
+            if current:
+                records.append(current)
+                current = {}
+            continue
+        key, separator, value = line.partition(":")
+        if separator:
+            current[key.strip().lower()] = value.strip()
+    if current:
+        records.append(current)
+
+    model = next((item.get("model name") or item.get("hardware") or item.get("processor")
+                  for item in records if item.get("model name") or item.get("hardware") or item.get("processor")), None)
+    pairs = set()
+    core_ids = set()
+    flags = set()
+    frequencies = []
+    for item in records:
+        physical_id = item.get("physical id")
+        core_id = item.get("core id")
+        if physical_id is not None and core_id is not None:
+            pairs.add((physical_id, core_id))
+        elif core_id is not None:
+            core_ids.add(core_id)
+        flags.update((item.get("flags") or item.get("features") or "").split())
+        try:
+            if item.get("cpu mhz"):
+                frequencies.append(float(item["cpu mhz"]))
+        except (TypeError, ValueError):
+            pass
+
+    logical = len(records) or None
+    physical = len(pairs) if pairs else (len(core_ids) if core_ids else None)
+    virtualization = ("vmx" in flags or "svm" in flags) if flags else None
+    return {
+        "model": str(model).strip()[:180] if model else None,
+        "physicalCores": physical,
+        "logicalCores": logical,
+        "frequencyMHz": round(max(frequencies), 1) if frequencies else None,
+        "hardwareVirtualization": virtualization,
+        "virtualizationExtensions": sorted(flag for flag in ("vmx", "svm") if flag in flags),
+    }
+
+
+def windows_cpu_topology() -> dict | None:
+    """Count active processor cores from the documented Win32 topology API."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        import struct
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        query = kernel32.GetLogicalProcessorInformationEx
+        query.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        query.restype = ctypes.c_int
+        required = ctypes.c_ulong(0)
+        query(0, None, ctypes.byref(required))  # RelationProcessorCore = 0
+        if not required.value or required.value > 4 * 1024 * 1024:
+            return None
+        buffer = ctypes.create_string_buffer(required.value)
+        if not query(0, buffer, ctypes.byref(required)):
+            return None
+
+        raw = buffer.raw[:required.value]
+        offset = 0
+        cores = 0
+        logical = 0
+        affinity_size = ctypes.sizeof(ctypes.c_void_p) + 8
+        mask_format = "<Q" if ctypes.sizeof(ctypes.c_void_p) == 8 else "<I"
+        while offset + 8 <= len(raw):
+            relationship, size = struct.unpack_from("<II", raw, offset)
+            if size < 8 or offset + size > len(raw):
+                return None
+            if relationship == 0:
+                # PROCESSOR_RELATIONSHIP: GroupCount follows 22 bytes of fixed fields.
+                if size < 32:
+                    return None
+                group_count = struct.unpack_from("<H", raw, offset + 30)[0]
+                mask_start = offset + 32
+                if group_count < 1 or mask_start + group_count * affinity_size > offset + size:
+                    return None
+                cores += 1
+                for group_index in range(group_count):
+                    mask = struct.unpack_from(mask_format, raw, mask_start + group_index * affinity_size)[0]
+                    logical += int(mask).bit_count()
+            offset += size
+        if cores < 1 or logical < 1:
+            return None
+        return {"physicalCores": cores, "logicalCores": logical}
+    except Exception:
+        return None
+
+
+def host_cpu_info() -> dict:
+    logical = os.cpu_count() or 1
+    model = platform.processor() or None
+    physical = None
+    frequency = None
+    hardware_virtualization = None
+    virtualization_extensions = []
+    if os.name == "nt":
+        topology = windows_cpu_topology() or {}
+        physical = topology.get("physicalCores")
+        logical = topology.get("logicalCores") or logical
+        try:
+            import winreg
+            key_path = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as key:
+                try:
+                    model = winreg.QueryValueEx(key, "ProcessorNameString")[0] or model
+                except OSError:
+                    pass
+                try:
+                    mhz = winreg.QueryValueEx(key, "~MHz")[0]
+                    frequency = float(mhz) if mhz else None
+                except (OSError, TypeError, ValueError):
+                    pass
+        except (ImportError, OSError):
+            pass
+        try:
+            import ctypes
+            # PF_VIRT_FIRMWARE_ENABLED = 21. True is positive confirmation;
+            # false is treated as unknown because some HALs cannot report it.
+            enabled = bool(ctypes.WinDLL("kernel32").IsProcessorFeaturePresent(21))
+            hardware_virtualization = True if enabled else None
+        except (AttributeError, OSError):
+            hardware_virtualization = None
+    elif platform.system() == "Linux":
+        try:
+            parsed = parse_linux_cpuinfo(Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace"))
+            model = parsed["model"] or model
+            physical = parsed["physicalCores"]
+            logical = parsed["logicalCores"] or logical
+            frequency = parsed["frequencyMHz"]
+            hardware_virtualization = parsed["hardwareVirtualization"]
+            virtualization_extensions = parsed["virtualizationExtensions"]
+        except OSError:
+            pass
+    elif platform.system() == "Darwin":
+        try:
+            executable_path = shutil.which("sysctl")
+            if executable_path:
+                for key, target in (("hw.physicalcpu", "physical"), ("hw.logicalcpu", "logical"), ("machdep.cpu.brand_string", "model")):
+                    result = subprocess.run([executable_path, "-n", key], capture_output=True, text=True,
+                                            stdin=subprocess.DEVNULL, timeout=2, check=False)
+                    if result.returncode == 0 and result.stdout.strip():
+                        value = result.stdout.strip()
+                        if target == "physical":
+                            physical = int(value)
+                        elif target == "logical":
+                            logical = int(value)
+                        else:
+                            model = value[:180]
+        except (OSError, subprocess.TimeoutExpired, TypeError, ValueError):
+            pass
+    return {
+        "model": str(model).strip()[:180] if model else None,
+        "physicalCores": physical,
+        "logicalCores": logical,
+        "frequencyMHz": round(frequency, 1) if frequency is not None else None,
+        "hardwareVirtualization": hardware_virtualization,
+        "virtualizationExtensions": virtualization_extensions,
+    }
+
+
+def host_storage_info() -> dict:
+    try:
+        usage = shutil.disk_usage(ROOT)
+        gib = 1024 ** 3
+        return {
+            "path": str(ROOT),
+            "totalGiB": round(usage.total / gib, 2),
+            "usedGiB": round(usage.used / gib, 2),
+            "freeGiB": round(usage.free / gib, 2),
+        }
+    except OSError:
+        return {"path": str(ROOT), "totalGiB": None, "usedGiB": None, "freeGiB": None}
+
+
+def host_gpu_info() -> dict:
+    """Read display-adapter identifiers where the host exposes them without elevation."""
+    adapters = []
+    system = platform.system()
+    if system == "Linux":
+        vendors = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}
+        try:
+            for device_path in sorted(Path("/sys/class/drm").glob("card[0-9]*/device")):
+                try:
+                    vendor_id = (device_path / "vendor").read_text(encoding="ascii").strip().lower()
+                    device_id = (device_path / "device").read_text(encoding="ascii").strip().lower()
+                    if vendor_id:
+                        adapters.append({
+                            "vendor": vendors.get(vendor_id, "PCI vendor " + vendor_id),
+                            "vendorId": vendor_id,
+                            "deviceId": device_id or None,
+                        })
+                except OSError:
+                    continue
+        except OSError:
+            pass
+    elif system == "Windows":
+        try:
+            import winreg
+            display_class = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, display_class) as root:
+                for index in range(32):
+                    try:
+                        child_name = winreg.EnumKey(root, index)
+                    except OSError:
+                        break
+                    try:
+                        with winreg.OpenKey(root, child_name) as child:
+                            description = winreg.QueryValueEx(child, "DriverDesc")[0]
+                            provider = winreg.QueryValueEx(child, "ProviderName")[0]
+                            if description:
+                                adapters.append({"name": str(description)[:140], "vendor": str(provider)[:80] if provider else None})
+                    except OSError:
+                        continue
+        except (ImportError, OSError):
+            pass
+    unique = []
+    seen = set()
+    for adapter in adapters:
+        marker = (adapter.get("vendor"), adapter.get("vendorId"), adapter.get("deviceId"), adapter.get("name"))
+        if marker not in seen:
+            seen.add(marker)
+            unique.append(adapter)
+    return {"available": bool(unique), "adapters": unique[:8], "detection": "read-only host metadata"}
+
+
+def host_virtualization_info(cpu: dict | None = None) -> dict:
+    cpu = cpu or host_cpu_info()
+    system = platform.system()
+    firmware = cpu.get("hardwareVirtualization")
+    if system == "Linux":
+        device = Path("/dev/kvm")
+        exists = device.exists()
+        accessible = exists and os.access(str(device), os.R_OK | os.W_OK)
+        accelerated = bool(accessible)
+        return {
+            "firmwareEnabled": firmware,
+            "devicePresent": exists,
+            "deviceAccessible": accessible,
+            "accelerated": accelerated,
+            "backend": "KVM" if accelerated else ("KVM device unavailable or not accessible" if exists else "KVM not detected"),
+        }
+    if system == "Windows":
+        return {
+            "firmwareEnabled": firmware,
+            "devicePresent": None,
+            "deviceAccessible": None,
+            "accelerated": None,
+            "backend": "WHPX / Windows Hypervisor Platform not verified by this read-only scan",
+        }
+    return {
+        "firmwareEnabled": firmware,
+        "devicePresent": None,
+        "deviceAccessible": None,
+        "accelerated": None,
+        "backend": "Acceleration status not exposed by this scan",
+    }
+
+
+def assess_host_workloads(cpu: dict, memory: dict, storage: dict, virtualization: dict, tools: dict) -> dict:
+    """Heuristic resource tiers, not a performance benchmark or guarantee."""
+    logical = cpu.get("logicalCores")
+    total = memory.get("totalMiB")
+    available = memory.get("availableMiB")
+    free_disk = storage.get("freeGiB")
+    core_tool_keys = ("assembler", "crossCompiler", "cCompiler", "linker", "isoBuilder", "xorriso", "qemu")
+    definitions = [
+        {
+            "id": "light",
+            "label": "Light",
+            "summary": "Source editing, documentation, small projects and a basic QEMU guest.",
+            "requirements": {"logicalCores": 2, "memoryTotalMiB": 4096, "memoryAvailableMiB": 1024, "diskFreeGiB": 5},
+            "needsToolchain": False,
+            "needsAcceleration": False,
+        },
+        {
+            "id": "medium",
+            "label": "Medium",
+            "summary": "Native kernel builds and one modest QEMU guest while other desktop apps are open.",
+            "requirements": {"logicalCores": 4, "memoryTotalMiB": 8192, "memoryAvailableMiB": 3072, "diskFreeGiB": 15},
+            "needsToolchain": True,
+            "needsAcceleration": False,
+        },
+        {
+            "id": "heavy",
+            "label": "Heavy",
+            "summary": "Parallel builds, larger guest RAM and longer emulator sessions.",
+            "requirements": {"logicalCores": 8, "memoryTotalMiB": 16384, "memoryAvailableMiB": 8192, "diskFreeGiB": 40},
+            "needsToolchain": True,
+            "needsAcceleration": True,
+        },
+    ]
+    result = []
+    for definition in definitions:
+        checks = []
+        values = {
+            "logicalCores": logical,
+            "memoryTotalMiB": total,
+            "memoryAvailableMiB": available,
+            "diskFreeGiB": free_disk,
+        }
+        for key, minimum in definition["requirements"].items():
+            actual = values.get(key)
+            passed = None if actual is None else actual >= minimum
+            checks.append({"id": key, "minimum": minimum, "actual": actual, "passed": passed})
+        known = [item["passed"] for item in checks if item["passed"] is not None]
+        passed_count = sum(1 for value in known if value)
+        resource_status = "unknown" if not known else ("ready" if len(known) == len(checks) and passed_count == len(checks) else ("limited" if passed_count >= max(1, len(checks) - 1) else "not_recommended"))
+        missing_tools = [key for key in core_tool_keys if not (tools or {}).get(key, {}).get("available")] if definition["needsToolchain"] else []
+        acceleration = virtualization.get("accelerated")
+        acceleration_status = "ready" if acceleration is True else ("unverified" if acceleration is None else "unavailable")
+        result.append({
+            **definition,
+            "resourceStatus": resource_status,
+            "softwareStatus": "ready" if not missing_tools else "setup_needed",
+            "missingTools": missing_tools,
+            "accelerationStatus": acceleration_status if definition["needsAcceleration"] else "not_required",
+            "checks": checks,
+        })
+    return {"basis": "resource heuristics; not a benchmark or guarantee", "profiles": result}
+
+
 def host_diagnostics(settings: dict | None = None) -> dict:
+    memory = host_memory()
+    cpu = host_cpu_info()
+    storage = host_storage_info()
+    virtualization = host_virtualization_info(cpu)
+    tools = toolchain_report(settings or {})
+    shell_name = "cmd.exe" if os.name == "nt" else ("zsh" if os.environ.get("SHELL", "").endswith("zsh") else "bash/sh")
+    shell_path = shutil.which("cmd.exe" if os.name == "nt" else "bash") or shutil.which("sh")
+    permissions = {
+        "model": "loopback-only, pairing-token authenticated, allowlisted local operations",
+        "administratorElevation": "not requested",
+        "capabilities": [
+            {"id": "host-inspection", "access": "read-only", "scope": "CPU, RAM, storage metadata, GPU identifiers and tool availability"},
+            {"id": "project-build", "access": "write", "scope": "validated Kerno project inputs and isolated Kerno build directories"},
+            {"id": "qemu-control", "access": "process-control", "scope": "QEMU instances started by Kerno Local Service"},
+            {"id": "virtualbox-control", "access": "allowlisted", "scope": "registered VirtualBox VMs; start and normal ACPI shutdown only"},
+        ],
+        "notGranted": ["arbitrary shell", "whole-disk scanning", "driver installation", "firmware changes", "unattended administrator access"],
+    }
+    return {
+        "platform": platform.platform(),
+        "system": platform.system(),
+        "release": platform.release(),
+        "machine": platform.machine(),
+        "processor": cpu.get("model") or "Not reported by host",
+        "cpu": cpu,
+        "logicalCpus": cpu.get("logicalCores") or os.cpu_count() or 1,
+        "pythonVersion": platform.python_version(),
+        "commandPrompt": shell_name,
+        "commandPromptPath": shell_path,
+        "memory": memory,
+        "storage": storage,
+        "gpu": host_gpu_info(),
+        "virtualization": virtualization,
+        "workloads": assess_host_workloads(cpu, memory, storage, virtualization, tools),
+        "permissions": permissions,
+        "toolchain": tools,
+        "note": "Host diagnostics only. No benchmark or load test is run, no host RAM is allocated, and no arbitrary commands are accepted from the browser."
+    }
+
+
+
     memory = host_memory()
     shell_name = "cmd.exe" if os.name == "nt" else ("zsh" if os.environ.get("SHELL", "").endswith("zsh") else "bash/sh")
     shell_path = shutil.which("cmd.exe" if os.name == "nt" else "bash") or shutil.which("sh")
