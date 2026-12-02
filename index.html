@@ -61,6 +61,11 @@
             <div class="hero-visual-top">
               <div class="hero-file-tab"><span class="hero-file-dot"></span><strong data-i18n="landing.hero.preview.label">Contoh source · kernel.cpp</strong></div>
               <span class="hero-target" data-i18n="landing.hero.preview.target">x86_64 · C++</span>
+              <div class="hero-language-stack" aria-label="Rust, C and C++">
+                <figure class="hero-language-card hero-language-card-cpp"><img src="./assets/languages/cpp.webp" alt="" loading="eager" decoding="async"><figcaption>C++</figcaption></figure>
+                <figure class="hero-language-card hero-language-card-c"><img src="./assets/languages/c.webp" alt="" loading="eager" decoding="async"><figcaption>C</figcaption></figure>
+                <figure class="hero-language-card hero-language-card-rust"><img src="./assets/languages/rust.webp" alt="" loading="eager" decoding="async"><figcaption>Rust</figcaption></figure>
+              </div>
             </div>
             <div class="hero-code" aria-hidden="true">
               <div><span class="hero-line-number">01</span><code><i>extern</i> <b>"C"</b> <i>void</i> <strong>kernel_main</strong>() {</code></div>
@@ -257,6 +262,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
         <button type="button" class="settings-nav-item" data-category="language"><span>文</span><b data-i18n="language">Language</b></button>
         <button type="button" class="settings-nav-item" data-category="editor"><span>⌘</span><b data-i18n="editor">Editor</b></button>
         <button type="button" class="settings-nav-item" data-category="architecture"><span>⌬</span><b data-i18n="osArchitecture">OS & Architecture</b></button>
+        <button type="button" class="settings-nav-item" data-category="readiness"><span>✓</span><b data-i18n="osReadiness">Kesiapan OS</b></button>
         <button type="button" class="settings-nav-item" data-category="memory"><span>▤</span><b data-i18n="memory">Memory</b></button>
         <button type="button" class="settings-nav-item" data-category="emulator"><span>▣</span><b data-i18n="emulator">QEMU & Emulator</b></button>
         <button type="button" class="settings-nav-item" data-category="toolchain"><span>⚒</span><b data-i18n="toolchain">Toolchain</b></button>
@@ -422,7 +428,19 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
           </div>
         </div>
       </section>
-    </section>
+          <section class="virtualbox-tools" aria-labelledby="virtualboxTitle">
+        <div class="virtualbox-heading"><div><span class="section-kicker" data-i18n="virtualbox.kicker">VIRTUALBOX · TOOL PC</span><h2 id="virtualboxTitle" data-i18n="virtualbox.title">VirtualBox</h2><p data-i18n="virtualbox.description">Lihat VM yang sudah ada di komputer ini. Jalankan VM dari Kerno atau minta sistem melakukan shutdown normal.</p></div><span class="virtualbox-status" id="virtualboxStatus" role="status" aria-live="polite" data-i18n="virtualbox.status.idle">Belum diperiksa</span></div>
+        <div class="virtualbox-toolbar">
+          <label class="virtualbox-field"><span data-i18n="virtualbox.select">Mesin virtual</span><select id="virtualboxMachineSelect" disabled><option value="" data-i18n="virtualbox.select.placeholder">Periksa VirtualBox untuk memuat daftar VM</option></select></label>
+          <label class="virtualbox-field"><span data-i18n="virtualbox.mode">Jalankan dengan</span><select id="virtualboxStartMode"><option value="gui" data-i18n="virtualbox.mode.gui">Jendela VirtualBox</option><option value="headless" data-i18n="virtualbox.mode.headless">Di latar belakang</option></select></label>
+          <button class="quiet-button" id="virtualboxRefreshButton" type="button" data-i18n="virtualbox.refresh">Periksa VirtualBox</button>
+          <button class="primary-button" id="virtualboxStartButton" type="button" disabled data-i18n="virtualbox.start">Jalankan VM</button>
+          <button class="quiet-button" id="virtualboxShutdownButton" type="button" disabled data-i18n="virtualbox.shutdown">Minta shutdown</button>
+        </div>
+        <div class="virtualbox-detail" id="virtualboxDetail" aria-live="polite"><p data-i18n="virtualbox.detail.empty">Pilih VM untuk melihat detailnya.</p></div>
+        <p class="virtualbox-note" data-i18n="virtualbox.note">Kerno hanya mengelola VM yang sudah terdaftar di VirtualBox. Shutdown memakai ACPI; Kerno tidak mematikan VM secara paksa atau mengubah disk-nya.</p>
+      </section>
+</section>
 
     <section class="workspace-view hidden" id="buildWorkspace">
       <div class="build-layout">

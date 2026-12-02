@@ -32,3 +32,8 @@ if(!/const languageItems=\[\["auto",activeLocale\(\)==="id"\?"Deteksi otomatis":
 if(!script.includes('$$("[data-i18n-title]")'))throw new Error("Localized title attributes are not handled.");
 if(!script.includes('$$("[data-i18n-aria]")'))throw new Error("Localized ARIA attributes are not handled.");
 console.log("UI audit passed: "+ids.length+" IDs, nine Academy stages and "+keys.length+" fully covered bilingual interface keys.");
+
+for (const key of ["landing.languages.kicker","landing.languages.title","landing.languages.subtitle","osReadiness","virtualbox.title"]) {
+  if (!script.includes('"' + key + '"')) throw new Error("Missing bilingual UI copy: " + key);
+}
+console.log("Aero language showcase and OS readiness localization keys are present.");

@@ -40,8 +40,8 @@ const DEFAULTS = {
 };
 
 const LANGUAGES = {
-  en:{startArrow:"Start a project →",openWorkspace:"Open workspace →",openSettings:"Open settings →",workspaceHistory:"WORKSPACE HISTORY",clearHistory:"Clear history",noAccount:"No account required · Project data stays in this browser until exported",newOsWorkspace:"New operating system workspace",newOsLead:"Choose the machine target and kernel foundation. Kerno creates the initial source tree and project configuration.",scaffoldNote:"These are editable source files. A verified boot image still requires a matching native toolchain and boot protocol.",machineDesc:"Live guest output is streamed from the connected local QEMU service.",buildConfiguration:"Build configuration",buildConfigurationDesc:"Review the target before invoking the connected native build service.",settings:"Settings",back:"Back",welcomeTitle:"Build an OS from the first instruction.",welcomeSubtitle:"Kerno is a focused IDE for writing C, C++, Assembly and Python, shaping a kernel project, validating a native build, and testing a bootable image in QEMU.",newProject:"New project",newProjectDesc:"Create a structured OS workspace from a kernel template.",loadProject:"Load project",loadProjectDesc:"Open a Kerno archive, project manifest or source directory.",configureIDE:"Configure IDE",configureDesc:"Set language, appearance, editor behavior and local tools.",recentProjects:"Recent projects",noRecent:"No recent projects",noRecentDesc:"Create or load an OS project to begin.",createWorkspace:"Create workspace",projectName:"Project name",starterTemplate:"Starter template",architecture:"Architecture",firmware:"Firmware",kernelLanguage:"Kernel language",bootloader:"Bootloader",guestMemory:"Guest RAM (MiB)",virtualCpus:"Virtual CPUs",applySettings:"Apply settings",general:"General",appearance:"Appearance",language:"Language",editor:"Editor",osArchitecture:"OS & Architecture",memory:"Memory",emulator:"QEMU & Emulator",toolchain:"Toolchain",storage:"Storage & Data",advanced:"Advanced",bootSettings:"Boot & Firmware",diagnostics:"Diagnostics",accessibility:"Accessibility",shortcuts:"Keyboard & Shortcuts",source:"Source",machine:"Machine",build:"Build",importFiles:"Import files",exportProject:"Export project",buildBoot:"Build & Boot",projectFiles:"Project files",cancel:"Cancel",machineDisplay:"Machine display",noMachineSession:"No machine session",connectQemuPrompt:"Connect Kerno Local Service to launch and display a QEMU guest."},
-  id:{settings:"Pengaturan",back:"Kembali",welcomeTitle:"Bangun OS dari instruksi pertamanya.",welcomeSubtitle:"Kerno adalah IDE terfokus untuk menulis C, C++, Assembly, dan Python, menyusun proyek kernel, memvalidasi build native, serta menguji ISO bootable melalui QEMU.",newProject:"Proyek baru",newProjectDesc:"Buat workspace OS terstruktur dari template kernel.",loadProject:"Muat proyek",loadProjectDesc:"Buka arsip Kerno atau direktori source.",configureIDE:"Konfigurasi IDE",configureDesc:"Atur bahasa, tampilan, editor, dan tool lokal.",recentProjects:"Proyek terbaru",noRecent:"Belum ada proyek",noRecentDesc:"Buat atau muat proyek OS untuk memulai.",createWorkspace:"Buat workspace",projectName:"Nama proyek",starterTemplate:"Template awal",architecture:"Arsitektur",firmware:"Firmware",kernelLanguage:"Bahasa kernel",bootloader:"Bootloader",guestMemory:"RAM guest (MiB)",virtualCpus:"CPU virtual",applySettings:"Terapkan pengaturan",general:"Umum",appearance:"Tampilan",language:"Bahasa",editor:"Editor",osArchitecture:"OS & Arsitektur",memory:"Memori",emulator:"QEMU & Emulator",toolchain:"Toolchain",storage:"Penyimpanan & Data",advanced:"Lanjutan",bootSettings:"Boot & Firmware",diagnostics:"Diagnostik",accessibility:"Aksesibilitas",shortcuts:"Keyboard & Pintasan",source:"Source",machine:"Mesin",build:"Build",importFiles:"Impor file",exportProject:"Ekspor proyek",buildBoot:"Build & Boot",projectFiles:"File proyek",cancel:"Batal",machineDisplay:"Tampilan mesin",noMachineSession:"Belum ada sesi mesin",connectQemuPrompt:"Hubungkan Kerno Local Service untuk menjalankan guest QEMU."},
+  en:{startArrow:"Start a project →",openWorkspace:"Open workspace →",openSettings:"Open settings →",workspaceHistory:"WORKSPACE HISTORY",clearHistory:"Clear history",noAccount:"No account required · Project data stays in this browser until exported",newOsWorkspace:"New operating system workspace",newOsLead:"Choose the machine target and kernel foundation. Kerno creates the initial source tree and project configuration.",scaffoldNote:"These are editable source files. A verified boot image still requires a matching native toolchain and boot protocol.",machineDesc:"Live guest output is streamed from the connected local QEMU service.",buildConfiguration:"Build configuration",buildConfigurationDesc:"Review the target before invoking the connected native build service.",settings:"Settings",back:"Back",welcomeTitle:"Build an OS from the first instruction.",welcomeSubtitle:"Kerno is a focused IDE for writing C, C++, Assembly and Python, shaping a kernel project, validating a native build, and testing a bootable image in QEMU.",newProject:"New project",newProjectDesc:"Create a structured OS workspace from a kernel template.",loadProject:"Load project",loadProjectDesc:"Open a Kerno archive, project manifest or source directory.",configureIDE:"Configure IDE",configureDesc:"Set language, appearance, editor behavior and local tools.",recentProjects:"Recent projects",noRecent:"No recent projects",noRecentDesc:"Create or load an OS project to begin.",createWorkspace:"Create workspace",projectName:"Project name",starterTemplate:"Starter template",architecture:"Architecture",firmware:"Firmware",kernelLanguage:"Kernel language",bootloader:"Bootloader",guestMemory:"Guest RAM (MiB)",virtualCpus:"Virtual CPUs",applySettings:"Apply settings",general:"General",appearance:"Appearance",language:"Language",editor:"Editor",osArchitecture:"OS & Architecture",osReadiness:"OS Readiness",memory:"Memory",emulator:"QEMU & Emulator",toolchain:"Toolchain",storage:"Storage & Data",advanced:"Advanced",bootSettings:"Boot & Firmware",diagnostics:"Diagnostics",accessibility:"Accessibility",shortcuts:"Keyboard & Shortcuts",source:"Source",machine:"Machine",build:"Build",importFiles:"Import files",exportProject:"Export project",buildBoot:"Build & Boot",projectFiles:"Project files",cancel:"Cancel",machineDisplay:"Machine display",noMachineSession:"No machine session",connectQemuPrompt:"Connect Kerno Local Service to launch and display a QEMU guest."},
+  id:{settings:"Pengaturan",back:"Kembali",welcomeTitle:"Bangun OS dari instruksi pertamanya.",welcomeSubtitle:"Kerno adalah IDE terfokus untuk menulis C, C++, Assembly, dan Python, menyusun proyek kernel, memvalidasi build native, serta menguji ISO bootable melalui QEMU.",newProject:"Proyek baru",newProjectDesc:"Buat workspace OS terstruktur dari template kernel.",loadProject:"Muat proyek",loadProjectDesc:"Buka arsip Kerno atau direktori source.",configureIDE:"Konfigurasi IDE",configureDesc:"Atur bahasa, tampilan, editor, dan tool lokal.",recentProjects:"Proyek terbaru",noRecent:"Belum ada proyek",noRecentDesc:"Buat atau muat proyek OS untuk memulai.",createWorkspace:"Buat workspace",projectName:"Nama proyek",starterTemplate:"Template awal",architecture:"Arsitektur",firmware:"Firmware",kernelLanguage:"Bahasa kernel",bootloader:"Bootloader",guestMemory:"RAM guest (MiB)",virtualCpus:"CPU virtual",applySettings:"Terapkan pengaturan",general:"Umum",appearance:"Tampilan",language:"Bahasa",editor:"Editor",osArchitecture:"OS & Arsitektur",osReadiness:"Kesiapan OS",memory:"Memori",emulator:"QEMU & Emulator",toolchain:"Toolchain",storage:"Penyimpanan & Data",advanced:"Lanjutan",bootSettings:"Boot & Firmware",diagnostics:"Diagnostik",accessibility:"Aksesibilitas",shortcuts:"Keyboard & Pintasan",source:"Source",machine:"Mesin",build:"Build",importFiles:"Impor file",exportProject:"Ekspor proyek",buildBoot:"Build & Boot",projectFiles:"File proyek",cancel:"Batal",machineDisplay:"Tampilan mesin",noMachineSession:"Belum ada sesi mesin",connectQemuPrompt:"Hubungkan Kerno Local Service untuk menjalankan guest QEMU."},
   ms:{settings:"Tetapan",back:"Kembali",welcomeTitle:"Bina sistem operasi anda.",welcomeSubtitle:"Persekitaran khusus untuk source kernel, konfigurasi mesin, memori dan emulator.",newProject:"Projek baharu",newProjectDesc:"Cipta workspace OS daripada templat kernel.",loadProject:"Muat projek",loadProjectDesc:"Buka arkib Kerno atau direktori source.",configureIDE:"Konfigurasi IDE",configureDesc:"Tetapkan bahasa, penampilan dan alat setempat.",recentProjects:"Projek terkini",noRecent:"Tiada projek terkini",noRecentDesc:"Cipta atau muat projek OS untuk bermula.",createWorkspace:"Cipta workspace",projectName:"Nama projek",starterTemplate:"Templat permulaan",architecture:"Seni bina",firmware:"Firmware",kernelLanguage:"Bahasa kernel",bootloader:"Bootloader",guestMemory:"RAM guest (MiB)",virtualCpus:"CPU maya",applySettings:"Gunakan tetapan",general:"Umum",appearance:"Penampilan",language:"Bahasa",editor:"Editor",osArchitecture:"OS & Seni bina",memory:"Memori",emulator:"QEMU & Emulator",toolchain:"Toolchain",storage:"Storan & Data",advanced:"Lanjutan",source:"Source",machine:"Mesin",build:"Build",importFiles:"Import fail",exportProject:"Eksport projek",buildBoot:"Build & Boot",projectFiles:"Fail projek",cancel:"Batal",machineDisplay:"Paparan mesin",noMachineSession:"Tiada sesi mesin",connectQemuPrompt:"Sambungkan Kerno Local Service untuk menjalankan QEMU."},
   zh:{settings:"设置",back:"返回",welcomeTitle:"构建你自己的操作系统。",welcomeSubtitle:"专注于内核源代码、机器配置、内存规划和模拟器工作流。",newProject:"新建项目",newProjectDesc:"从内核模板创建操作系统工作区。",loadProject:"加载项目",loadProjectDesc:"打开 Kerno 压缩包或源代码目录。",configureIDE:"配置 IDE",configureDesc:"设置语言、外观、编辑器和本地工具。",recentProjects:"最近项目",noRecent:"没有最近项目",noRecentDesc:"创建或加载操作系统项目以开始。",createWorkspace:"创建工作区",projectName:"项目名称",starterTemplate:"起始模板",architecture:"架构",firmware:"固件",kernelLanguage:"内核语言",bootloader:"引导程序",guestMemory:"客户机内存 (MiB)",virtualCpus:"虚拟 CPU",applySettings:"应用设置",general:"常规",appearance:"外观",language:"语言",editor:"编辑器",osArchitecture:"操作系统与架构",memory:"内存",emulator:"QEMU 与模拟器",toolchain:"工具链",storage:"存储与数据",advanced:"高级",source:"源代码",machine:"机器",build:"构建",importFiles:"导入文件",exportProject:"导出项目",buildBoot:"构建并启动",projectFiles:"项目文件",cancel:"取消",machineDisplay:"机器显示",noMachineSession:"没有机器会话",connectQemuPrompt:"连接 Kerno Local Service 以启动 QEMU 客户机。"},
   ja:{settings:"設定",back:"戻る",welcomeTitle:"自分のオペレーティングシステムを構築。",welcomeSubtitle:"カーネルソース、マシン構成、メモリ計画、エミュレーターに集中できる環境。",newProject:"新規プロジェクト",newProjectDesc:"カーネルテンプレートから OS ワークスペースを作成。",loadProject:"プロジェクトを読み込む",loadProjectDesc:"Kerno アーカイブまたはソースディレクトリを開く。",configureIDE:"IDE を設定",configureDesc:"言語、外観、エディター、ローカルツールを設定。",recentProjects:"最近のプロジェクト",noRecent:"最近のプロジェクトはありません",noRecentDesc:"OS プロジェクトを作成または読み込んで開始。",createWorkspace:"ワークスペースを作成",projectName:"プロジェクト名",starterTemplate:"開始テンプレート",architecture:"アーキテクチャ",firmware:"ファームウェア",kernelLanguage:"カーネル言語",bootloader:"ブートローダー",guestMemory:"ゲスト RAM (MiB)",virtualCpus:"仮想 CPU",applySettings:"設定を適用",general:"一般",appearance:"外観",language:"言語",editor:"エディター",osArchitecture:"OS とアーキテクチャ",memory:"メモリ",emulator:"QEMU とエミュレーター",toolchain:"ツールチェーン",storage:"ストレージとデータ",advanced:"詳細設定",source:"ソース",machine:"マシン",build:"ビルド",importFiles:"ファイルをインポート",exportProject:"プロジェクトをエクスポート",buildBoot:"ビルドして起動",projectFiles:"プロジェクトファイル",cancel:"キャンセル",machineDisplay:"マシン画面",noMachineSession:"マシンセッションなし",connectQemuPrompt:"Kerno Local Service に接続して QEMU を起動。"},
@@ -318,7 +318,37 @@ const UI_COPY = {
     "scaffoldNote": "These are editable source files. A verified boot image still requires a matching native toolchain and boot protocol.",
     "machineDesc": "Live guest output is streamed from the connected local QEMU service.",
     "buildConfiguration": "Build configuration",
-    "buildConfigurationDesc": "Review the target before invoking the connected native build service."
+    "buildConfigurationDesc": "Review the target before invoking the connected native build service.",
+    "landing.languages.kicker": "LANGUAGE CORE",
+    "landing.languages.title": "Three tools. One OS foundation.",
+    "landing.languages.subtitle": "Rust · C · C++",
+    "osReadiness": "OS Readiness",
+    "virtualbox.kicker": "VIRTUALBOX · PC TOOLS",
+    "virtualbox.title": "VirtualBox",
+    "virtualbox.description": "See the VMs already set up on this computer. Start one here or ask it to shut down normally.",
+    "virtualbox.status.idle": "Not checked yet",
+    "virtualbox.status.checking": "Checking VirtualBox…",
+    "virtualbox.status.unavailable": "VirtualBox not found",
+    "virtualbox.status.empty": "No VMs registered",
+    "virtualbox.select": "Virtual machine",
+    "virtualbox.select.placeholder": "Check VirtualBox to load the VM list",
+    "virtualbox.mode": "Start in",
+    "virtualbox.mode.gui": "VirtualBox window",
+    "virtualbox.mode.headless": "In the background",
+    "virtualbox.refresh": "Check VirtualBox",
+    "virtualbox.start": "Start VM",
+    "virtualbox.shutdown": "Request shutdown",
+    "virtualbox.detail.empty": "Choose a VM to see its details.",
+    "virtualbox.note": "Kerno only manages VMs already registered in VirtualBox. Shutdown uses ACPI; Kerno will not force a VM off or change its disks.",
+    "virtualbox.detail.state": "State",
+    "virtualbox.detail.os": "Guest OS",
+    "virtualbox.detail.ram": "Memory",
+    "virtualbox.detail.cpu": "CPU cores",
+    "virtualbox.state.running": "Running",
+    "virtualbox.state.off": "Powered off",
+    "virtualbox.state.shutdown": "Shutdown requested",
+    "virtualbox.error.oldAgent": "Update and restart Kerno Local Service to use the VirtualBox tools.",
+    "virtualbox.error.noService": "Connect Kerno Local Service first."
   },
   "id": {
     "meta.title": "Kerno — Lingkungan Pengembangan Sistem Operasi",
@@ -580,11 +610,41 @@ const UI_COPY = {
     "scaffoldNote": "Berkas kode sumber ini dapat disunting. Citra boot yang tervalidasi tetap memerlukan toolchain native dan protokol boot yang sesuai.",
     "machineDesc": "Keluaran guest secara langsung dialirkan dari layanan QEMU lokal yang terhubung.",
     "buildConfiguration": "Konfigurasi build",
-    "buildConfigurationDesc": "Periksa target proyek sebelum menjalankan layanan build native yang terhubung."
+    "buildConfigurationDesc": "Periksa target proyek sebelum menjalankan layanan build native yang terhubung.",
+    "landing.languages.kicker": "BAHASA INTI",
+    "landing.languages.title": "Tiga bahasa. Satu fondasi OS.",
+    "landing.languages.subtitle": "Rust · C · C++",
+    "osReadiness": "Kesiapan OS",
+    "virtualbox.kicker": "VIRTUALBOX · TOOL PC",
+    "virtualbox.title": "VirtualBox",
+    "virtualbox.description": "Lihat VM yang sudah ada di komputer ini. Jalankan VM dari Kerno atau minta sistem melakukan shutdown normal.",
+    "virtualbox.status.idle": "Belum diperiksa",
+    "virtualbox.status.checking": "Sedang memeriksa VirtualBox…",
+    "virtualbox.status.unavailable": "VirtualBox tidak ditemukan",
+    "virtualbox.status.empty": "Belum ada VM terdaftar",
+    "virtualbox.select": "Mesin virtual",
+    "virtualbox.select.placeholder": "Periksa VirtualBox untuk memuat daftar VM",
+    "virtualbox.mode": "Jalankan dengan",
+    "virtualbox.mode.gui": "Jendela VirtualBox",
+    "virtualbox.mode.headless": "Di latar belakang",
+    "virtualbox.refresh": "Periksa VirtualBox",
+    "virtualbox.start": "Jalankan VM",
+    "virtualbox.shutdown": "Minta shutdown",
+    "virtualbox.detail.empty": "Pilih VM untuk melihat detailnya.",
+    "virtualbox.note": "Kerno hanya mengelola VM yang sudah terdaftar di VirtualBox. Shutdown memakai ACPI; Kerno tidak mematikan VM secara paksa atau mengubah disk-nya.",
+    "virtualbox.detail.state": "Status",
+    "virtualbox.detail.os": "Sistem operasi guest",
+    "virtualbox.detail.ram": "Memori",
+    "virtualbox.detail.cpu": "Inti CPU",
+    "virtualbox.state.running": "Berjalan",
+    "virtualbox.state.off": "Mati",
+    "virtualbox.state.shutdown": "Permintaan shutdown terkirim",
+    "virtualbox.error.oldAgent": "Perbarui dan jalankan ulang Kerno Local Service untuk memakai tool VirtualBox.",
+    "virtualbox.error.noService": "Hubungkan Kerno Local Service terlebih dahulu."
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,importedIso:null,isoArchive:null,isoEditorWorkspace:null,isoEditorFiles:[],isoEditorSelectedPath:"",isoEditorDirty:false,isoEditorOpen:false};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,virtualbox:{available:false,version:"",machines:[],selectedUuid:"",loading:false},qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,importedIso:null,isoArchive:null,isoEditorWorkspace:null,isoEditorFiles:[],isoEditorSelectedPath:"",isoEditorDirty:false,isoEditorOpen:false};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -1522,7 +1582,7 @@ function cleanProjectFiles(files){const out={};let size=0;Object.entries(files).
 async function renderSettings(category){
   state.category=category;
   $$(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
-  const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
+  const titleKeys={architecture:"osArchitecture",readiness:"osReadiness",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
   $("#settingsTitle").textContent=tr(titleKeys[category]||category);
   $("#settingsEyebrow").textContent=(category==="osArchitecture"?(activeLocale()==="id"?"OS & ARSITEKTUR":"OS & ARCHITECTURE"):category).replace(/-/g," ").toUpperCase();
   const descriptions={
@@ -1531,6 +1591,7 @@ async function renderSettings(category){
     language:"Choose the language used by Kerno's interface.",
     editor:"Monaco behavior, code presentation and editing ergonomics.",
     architecture:"Set the default target for new OS projects and the active workspace target.",
+    readiness:"Check the host, native toolchain and supported boot target before building or launching a guest.",
     memory:"Plan guest RAM, kernel reservations, page granularity and linker placement.",
     emulator:"Configure QEMU machine, display, processor, network and runtime behavior.",
     toolchain:"Select native compiler, assembler, linker and image packaging executables.",
@@ -1541,7 +1602,7 @@ async function renderSettings(category){
     accessibility:"Make the interface more readable and reduce visual motion.",
     shortcuts:"Keyboard commands available throughout Kernel Studio."
   };
-  const descriptionsId={general:"Atur siklus workspace, default proyek, dan perilaku penyimpanan.",appearance:"Atur tipografi, tema, warna aksen, kepadatan, dan skala antarmuka.",language:"Pilih bahasa yang digunakan pada antarmuka Kerno.",editor:"Atur perilaku Monaco, tampilan kode, dan kenyamanan penyuntingan.",architecture:"Tentukan target default proyek OS baru dan target workspace aktif.",memory:"Rencanakan RAM guest, reservasi kernel, ukuran halaman, dan penempatan linker.",emulator:"Atur mesin QEMU, tampilan, prosesor, jaringan, dan perilaku runtime.",toolchain:"Pilih compiler, assembler, linker, dan executable pengemasan image native.",storage:"Periksa penyimpanan lokal browser dan kelola cadangan proyek.",advanced:"Pasangkan layanan eksekusi lokal dan tinjau batas keamanannya.",boot:"Atur firmware, perilaku menu GRUB, dan argumen command-line kernel.",diagnostics:"Atur diagnostik compiler, log kernel, dan keluaran serial.",accessibility:"Tingkatkan keterbacaan antarmuka dan kurangi gerakan visual.",shortcuts:"Pintasan keyboard yang tersedia di Kernel Studio."};
+  const descriptionsId={general:"Atur siklus workspace, default proyek, dan perilaku penyimpanan.",appearance:"Atur tipografi, tema, warna aksen, kepadatan, dan skala antarmuka.",language:"Pilih bahasa yang digunakan pada antarmuka Kerno.",editor:"Atur perilaku Monaco, tampilan kode, dan kenyamanan penyuntingan.",architecture:"Tentukan target default proyek OS baru dan target workspace aktif.",readiness:"Periksa komputer, toolchain native, dan target boot sebelum build atau menjalankan guest.",memory:"Rencanakan RAM guest, reservasi kernel, ukuran halaman, dan penempatan linker.",emulator:"Atur mesin QEMU, tampilan, prosesor, jaringan, dan perilaku runtime.",toolchain:"Pilih compiler, assembler, linker, dan executable pengemasan image native.",storage:"Periksa penyimpanan lokal browser dan kelola cadangan proyek.",advanced:"Pasangkan layanan eksekusi lokal dan tinjau batas keamanannya.",boot:"Atur firmware, perilaku menu GRUB, dan argumen command-line kernel.",diagnostics:"Atur diagnostik compiler, log kernel, dan keluaran serial.",accessibility:"Tingkatkan keterbacaan antarmuka dan kurangi gerakan visual.",shortcuts:"Pintasan keyboard yang tersedia di Kernel Studio."};
   $("#settingsDescription").textContent=activeLocale()==="id"?(descriptionsId[category]||"Konfigurasikan lingkungan pengembangan Kerno."):descriptions[category]||"Configure the Kerno development environment.";
   const host=$("#settingsFields");
   const s=state.settings;
@@ -1553,7 +1614,7 @@ async function renderSettings(category){
   const row=(label,description,control)=>'<div class="setting-row"><div class="setting-copy"><strong>'+label+'</strong><small>'+description+'</small></div><div class="setting-control">'+control+'</div></div>';
   const group=(title,content,subtitle="")=>'<section class="settings-group"><div class="settings-group-heading"><h3>'+title+'</h3>'+(subtitle?'<p>'+subtitle+'</p>':"")+'</div>'+content+'</section>';
   const note=(text)=>'<p class="setting-note">'+text+'</p>';
-  const action=(id,label)=>'<button class="tool-button" id="'+id+'">'+label+'</button>';
+  const action=(id,label)=>'<button type="button" class="tool-button" id="'+id+'">'+label+'</button>';
   const activeOrDefault=(active,defaultKey)=>state.project?active:defaultKey;
   const archItems=[["x86_64","x86_64 · 64-bit PC"],["i686","i686 · 32-bit x86"],["aarch64","AArch64 · ARM 64-bit"],["riscv64","RISC-V 64-bit"]];
   const firmwareItems=[["bios","BIOS / legacy"],["uefi","UEFI"]];
@@ -1620,6 +1681,18 @@ async function renderSettings(category){
       row("Live structural diagnostics","Highlight unmatched brackets and unfinished strings while typing.",check("quickDiagnostics"))+
       row("Language snippets and completion","Contextual suggestions for C, C++, Python and Assembly.",check("codeAssist")),
       "Lightweight editor assistance is local. Native compiler diagnostics remain the source of truth for build errors."
+    );
+  }
+
+  if(category==="readiness"){
+    const title=activeLocale()==="id"?"Pemeriksaan kesiapan":"Readiness check";
+    const body=activeLocale()==="id"
+      ?"Periksa koneksi layanan lokal, toolchain native, QEMU, target boot, dan kapasitas memori. Pemeriksaan ini tidak membuktikan bahwa kernel sudah berhasil berjalan."
+      :"Check the local service, native toolchain, QEMU, boot target and memory headroom. This does not prove that a kernel has booted successfully.";
+    html=group(title,
+      note(body)+
+      '<div class="inline-actions">'+action("runOsReadinessButton",activeLocale()==="id"?"Periksa kesiapan OS":"Run OS readiness check")+'</div>'+
+      '<div class="os-readiness-results" id="osReadinessResults" role="status" aria-live="polite"><p class="os-readiness-summary">'+(activeLocale()==="id"?"Belum ada pemeriksaan. Hubungkan Kerno Local Service, lalu jalankan pemeriksaan.":"No check has been run. Connect Kerno Local Service, then run the check.")+'</p></div>'
     );
   }
 
@@ -2004,6 +2077,7 @@ async function renderSettings(category){
   if(category==="storage")renderStorageSettings();
   $("#estimateHostMemoryButton")&&$("#estimateHostMemoryButton").addEventListener("click",refreshHostMemoryEstimate);
   $("#testLocalServiceButton")&&$("#testLocalServiceButton").addEventListener("click",testService);
+  $("#runOsReadinessButton")&&$("#runOsReadinessButton").addEventListener("click",runOsReadinessCheck);
   $("#checkToolchainButton")&&$("#checkToolchainButton").addEventListener("click",checkToolchain);
   $("#scanHostPcButton")&&$("#scanHostPcButton").addEventListener("click",scanHostPc);
   $("#copyCmdChecksButton")&&$("#copyCmdChecksButton").addEventListener("click",copyCommandPromptChecks);
@@ -2014,6 +2088,87 @@ function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;s
   if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
   if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
   if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
+async function runOsReadinessCheck(){
+  const button=$("#runOsReadinessButton"),host=$("#osReadinessResults");
+  if(!button||!host)return;
+  button.disabled=true;host.replaceChildren();
+  const row=(title,status,detail)=>{
+    const item=document.createElement("div");item.className="os-readiness-row "+status;
+    const mark=document.createElement("span");mark.className="os-readiness-mark";
+    mark.textContent=status==="passed"?"✓":status==="warning"?"!":status==="blocked"?"–":"×";
+    const copy=document.createElement("span");copy.className="os-readiness-copy";
+    const heading=document.createElement("strong");heading.textContent=title;
+    const description=document.createElement("small");description.textContent=detail;
+    copy.append(heading,description);item.append(mark,copy);host.append(item);
+  };
+  const id=activeLocale()==="id";
+  const config=state.project?state.project.config:{};
+  const target=state.project?{
+    architecture:state.settings.projectArchitecture||config.architecture,
+    firmware:state.settings.projectFirmware||config.firmware,
+    bootloader:state.settings.projectBootloader||config.bootloader,
+    memory:Number(state.settings.projectGuestMemoryMiB||config.memory?.guestMiB||512),
+    language:state.settings.projectKernelLanguage||config.kernelLanguage||"cpp"
+  }:{
+    architecture:state.settings.defaultArchitecture,firmware:state.settings.defaultFirmware,
+    bootloader:state.settings.defaultBootloader,memory:Number(state.settings.guestMemoryMiB||512),
+    language:state.settings.defaultKernelLanguage||"cpp"
+  };
+  const supported=target.architecture==="x86_64"&&target.firmware==="bios"&&target.bootloader==="grub";
+  row(id?"Target ISO native":"Native ISO target",supported?"passed":"failed",
+    supported
+      ?(id?"x86_64 + BIOS + GRUB cocok dengan jalur build Multiboot2 yang didukung.":"x86_64 + BIOS + GRUB matches Kerno's supported Multiboot2 build path.")
+      :(id?"Target ini belum memiliki jalur build ISO native tervalidasi. Gunakan x86_64 + BIOS + GRUB untuk build kernel Kerno.":"This target is not a validated native ISO path. Use x86_64 + BIOS + GRUB for Kerno kernel builds."));
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const health=await KernoLocalService.health();
+    row("Kerno Local Service","passed",(id?"Layanan lokal terhubung · API ":"Local execution service connected · API ")+(health.apiVersion||"available"));
+    const hostInfo=await KernoLocalService.hostDiagnostics(state.settings);
+    const tools=hostInfo.toolchain||{};
+    const paths=state.project?Object.keys(state.project.files||[]):[];
+    const needsC=paths.some(path=>/\.c$/i.test(path));
+    const needsCpp=paths.some(path=>/\.(?:cc|cpp|cxx)$/i.test(path));
+    const compilers=[];
+    if(needsC)compilers.push(["cCompiler","C compiler"]);
+    if(needsCpp)compilers.push(["crossCompiler","C++ cross-compiler"]);
+    if(!needsC&&!needsCpp)compilers.push([target.language==="c"?"cCompiler":"crossCompiler",target.language==="c"?"C compiler":"C++ cross-compiler"]);
+    const required=[["assembler","NASM assembler"],...compilers,["linker","x86_64 ELF linker"],["isoBuilder","GRUB ISO builder"],["xorriso","xorriso"]];
+    const missing=required.filter(([key])=>!tools[key]||!tools[key].available);
+    row(id?"Toolchain build":"Native build toolchain",missing.length?"failed":"passed",
+      missing.length
+        ?(id?"Tool belum tersedia: ":"Missing tools: ")+missing.map(([,label])=>label).join(", ")
+        :(id?"Assembler, compiler, linker, GRUB, dan xorriso terdeteksi.":"Assembler, compiler, linker, GRUB and xorriso were detected."));
+    const qemu=!!(tools.qemu&&tools.qemu.available);
+    row("QEMU",qemu?"passed":"failed",
+      qemu?(id?"qemu-system-x86_64 tersedia pada host.":"qemu-system-x86_64 is available on the host.")
+        :(id?"QEMU tidak ditemukan. Instal atau tambahkan ke PATH untuk menguji ISO.":"QEMU was not found. Install it or add it to PATH to test an ISO."));
+    const memory=hostInfo.memory||{},available=memory.availableMiB;
+    const margin=Math.max(256,Math.ceil(target.memory*.1));
+    const enough=available==null?null:Number(available)>=target.memory+margin;
+    row(id?"Kapasitas RAM host":"Host memory headroom",enough===null?"warning":enough?"passed":"warning",
+      available==null
+        ?(id?"Memori tersedia tidak dilaporkan host; pemeriksaan kapasitas belum dapat dipastikan.":"Available host memory was not reported; capacity is unknown.")
+        :(id?"RAM guest "+target.memory+" MiB; host tersedia "+Math.round(available)+" MiB; disarankan minimal "+(target.memory+margin)+" MiB.":"Guest RAM "+target.memory+" MiB; host available "+Math.round(available)+" MiB; recommended headroom is at least "+(target.memory+margin)+" MiB."));
+    row(id?"Konfirmasi kernel berjalan":"Kernel execution confirmation",
+      state.kernelEntryConfirmed?"passed":"blocked",
+      state.kernelEntryConfirmed
+        ?(id?"Penanda masuk kernel terdeteksi dari serial COM1.":"Kernel entry marker was detected on serial COM1.")
+        :(id?"Belum dikonfirmasi. Build ISO tervalidasi, jalankan QEMU, lalu tunggu penanda kernel pada COM1. Proses QEMU aktif saja belum membuktikan kernel berhasil berjalan.":"Not confirmed. Build a verified ISO, start QEMU, then wait for the kernel marker on COM1. A running QEMU process alone does not prove the kernel executed."));
+    const failed=!supported||missing.length>0||!qemu;
+    notify(id?"Pemeriksaan kesiapan selesai":"Readiness check completed",
+      failed?(id?"Ada prasyarat yang belum siap; tinjau hasil di atas.":"Some prerequisites are missing; review the checks above.")
+        :(id?"Prasyarat utama terdeteksi. Keberhasilan boot tetap perlu diverifikasi di QEMU.":"Core prerequisites were detected. A successful boot still needs to be verified in QEMU."));
+  }catch(error){
+    row("Kerno Local Service","failed",error.message||"The local service could not be reached.");
+    row(id?"Pemeriksaan host dan toolchain":"Host and toolchain scan","blocked",
+      id?"Pemeriksaan host dilewati karena layanan lokal tidak dapat dihubungi.":"Host and toolchain checks were skipped because the local service is unavailable.");
+    row("QEMU","blocked",id?"Status QEMU belum dapat diperiksa.":"QEMU availability could not be checked.");
+    row(id?"Konfirmasi kernel berjalan":"Kernel execution confirmation","blocked",
+      id?"Belum ada bukti serial COM1 yang dapat diverifikasi.":"No verifiable COM1 kernel-entry marker is available.");
+    notify(id?"Pemeriksaan kesiapan gagal":"Readiness check failed",error.message||"Local service unavailable.","error");
+  }finally{button.disabled=false;}
+}
+
 function validateSettings(){
   const s=state.settings;
   const requireInteger=(key,min,max,step=1)=>{
@@ -2223,6 +2378,102 @@ async function refreshHostMemoryEstimate(){
 }
 async function exportAll(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",name:p.name,config:p.config,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
+function vboxMachine(){return state.virtualbox.machines.find(item=>item.uuid===state.virtualbox.selectedUuid)||null;}
+function renderVirtualBoxActions(){
+  const machine=vboxMachine(),busy=!!state.virtualbox.loading,available=!!state.virtualbox.available;
+  $("#virtualboxStartButton").disabled=!available||!machine||machine.state==="running"||busy;
+  $("#virtualboxShutdownButton").disabled=!available||!machine||machine.state!=="running"||busy;
+  $("#virtualboxMachineSelect").disabled=!available||!state.virtualbox.machines.length||busy;
+  $("#virtualboxRefreshButton").disabled=busy;
+}
+function renderVirtualBoxDetail(info,message){
+  const host=$("#virtualboxDetail");host.replaceChildren();
+  if(message){const note=document.createElement("p");note.textContent=message;host.append(note);return;}
+  if(!info){const note=document.createElement("p");note.textContent=uiText("virtualbox.detail.empty");host.append(note);return;}
+  const values=[
+    [uiText("virtualbox.detail.state"),info.state==="running"?uiText("virtualbox.state.running"):uiText("virtualbox.state.off")],
+    [uiText("virtualbox.detail.os"),info.osType||"—"],
+    [uiText("virtualbox.detail.ram"),info.memoryMiB?info.memoryMiB+" MiB":"—"],
+    [uiText("virtualbox.detail.cpu"),info.cpus||"—"]
+  ];
+  const grid=document.createElement("div");grid.className="virtualbox-detail-grid";
+  values.forEach(([label,value])=>{const item=document.createElement("div");item.className="virtualbox-detail-item";const name=document.createElement("span");name.textContent=label;const data=document.createElement("strong");data.textContent=String(value);item.append(name,data);grid.append(item);});
+  host.append(grid);
+}
+async function loadVirtualBoxMachineInfo(uuid){
+  if(!uuid){renderVirtualBoxDetail(null);renderVirtualBoxActions();return;}
+  try{const info=await KernoLocalService.virtualboxMachineInfo(uuid);renderVirtualBoxDetail(info);renderVirtualBoxActions();}
+  catch(error){renderVirtualBoxDetail(null,error.message||uiText("virtualbox.error.oldAgent"));}
+}
+async function refreshVirtualBox(){
+  const status=$("#virtualboxStatus");
+  if(state.virtualbox.loading)return false;
+  state.virtualbox.loading=true;status.textContent=uiText("virtualbox.status.checking");renderVirtualBoxActions();
+  try{
+    if(!state.localConnected&&!await testService())throw new Error(uiText("virtualbox.error.noService"));
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const report=await KernoLocalService.virtualboxMachines();
+    state.virtualbox.available=!!report.available;
+    state.virtualbox.version=report.version||"";
+    state.virtualbox.machines=Array.isArray(report.machines)?report.machines:[];
+    if(!state.virtualbox.available){
+      state.virtualbox.selectedUuid="";status.textContent=uiText("virtualbox.status.unavailable");
+      renderVirtualBoxDetail(null,report.message||uiText("virtualbox.status.unavailable"));return false;
+    }
+    const select=$("#virtualboxMachineSelect"),previous=state.virtualbox.selectedUuid;
+    select.replaceChildren();
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=uiText("virtualbox.select.placeholder");select.append(placeholder);
+    state.virtualbox.machines.forEach(machine=>{
+      const option=document.createElement("option");option.value=machine.uuid;
+      option.textContent=machine.name+(machine.state==="running"?" · "+uiText("virtualbox.state.running"):"");select.append(option);
+    });
+    state.virtualbox.selectedUuid=state.virtualbox.machines.some(machine=>machine.uuid===previous)?previous:(state.virtualbox.machines[0]?.uuid||"");
+    select.value=state.virtualbox.selectedUuid;
+    if(!state.virtualbox.machines.length){
+      status.textContent=uiText("virtualbox.status.empty");renderVirtualBoxDetail(null,uiText("virtualbox.status.empty"));return true;
+    }
+    const count=state.virtualbox.machines.length,running=state.virtualbox.machines.filter(machine=>machine.state==="running").length;
+    status.textContent=state.virtualbox.version+" · "+count+" VM · "+running+(activeLocale()==="id"?" berjalan":" running");
+    await loadVirtualBoxMachineInfo(state.virtualbox.selectedUuid);return true;
+  }catch(error){
+    state.virtualbox.available=false;state.virtualbox.machines=[];state.virtualbox.selectedUuid="";
+    status.textContent=error.status===404?uiText("virtualbox.error.oldAgent"):uiText("virtualbox.status.unavailable");
+    renderVirtualBoxDetail(null,error.status===404?uiText("virtualbox.error.oldAgent"):error.message);
+    if(error.status===404)notify(uiText("virtualbox.title"),uiText("virtualbox.error.oldAgent"),"error");
+    else notify(uiText("virtualbox.title"),error.message,"error");
+    return false;
+  }finally{state.virtualbox.loading=false;renderVirtualBoxActions();}
+}
+async function startVirtualBoxMachine(){
+  const machine=vboxMachine();if(!machine||!state.virtualbox.available)return;
+  const mode=$("#virtualboxStartMode").value;
+  const prompt=activeLocale()==="id"?'Jalankan VM "'+machine.name+'" di VirtualBox?':'Start "'+machine.name+'" in VirtualBox?';
+  if(!await confirmInApp(prompt,uiText("virtualbox.start")))return;
+  state.virtualbox.loading=true;renderVirtualBoxActions();
+  let started=false;
+  try{await KernoLocalService.startVirtualBoxVM(machine.uuid,mode);started=true;notify(uiText("virtualbox.start"),machine.name);}
+  catch(error){notify(uiText("virtualbox.start"),error.message,"error");}
+  finally{state.virtualbox.loading=false;renderVirtualBoxActions();}
+  if(started)await refreshVirtualBox();
+}
+async function shutdownVirtualBoxMachine(){
+  const machine=vboxMachine();if(!machine||machine.state!=="running")return;
+  const prompt=activeLocale()==="id"
+    ?'Kerno akan meminta "'+machine.name+'" melakukan shutdown normal. Simpan pekerjaan di dalam VM terlebih dahulu.'
+    :'Kerno will ask "'+machine.name+'" to shut down normally. Save your work inside the VM first.';
+  if(!await confirmInApp(prompt,uiText("virtualbox.shutdown")))return;
+  state.virtualbox.loading=true;renderVirtualBoxActions();
+  let requested=false;
+  try{
+    const result=await KernoLocalService.shutdownVirtualBoxVM(machine.uuid);
+    requested=result.status==="shutdown-requested";
+    $("#virtualboxStatus").textContent=uiText("virtualbox.state.shutdown");
+    if(requested)notify(uiText("virtualbox.state.shutdown"),machine.name);
+  }catch(error){notify(uiText("virtualbox.shutdown"),error.message,"error");}
+  finally{state.virtualbox.loading=false;renderVirtualBoxActions();}
+  if(requested)window.setTimeout(()=>refreshVirtualBox(),2500);
+  else await refreshVirtualBox();
+}
 function renderMachine(){
   if(!state.project)return;
   const config=state.project.config;
@@ -3154,6 +3405,10 @@ $("#isoDownloadArchiveButton").onclick=downloadExtractedIso;
  $("#isoEditorRefreshButton").onclick=async()=>{try{await refreshIsoEditorFiles();}catch(error){setIsoEditorStatus(error.message);notify("Could not refresh ISO files",error.message,"error");}};
  $("#isoEditorRepackButton").onclick=repackEditedIso;
  $("#isoEditorDownloadButton").onclick=downloadEditedIsoFile;
+$("#virtualboxRefreshButton").onclick=refreshVirtualBox;
+$("#virtualboxMachineSelect").onchange=event=>{state.virtualbox.selectedUuid=event.target.value;loadVirtualBoxMachineInfo(state.virtualbox.selectedUuid);};
+$("#virtualboxStartButton").onclick=startVirtualBoxMachine;
+$("#virtualboxShutdownButton").onclick=shutdownVirtualBoxMachine;
 $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true);};$("#runBuildButton").onclick=()=>nativeBuild(false);$("#openSettingsFromBuild").onclick=()=>{state.category="toolchain";openSettings("app");};
 $$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
 $("#architectureSelect").onchange=()=>{const arch=$("#architectureSelect").value;if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";}$("#scaffoldPreview").textContent=arch+" target\n├── boot/\n│   └── entry.asm\n├── include/kernel/\n├── src/\n│   ├── kernel.cpp\n│   ├── console.cpp\n│   └── memory.cpp\n├── linker.ld\n└── kerno.project.json";};

@@ -21,3 +21,14 @@ assert(!/Object\.keys\(state\.project\.files\)\.forEach\(ensureModel\)/.test(scr
 assert(css.includes(".editor-loading-spinner") && css.includes(".editor-engine-fallback"), "Editor loading and fallback states need dedicated styles.");
 assert(readme.includes("not a C/C++ compiler or a semantic language server"), "The limits of live diagnostics must be documented accurately.");
 console.log("Editor audit passed: lazy dependencies, lazy models, loading/retry states, JSON validation and bounded diagnostics.");
+
+assert(html.includes('id="virtualboxMachineSelect"') && html.includes('id="virtualboxShutdownButton"'), "VirtualBox host controls are missing.");
+assert(script.includes("function refreshVirtualBox") && script.includes("function startVirtualBoxMachine") && script.includes("function shutdownVirtualBoxMachine"), "VirtualBox UI operations are missing.");
+assert(script.includes("function runOsReadinessCheck") && html.includes('data-category="readiness"'), "OS readiness check is missing.");
+for (const logo of ["assets/languages/rust.webp","assets/languages/c.webp","assets/languages/cpp.webp"]) {
+  assert(html.includes(logo), "Hero logo asset is missing: " + logo);
+}
+assert(html.includes("hero-language-card-rust") && html.includes("hero-language-card-c") && html.includes("hero-language-card-cpp"), "All Hero language cards must be layered.");
+assert(css.includes(".hero-language-card-rust") && css.includes(".hero-language-card-c") && css.includes(".hero-language-card-cpp"), "The overlapping language stack must be styled.");
+assert(css.includes("@media(prefers-reduced-motion:reduce)") && css.includes("body.reduce-motion .hero-banner"), "Aero motion must respect reduced-motion preferences.");
+console.log("Aero Hero, language stack, OS readiness and VirtualBox audits passed.");

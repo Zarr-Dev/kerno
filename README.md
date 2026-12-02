@@ -21,7 +21,7 @@ The first screen has no account requirement. It provides **New Project**, **Load
 
 ### Machine workspace
 
-The Machine workspace contains a QEMU viewport, serial output, a hardware profile and process controls. The frontend uses the local execution service for QEMU lifecycle operations and a noVNC client for the VNC WebSocket stream.
+The Machine workspace contains a QEMU viewport, serial output and a hardware profile. It also includes optional VirtualBox tools to list registered host VMs, inspect guest details, start an existing VM in a window or headless mode, and request an ACPI shutdown. QEMU and VirtualBox are separate runtimes: QEMU tests Kerno-generated kernel ISOs; VirtualBox manages VMs already registered on the host. The browser communicates with both through Kerno Local Service.
 
 ### Native build and ISO export
 
@@ -104,7 +104,8 @@ The native service is a separate local process. It does not run inside the brows
 Requirements:
 - Python 3.10 or newer.
 - For native x86_64 ISO builds: NASM, `x86_64-elf-g++`, `x86_64-elf-gcc`, `x86_64-elf-ld`, `grub-mkrescue` and `xorriso`.
-- For emulator testing: `qemu-system-x86_64`.
+- For QEMU testing: `qemu-system-x86_64`.
+- Optional VirtualBox host integration: Oracle VirtualBox with `VBoxManage` installed. Kerno discovers it from PATH or the standard Windows installation path.
 
 Start the service:
 
@@ -117,6 +118,10 @@ The service binds only to `127.0.0.1:8765`. On startup it prints a pairing token
 The service stores its token and working files under `~/.kerno-local` (or the `KERNO_DATA_DIR` override). It exposes a loopback-only API, validates source paths and project-size limits, uses argument arrays rather than shell command strings, limits concurrent builds with a build lock, and manages QEMU process shutdown.
 
 For a hosted Kerno website, the local service checks its Origin against the allow-list in `local-agent/local_agent.py`. Set `KERNO_ALLOWED_ORIGINS` to a comma-separated list of additional trusted website origins when self-hosting.
+
+## VirtualBox host integration
+
+VirtualBox support is optional and requires Oracle VirtualBox with `VBoxManage` installed. Kerno can list registered VMs, inspect guest OS / RAM / CPU details, start a selected VM in GUI or headless mode, and request a normal ACPI shutdown. It does not create or delete VMs, change VM hardware, mount images, modify virtual disks, or force-stop a guest. A guest OS may ignore an ACPI request; save work and use the guest's own shutdown controls when needed. VirtualBox is not used to boot Kerno's generated ISO.
 
 ## Native build scope and kernel limitations
 
@@ -160,6 +165,7 @@ kerno/
 The GitHub Actions validation workflow checks:
 - JavaScript syntax for the browser scripts.
 - Python syntax for the Local Service, ISO manager and ISO Editor.
+- Eleven mocked VirtualBox tests covering inventory parsing, UUID validation, registered-VM selection, GUI/headless start, and ACPI-only shutdown.
 - ISO9660 / El Torito parser tests.
 - ISO Editor path, symlink, text/binary file-operation tests.
 - An xorriso integration test that builds a BIOS-bootable ISO, edits its filesystem tree, rebuilds it, reopens it, and verifies the edited files and preserved BIOS boot entry.
