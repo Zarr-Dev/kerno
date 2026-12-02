@@ -46,6 +46,7 @@ jobs:
           PYTHONPATH=local-agent python -m unittest discover -s tests -p 'test_iso_manager.py' -v
           PYTHONPATH=local-agent python -m unittest discover -s tests -p 'test_iso_editor.py' -v
           PYTHONPATH=local-agent python -m unittest discover -s tests -p 'test_virtualbox.py' -v
+          PYTHONPATH=local-agent python -m unittest discover -s tests -p 'test_host_diagnostics.py' -v
       - name: Audit HTML structure and tutorial stages
         run: |
           node <<'NODE'

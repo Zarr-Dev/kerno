@@ -23,6 +23,23 @@ function assert(condition, message) {
     await page.locator("#welcomeScreen:not(.hidden)").waitFor({ timeout: 10000 });
     await page.waitForFunction(() => document.querySelector("#heroTitle")?.textContent?.trim().length > 0);
 
+
+    const unifiedSurface = await page.evaluate(() => ({
+      headerInside: !!document.querySelector("#landingAeroShell")?.contains(document.querySelector(".welcome-top")),
+      contentInside: !!document.querySelector("#landingAeroShell")?.contains(document.querySelector(".welcome-content")),
+      featuresInside: !!document.querySelector("#landingAeroShell")?.contains(document.querySelector("#platformSection")),
+      workflowInside: !!document.querySelector("#landingAeroShell")?.contains(document.querySelector("#workflowSection")),
+      editorOutside: !document.querySelector("#landingAeroShell")?.contains(document.querySelector("#sourceWorkspace")),
+      cardsAreFlat: ["#welcomeNewProject", ".kernel-topic-card", ".platform-card", ".workflow-step"].every(selector => {
+        const element = document.querySelector(selector);
+        return element && getComputedStyle(element).borderRadius === "0px";
+      })
+    }));
+    assert(unifiedSurface.headerInside && unifiedSurface.contentInside && unifiedSurface.featuresInside && unifiedSurface.workflowInside,
+      "The welcome navigation and landing sections must share one Aero surface: " + JSON.stringify(unifiedSurface));
+    assert(unifiedSurface.editorOutside, "The actual source editor must remain outside the landing surface.");
+    assert(unifiedSurface.cardsAreFlat, "Landing actions and feature groups should not render as separate rounded cards.");
+
     const heroText = await page.locator("#heroTitle").innerText();
     assert(heroText.includes("Buat OS"), "The OS Builder hero title did not render.");
     const animation = await page.locator(".hero-status-dot").evaluate(el => getComputedStyle(el).animationName);

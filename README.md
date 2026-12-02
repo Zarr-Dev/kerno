@@ -91,11 +91,11 @@ Monaco Editor and JSZip are loaded from version-pinned CDNs only when the editor
 
 ## Host PC and Command Prompt diagnostics
 
-The Toolchain settings include a read-only host scan for the operating system, CPU architecture, logical CPU count, memory, Python runtime, command environment and PATH-resolved development tools. The scan requires Kerno Local Service to be paired.
+The Toolchain settings include a read-only host scan for CPU model and physical/logical core topology, RAM, free space in Kerno's data directory, available GPU identifiers, virtualization status, Python runtime and PATH-resolved tools. The expanded Light / Medium / Heavy profiles estimate whether the host meets reference resource thresholds for editing, native kernel builds and longer QEMU sessions. They are hardware heuristics, not benchmarks or performance guarantees; no stress test is run. The scan requires Kerno Local Service to be paired.
 
 On Windows, run `local-agent/diagnose-windows.cmd` from Command Prompt to independently check Python, NASM, x86_64 cross GCC/G++, linker, GRUB ISO tooling, xorriso and QEMU. It does not install software or modify PATH.
 
-Kerno does not expose arbitrary shell execution through its browser API. Native build and QEMU operations use fixed argument arrays and validated project manifests.
+The local service reports its permission boundary: hardware inspection is read-only; build writes are limited to validated Kerno project inputs and isolated build folders; QEMU and VirtualBox controls are allowlisted. It does not request blanket administrator/root access, expose arbitrary shell execution, install drivers or change firmware. If a host feature needs administrator rights, configure it through the operating system outside Kerno.
 
 ## Run Kerno Local Service
 

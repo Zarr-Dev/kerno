@@ -32,3 +32,9 @@ assert(html.includes("hero-language-card-rust") && html.includes("hero-language-
 assert(css.includes(".hero-language-card-rust") && css.includes(".hero-language-card-c") && css.includes(".hero-language-card-cpp"), "The overlapping language stack must be styled.");
 assert(css.includes("@media(prefers-reduced-motion:reduce)") && css.includes("body.reduce-motion .hero-banner"), "Aero motion must respect reduced-motion preferences.");
 console.log("Aero Hero, language stack, OS readiness and VirtualBox audits passed.");
+
+assert(html.includes('id="landingAeroShell"'), "The unified Aero landing shell is missing.");
+assert(css.includes(".landing-aero-shell:before") && css.includes("repeating-radial-gradient"), "The full-page contour-line treatment is missing.");
+assert(css.includes(".landing-aero-shell .welcome-card{") && css.includes(".landing-aero-shell .platform-card{"), "Landing sections still need their unified text-first treatment.");
+assert(script.includes("host-workload-grid") && script.includes("physicalCores") && script.includes("storage.freeGiB"), "Host workload diagnostics are missing CPU/storage detail.");
+console.log("Unified Aero shell and host hardware diagnostics audits passed.");
