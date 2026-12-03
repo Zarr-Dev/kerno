@@ -62,6 +62,54 @@ function assert(condition, message) {
     }));
     assert(heroVisualStyle.borderRadius !== "0px" && heroVisualStyle.borderWidth !== "0px",
       "The source preview needs one clear, contained surface.");
+    const heroGeometry = await page.locator("#heroBanner").evaluate(root => {
+      const intro = root.querySelector(".welcome-intro").getBoundingClientRect();
+      const preview = root.querySelector(".hero-visual").getBoundingClientRect();
+      const footnote = root.querySelector(".hero-footnote").getBoundingClientRect();
+      const style = getComputedStyle(root);
+      return {
+        borderWidth: style.borderTopWidth,
+        paddingLeft: parseFloat(style.paddingLeft),
+        paddingRight: parseFloat(style.paddingRight),
+        introRight: intro.right,
+        previewLeft: preview.left,
+        previewBottom: preview.bottom,
+        footnoteTop: footnote.top,
+        width: root.getBoundingClientRect().width
+      };
+    });
+    assert(heroGeometry.borderWidth === "0px", "The nested hero frame must be removed.");
+    assert(heroGeometry.paddingLeft >= 20 && heroGeometry.paddingRight >= 20,
+      "Hero content needs safe inner spacing away from the shell edge.");
+    if ((page.viewportSize()?.width || 0) > 1000) {
+      assert(heroGeometry.previewLeft - heroGeometry.introRight >= 20,
+        "The hero preview overlaps the text column: " + JSON.stringify(heroGeometry));
+    }
+    assert(heroGeometry.footnoteTop >= heroGeometry.previewBottom - 1,
+      "Hero footer overlaps the preview panel: " + JSON.stringify(heroGeometry));
+
+    const tabGeometry = await page.locator("#heroBanner .hero-boot-node").evaluateAll(nodes =>
+      nodes.map(node => {
+        const rect = node.getBoundingClientRect();
+        return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,outline:getComputedStyle(node).outlineStyle};
+      })
+    );
+    for (let index=1; index<tabGeometry.length; index++) {
+      assert(tabGeometry[index].left >= tabGeometry[index-1].right - 1,
+        "Boot stages overlap each other: " + JSON.stringify(tabGeometry));
+    }
+
+    const glow = page.locator("#heroBanner .hero-aero-glow");
+    assert(await glow.count() === 1, "The left Aero glow layer is missing.");
+    await page.locator("#heroBanner .welcome-intro").hover({position:{x:80,y:80}});
+    const glowState = await glow.evaluate(el => ({
+      active:el.classList.contains("is-lit"),
+      x:el.style.getPropertyValue("--hero-aero-x"),
+      y:el.style.getPropertyValue("--hero-aero-y")
+    }));
+    assert(glowState.active && glowState.x.endsWith("%") && glowState.y.endsWith("%"),
+      "The left Aero glow did not respond to pointer movement.");
+
     const heroText = await page.locator("#heroTitle").innerText();
     assert(heroText.includes("Buat OS"), "The OS Builder hero title did not render.");
     const animation = await page.locator(".hero-status-dot").evaluate(el => getComputedStyle(el).animationName);
@@ -147,12 +195,29 @@ function assert(condition, message) {
     assert(await page.locator("#recentProjects").count() === 1, "Recent projects panel was removed unexpectedly.");
 
     await page.setViewportSize({ width: 320, height: 740 });
-    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => ({
-      width: el.clientWidth,
-      scrollWidth: el.scrollWidth
-    }));
-    assert(narrowBoot.scrollWidth <= narrowBoot.width + 1,
-      "The boot chain must fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
+    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => {
+      const measure=node=>{
+        const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+        return {tag:node.tagName,className:typeof node.className==="string"?node.className:"",rectWidth:Math.round(rect.width),cssWidth:style.width,clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,display:style.display,gridColumns:style.gridTemplateColumns,paddingLeft:style.paddingLeft,paddingRight:style.paddingRight};
+      };
+      const shell=el.closest(".landing-aero-shell");
+      const content=el.closest(".welcome-content");
+      const hero=el.closest("#heroBanner");
+      const preview=el.closest(".hero-visual");
+      return {
+        viewport:window.innerWidth,
+        media620:window.matchMedia("(max-width:620px)").matches,
+        width:el.clientWidth,
+        scrollWidth:el.scrollWidth,
+        shell:measure(shell),
+        content:measure(content),
+        hero:measure(hero),
+        preview:measure(preview),
+        flow:measure(el)
+      };
+    });
+    assert(narrowBoot.width>160 && narrowBoot.scrollWidth <= narrowBoot.width + 1,
+      "The boot chain must have full width and fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await page.locator("#welcomeScreen").evaluate(el => ({
