@@ -251,6 +251,24 @@ body.light-theme .kerno-aero-panel { color: #2b4035; background: rgba(255,255,25
 body.light-theme .kerno-tool-dialog p,
 body.light-theme .kerno-feature-card p,
 body.light-theme .kerno-aero-panel small { color: #687c72; }
+body.light-theme .kerno-result-state.ok { color:#245a3b; background:#e5f2e9; border-color:#a9cdb5; }
+body.light-theme .kerno-result-state.warn { color:#775320; background:#fff4dd; border-color:#ead29c; }
+body.light-theme .kerno-result-state.fail { color:#8a3535; background:#fbe8e8; border-color:#e4b5b5; }
+body.light-theme .kerno-result-state.info { color:#355c7d; background:#eaf2fa; border-color:#c2d6e8; }
+body.light-theme .kerno-tool-note { color:#586e62; background:#edf4ef; border-left-color:#6f9b80; }
+body.light-theme .kerno-architecture-card.native span { color:#245a3b; background:#e5f2e9; }
+body.light-theme .kerno-architecture-card.scaffold span { color:#775320; background:#fff4dd; }
+body.light-theme .kerno-linux-check.ready { background:#f0f7f2; border-color:#d3e5d8; }
+body.monochrome-theme .kerno-tools-overlay,
+body.monochrome-theme .kerno-tool-dialog,
+body.monochrome-theme .kerno-device-toolbar,
+body.monochrome-theme .kerno-device-note,
+body.monochrome-theme .kerno-config-editor,
+body.monochrome-theme .kerno-linux-toolbar,
+body.monochrome-theme .kerno-aero-panel,
+body.monochrome-theme .kerno-device-preview-wrap { filter:grayscale(1); }
+body.monochrome-theme .kerno-tools-overlay { background:rgba(0,0,0,.86); }
+
 
 body.monochrome-theme .screen,
 body.monochrome-theme .kerno-aero-dock,
