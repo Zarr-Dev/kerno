@@ -21,13 +21,25 @@ The first screen has no account requirement. It provides **New Project**, **Load
 
 ### Machine workspace
 
-The Machine workspace contains a QEMU viewport, serial output, a hardware profile and process controls. The frontend uses the local execution service for QEMU lifecycle operations and a noVNC client for the VNC WebSocket stream.
+The Machine workspace contains a QEMU viewport, serial output, a hardware profile and process controls. Its virtual device-frame selector supports modern monitors, CRT monitors, televisions, tablets, phones and projectors. These profiles change the viewport frame and scale only; they do not claim to change the guest's actual display resolution. The frontend uses the local execution service for QEMU lifecycle operations and a noVNC client for the VNC WebSocket stream.
 
 ### Native build and ISO export
 
 A local build service can run the configured assembler, C/C++ cross-compilers, linker, GRUB ISO tooling and QEMU. Build results are reported only after the local service verifies the ELF/Multiboot2 output and returns an artifact.
 
 **Current native build gate:** x86_64 + BIOS + GRUB + Multiboot2. The i686, AArch64 and RISC-V selections remain editable scaffolds; they are not currently claimed to produce bootable images.
+
+## Virtual Labs and diagnostics
+
+The landing page includes a Quick Panel with global Dark, Light and Black & White theme selection plus an optional Aero interface layer. Theme styling covers the landing page, tutorial center, settings, source editor, machine workspace and build views. The visual preferences for Aero and the virtual device frame are stored in the browser's Kerno IndexedDB metadata.
+
+The Diagnostics lab checks browser capabilities and, when Kerno Local Service is paired, reads host hardware, installed toolchain executables and QEMU process status from the local API. A missing Local Service or pairing token is reported as unavailable rather than simulated as a passing result.
+
+The Architecture readiness panel distinguishes the supported x86_64 + BIOS + GRUB + Multiboot2 native build path from i686, AArch64 and RISC-V scaffolds. It does not mark scaffold targets as bootable.
+
+## Linux kernel preparation
+
+The Linux lab can import, edit and export a partial `.config` seed for x86_64, ARM64 or RISC-V, run basic static checks for malformed lines, duplicate options and selected architecture flags, and export a minimal external-module starter (`.c`, `Kbuild`, `Makefile` and instructions). These checks are not the Linux kernel Kconfig system. Complete and validate the configuration against the exact kernel source tree (for example with the appropriate `make ARCH=... olddefconfig`). Kerno's current Local Service does not yet build full Linux kernel trees or external modules.
 
 ## Kerno Academy
 
@@ -113,7 +125,9 @@ The RAM and reservation settings are project planning and QEMU configuration inp
 kerno/
 ├── index.html
 ├── styles.css
+├── enhancements.css
 ├── script.js
+├── enhancements.js
 ├── local-agent.js
 ├── novnc-client.js
 └── local-agent/
