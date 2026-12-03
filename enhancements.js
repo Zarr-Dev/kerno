@@ -282,6 +282,8 @@
   }
 
   function currentTarget() {
+    const app = $("#appScreen");
+    if (!app || app.classList.contains("hidden")) return "";
     const target = $("#buildTarget");
     if (target && target.textContent.trim()) return target.textContent.trim().toLowerCase();
     const chip = $("#activeTargetChip");
