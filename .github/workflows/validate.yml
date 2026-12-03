@@ -59,8 +59,8 @@ jobs:
           for (const marker of ['machineDeviceReference', 'architectureWorkspace']) {
             if (!html.includes('id="' + marker + '"')) throw new Error('Missing UI mount: ' + marker);
           }
-          if ((html.match(/src="\\.\\/studio\\.js"/g) || []).length !== 1 ||
-              (html.match(/href="\\.\\/studio\\.css"/g) || []).length !== 1) {
+          if ((html.split('src="./studio.js"').length - 1) !== 1 ||
+              (html.split('href="./studio.css"').length - 1) !== 1) {
             throw new Error('Architecture Studio assets must be linked exactly once.');
           }
           console.log('Architecture Studio audit passed: ' + domainCount + ' domains × ' + actionCount + ' actions = 1,024 templates.');
