@@ -1478,7 +1478,7 @@ function syncEditor(){if(!state.project||!state.activeFile)return;if(state.model
 
 function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
 function renderEditor(){if(!state.project)return;const empty=!state.activeFile||!(state.activeFile in state.project.files);$("#editorEmpty").classList.toggle("hidden",!empty);if(empty){$("#editorBreadcrumb").textContent=activeLocale()==="id"?"Pilih file source":"No source file selected";$("#plainEditor").style.display="none";$("#editorLoading").classList.add("hidden");$("#editorEngineFallback").classList.add("hidden");return;}$("#editorBreadcrumb").textContent=state.activeFile;$("#languageMode").textContent=langLabel(state.activeFile);const model=state.editor&&window.monaco?ensureModel(state.activeFile):null;if(state.editor&&model){if(state.editor.getModel()!==model)state.editor.setModel(model);$("#plainEditor").style.display="none";}else{$("#plainEditor").value=state.project.files[state.activeFile];$("#plainEditor").style.display="block";}}
-function openFile(path){if(!state.project||!(path in state.project.files))return;syncEditor();state.activeFile=path;if(!state.tabs.includes(path))state.tabs.push(path);renderTree();renderTabs();renderEditor();if(state.editor){const model=ensureModel(path);if(model&&state.editor.getModel()!==model)state.editor.setModel(model);}}
+function openFile(path){if(!state.project||!(path in state.project.files))return;syncEditor();state.activeFile=path;if(!state.tabs.includes(path))state.tabs.push(path);renderTree();renderTabs();renderEditor();if(state.editor){const model=ensureModel(path);if(model&&state.editor.getModel()!==model)state.editor.setModel(model);applyEditorSettings();}}
 function closeTab(path){
   if(!state.project||!path)return;
   syncEditor();
@@ -2444,6 +2444,8 @@ function validateSettings(){
   };
 
   requireInteger("editorFontSize",10,24);
+  requireInteger("assemblyFontSize",10,24);
+  for(const key of ["editorColorComment","editorColorKeyword","editorColorInstruction","editorColorDirective","editorColorRegister","editorColorString","editorColorNumber","editorColorLabel","editorColorType"]){if(!/^#[0-9a-fA-F]{6}$/.test(String(s[key]||"")))throw Error(key+" must be a six-digit hexadecimal color.");}
   requireInteger("autoSaveDelayMs",250,5000,50);
   requireInteger("guestMemoryMiB",64,32768,64);
   requireInteger("pmmLimitMiB",64,32768,64);
@@ -3108,7 +3110,7 @@ $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#s
 $("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&state.activeFile.includes("/")?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src");$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=()=>beginInlineFileCreation("src");
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
 $("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{if(!await confirmProjectLeave())return;disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];state.projectDirty=false;show("welcome");};
-$("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
+$("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor){state.splitEditor.setModel(ensureModel(state.splitFile));applyEditorSettings();}};
 $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;markProjectDirty();if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
