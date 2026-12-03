@@ -2340,3 +2340,24 @@ body.reduce-motion .hero-banner:before,body.reduce-motion .hero-banner:after{ani
     min-width:0!important;
   }
 }
+
+
+
+@media(max-width:980px){
+  #welcomeScreen .landing-aero-shell>.welcome-content{
+    display:block!important;
+    width:calc(100vw - 72px)!important;
+    max-width:1320px!important;
+    min-width:0!important;
+    margin:0 auto!important;
+  }
+  #welcomeScreen .landing-aero-shell #heroBanner,
+  #welcomeScreen .landing-aero-shell #heroBanner>.hero-layout,
+  #welcomeScreen .landing-aero-shell #heroBanner .hero-visual,
+  #welcomeScreen .landing-aero-shell #heroBanner .hero-boot-panel,
+  #welcomeScreen .landing-aero-shell #heroBanner .hero-boot-flow{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+  }
+}

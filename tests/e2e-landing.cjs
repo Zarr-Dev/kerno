@@ -196,18 +196,24 @@ function assert(condition, message) {
 
     await page.setViewportSize({ width: 320, height: 740 });
     const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => {
-      const chain=[];
-      for(let node=el;node&&node.id!=="welcomeScreen";node=node.parentElement){
+      const measure=node=>{
         const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
-        chain.push({tag:node.tagName,className:typeof node.className==="string"?node.className:"",width:Math.round(rect.width),clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,display:style.display,minWidth:style.minWidth});
-      }
+        return {tag:node.tagName,className:typeof node.className==="string"?node.className:"",rectWidth:Math.round(rect.width),cssWidth:style.width,clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,display:style.display,gridColumns:style.gridTemplateColumns,paddingLeft:style.paddingLeft,paddingRight:style.paddingRight};
+      };
+      const shell=el.closest(".landing-aero-shell");
+      const content=el.closest(".welcome-content");
+      const hero=el.closest("#heroBanner");
+      const preview=el.closest(".hero-visual");
       return {
         viewport:window.innerWidth,
         media620:window.matchMedia("(max-width:620px)").matches,
         width:el.clientWidth,
         scrollWidth:el.scrollWidth,
-        gridColumns:getComputedStyle(el.parentElement).gridTemplateColumns,
-        chain:chain.map((item,index)=>({...item,cssWidth:[el,el.parentElement,...Array.from({length:5},(_,i)=>el.parentElement?.parentElement?.parentElement?.parentElement?.parentElement)].filter(Boolean)[index] ? getComputedStyle([el,el.parentElement,...Array.from({length:5},(_,i)=>el.parentElement?.parentElement?.parentElement?.parentElement?.parentElement)].filter(Boolean)[index]).width : ""}))
+        shell:measure(shell),
+        content:measure(content),
+        hero:measure(hero),
+        preview:measure(preview),
+        flow:measure(el)
       };
     });
     assert(narrowBoot.width>160 && narrowBoot.scrollWidth <= narrowBoot.width + 1,
