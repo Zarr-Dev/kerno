@@ -311,7 +311,7 @@ function renderToolbox(host){
  const filtered=TOOLS.filter(t=>(toolFilter==="all"||t[0]===toolFilter)&&(t[1]+" "+t[2]+" "+t[0]).toLowerCase().includes(toolQuery.toLowerCase()));
  const workflowAreas=["all",...new Set(WORKFLOW_DOMAINS.map(d=>d[2]))];
  const workflows=ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase()));
- const pageCount=Math.max(1,Math.ceil(workflows.length/24)),page=Math.min(workflowPage,pageCount-1),visible=workflows.slice(page*24,(page+1)*24);
+ const pageCount=Math.max(1,Math.ceil(workflows.length/24)),page=Math.max(0,Math.min(workflowPage,pageCount-1)),visible=workflows.slice(page*24,(page+1)*24);
  const toolProbeKey={
   "GCC / cross-GCC":"crossCompiler","Clang / LLVM":"clang","GNU Make":"make","NASM":"assembler",
   "GNU as":"assembler","GNU ld":"linker","LLD":"lld","objcopy":"objcopy","readelf":"readelf",
@@ -462,7 +462,7 @@ function handleClick(e){
  if(action.dataset.studioAction==="generate-storage")generateStorage();
  if(action.dataset.studioAction==="scan-tools")scanTools();
  if(action.dataset.studioAction==="workflow-prev"){workflowPage=Math.max(0,workflowPage-1);renderToolbox($('[data-studio-panel=toolbox]'));}
- if(action.dataset.studioAction==="workflow-next"){workflowPage=Math.min(Math.ceil(ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase())).length/24)-1,workflowPage+1);renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(action.dataset.studioAction==="workflow-next"){workflowPage=Math.max(0,Math.min(Math.ceil(ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase())).length/24)-1,workflowPage+1));renderToolbox($('[data-studio-panel=toolbox]'));}
 }
 function handleInput(e){
  if(e.target.id==="studioDeviceSearch"){deviceQuery=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
