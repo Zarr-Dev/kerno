@@ -457,7 +457,12 @@ function localizeStudio(root){
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(node=>{
   const trimmed=node.nodeValue.trim();
-  if(copy[trimmed])node.nodeValue=node.nodeValue.replace(trimmed,copy[trimmed]);
+  if(copy[trimmed]){node.nodeValue=node.nodeValue.replace(trimmed,copy[trimmed]);return;}
+  const pageMatch=trimmed.match(/^Page (\\d+) \\/ (\\d+) · Showing (\\d+)–(\\d+) of ([\\d,]+)$/);
+  if(pageMatch){node.nodeValue=node.nodeValue.replace(trimmed,"Halaman "+pageMatch[1]+" / "+pageMatch[2]+" · Menampilkan "+pageMatch[3]+"–"+pageMatch[4]+" dari "+pageMatch[5]);return;}
+  if(trimmed.startsWith("Reference group: ")){node.nodeValue=node.nodeValue.replace("Reference group: ","Kelompok referensi: ");return;}
+  if(trimmed.startsWith("Historical / hardware context: ")){node.nodeValue=node.nodeValue.replace("Historical / hardware context: ","Konteks historis / hardware: ");return;}
+  if(trimmed==="CPU & ISA")node.nodeValue=node.nodeValue.replace(trimmed,"CPU & ISA");
  });
  scope.querySelectorAll("[placeholder]").forEach(node=>{if(copy[node.placeholder])node.placeholder=copy[node.placeholder];});
  scope.querySelectorAll("[title]").forEach(node=>{if(copy[node.title])node.title=copy[node.title];});
