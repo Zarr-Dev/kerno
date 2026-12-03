@@ -301,6 +301,22 @@ body.monochrome-theme .primary-button {
   background: #f2f2f2 !important;
   border-color: #f2f2f2 !important;
 }
+body.monochrome-theme .kerno-tools-overlay,
+body.monochrome-theme .kerno-tool-dialog,
+body.monochrome-theme .kerno-device-toolbar,
+body.monochrome-theme .kerno-device-note,
+body.monochrome-theme .kerno-config-editor,
+body.monochrome-theme .kerno-linux-toolbar,
+body.monochrome-theme .kerno-aero-panel,
+body.monochrome-theme .kerno-device-preview-wrap {
+  filter: grayscale(1);
+}
+body.monochrome-theme .kerno-tools-overlay { background: rgba(0,0,0,.86); }
+body.monochrome-theme .kerno-tool-dialog,
+body.monochrome-theme .kerno-aero-panel { color: #f2f2f2; background: #111; border-color: #555; }
+body.monochrome-theme .kerno-device-toolbar,
+body.monochrome-theme .kerno-config-editor,
+body.monochrome-theme .kerno-linux-toolbar { color: #eee; background: #111; border-color: #555; }
 body.monochrome-theme .kerno-tool-dialog { color: #f2f2f2; background: #111; border-color: #555; }
 body.monochrome-theme .kerno-tool-dialog p,
 body.monochrome-theme .kerno-device-note { color: #c2c2c2; }
