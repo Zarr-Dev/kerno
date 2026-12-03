@@ -726,6 +726,9 @@ function langOf(path){
   const ext=leaf.split(".").pop().toLowerCase();
   if(["asm","inc"].includes(ext))return "kerno-asm";
   if(ext==="s")return "kerno-gas";
+  if(ext==="z80")return "kerno-z80";
+  if(ext==="6502")return "kerno-6502";
+  if(ext==="m68k")return "kerno-m68k";
   if(["c","h"].includes(ext))return "c";
   if(["cpp","cc","cxx","hpp","hh","hxx"].includes(ext))return "cpp";
   if(ext==="ld")return "kerno-linker";
@@ -735,8 +738,8 @@ function langOf(path){
   if(["cfg","ini"].includes(ext))return "ini";
   return "plaintext";
 }
-function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
-function fileBadge(p){const x=langOf(p);return x==="kerno-asm"?["A","mark-asm"]:x==="kerno-gas"?["ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
+function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS","kerno-z80":"Assembly / Z80","kerno-6502":"Assembly / 6502","kerno-m68k":"Assembly / Motorola 68000",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
+function fileBadge(p){const x=langOf(p);return ["kerno-asm","kerno-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(x)?[x==="kerno-asm"?"A":"ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
 function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
@@ -1661,6 +1664,40 @@ m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
 [/\.[\w.]+/,"label"],
 [/[A-Za-z_$?][\w.$?]*/,"identifier"]
 ]}});
+m.languages.register({id:"kerno-z80",extensions:[".z80"],aliases:["Zilog Z80 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-z80",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\b(org|equ|db|defb|dw|defw|ds|defs|include|section|area|global|globl)\b/i,"directive"],
+[/\b(ld|ldi|ldir|ldd|lddr|ldh|push|pop|ex|exx|add|adc|sub|sbc|and|or|xor|cp|inc|dec|daa|cpl|neg|ccf|scf|rlca|rrca|rla|rra|rlc|rrc|rl|rr|sla|sra|srl|bit|set|res|jp|jr|djnz|call|ret|reti|retn|rst|im|di|ei|halt|nop|in|ini|inir|ind|indr|out|outi|otir|outd|otdr)\b/i,"instruction"],
+[/\b(a|f|b|c|d|e|h|l|af|bc|de|hl|ix|iy|sp|pc|i|r)\b/i,"register"],
+[/0x[0-9a-f]+|\$[0-9a-f]+|[0-9]+h?\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/]/,"operator"]
+]}});
+m.languages.register({id:"kerno-6502",extensions:[".6502"],aliases:["MOS 6502 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-6502",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/^\s*\.[A-Za-z_][\w.]*/,"directive"],
+[/\b(.org|org|byte|word|res|segment|include|import|export|proc|endproc)\b/i,"directive"],
+[/\b(lda|ldx|ldy|sta|stx|sty|tax|tay|txa|tya|tsx|txs|pha|pla|php|plp|adc|sbc|and|ora|eor|asl|lsr|rol|ror|inc|inx|iny|dec|dex|dey|cmp|cpx|cpy|bit|jmp|jsr|rts|rti|bcc|bcs|beq|bne|bmi|bpl|bvc|bvs|clc|sec|cli|sei|cld|sed|clv|nop|brk)\b/i,"instruction"],
+[/\b(a|x|y|sp|pc|p)\b/i,"register"],
+[/\$[0-9a-f]+|%[01]+|#[0-9]+|[0-9]+/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/#]/,"operator"]
+]}});
+m.languages.register({id:"kerno-m68k",extensions:[".m68k"],aliases:["Motorola 68000 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-m68k",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(text|data|bss|globl|global|section|align|word|long|byte|space|equ|set)\b/i,"directive"],
+[/\b(move|movea|moveq|movem|lea|pea|add|adda|addq|sub|suba|subq|mulu|muls|divu|divs|cmp|cmpa|tst|clr|neg|and|or|eor|not|asl|asr|lsl|lsr|rol|ror|btst|bset|bclr|jmp|jsr|rts|rte|rtr|bra|bsr|beq|bne|bgt|bge|blt|ble|bhi|bls|bcc|bcs|bpl|bmi|bvc|bvs|dbra|link|unlk|trap|reset|stop|nop|ori|andi|eori)\b/i,"instruction"],
+[/\b(d[0-7]|a[0-7]|sp|pc|sr|ccr|usp|vbr)\b/i,"register"],
+[/#[0-9]+|\$[0-9a-f]+|\b[0-9]+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/#]/,"operator"]
+]}});
 m.languages.register({id:"kerno-linker",extensions:[".ld"],aliases:["Linker Script"]});
 m.languages.setMonarchTokensProvider("kerno-linker",{tokenizer:{root:[
 [/\/\*.*?\*\//,"comment"],
@@ -1829,7 +1866,7 @@ function monacoOptions(model){return {
   quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
   suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
   parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false},
-  fontFamily:((model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
+  fontFamily:((model&&["kerno-asm","kerno-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
   fontSize:Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize)*1.65)),
   minimap:{enabled:!!state.settings.minimap},padding:{top:17,bottom:20},scrollBeyondLastLine:false,
   renderLineHighlight:"line",renderWhitespace:state.settings.renderWhitespace||"selection",
