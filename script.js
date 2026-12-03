@@ -2889,6 +2889,7 @@ async function pollQemuStatus(){
     }else{
       stopQemuPolling();
       if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+      updateQemuDisplayStatus("QEMU display disconnected");
       state.currentDisplayUrl="";
       state.lastSerialOutput="";
       state.qemuStartedAt=0;
@@ -2903,6 +2904,7 @@ async function pollQemuStatus(){
   }catch(error){
     stopQemuPolling();
     setServiceStatus(false,"Local service disconnected");
+    updateQemuDisplayStatus("QEMU display disconnected");
     $("#machineControlNote").textContent=error.message;
     $("#startQemuButton").disabled=true;
     $("#stopQemuButton").disabled=true;
@@ -3002,6 +3004,7 @@ async function stopQemu(){
     if(result.status&&result.status!=="stopped")throw Error(result.message||"The service did not confirm process termination.");
     stopQemuPolling();
     if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+    updateQemuDisplayStatus("QEMU display disconnected");
     state.currentDisplayUrl="";
     state.lastSerialOutput="";
     state.kernelEntryConfirmed=false;
