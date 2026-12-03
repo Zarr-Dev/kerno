@@ -509,10 +509,25 @@ function handleClick(e){
  if(action.dataset.studioAction==="workflow-prev"){workflowPage=Math.max(0,workflowPage-1);renderToolbox($('[data-studio-panel=toolbox]'));}
  if(action.dataset.studioAction==="workflow-next"){workflowPage=Math.max(0,Math.min(Math.ceil(ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase())).length/24)-1,workflowPage+1));renderToolbox($('[data-studio-panel=toolbox]'));}
 }
+function rerenderSearchKeepingFocus(input,render){
+ const id=input.id,start=input.selectionStart,end=input.selectionEnd,value=input.value;
+ render();
+ const next=$("#"+id);
+ if(next){next.focus();if(typeof start==="number"&&typeof next.setSelectionRange==="function")next.setSelectionRange(start,end);}
+}
 function handleInput(e){
- if(e.target.id==="studioDeviceSearch"){deviceQuery=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
- if(e.target.id==="studioToolSearch"){toolQuery=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
- if(e.target.id==="studioWorkflowSearch"){workflowQuery=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(e.target.id==="studioDeviceSearch"){
+  deviceQuery=e.target.value;
+  rerenderSearchKeepingFocus(e.target,()=>renderHardware($('[data-studio-panel=hardware]')));
+ }
+ if(e.target.id==="studioToolSearch"){
+  toolQuery=e.target.value;
+  rerenderSearchKeepingFocus(e.target,()=>renderToolbox($('[data-studio-panel=toolbox]')));
+ }
+ if(e.target.id==="studioWorkflowSearch"){
+  workflowQuery=e.target.value;workflowPage=0;
+  rerenderSearchKeepingFocus(e.target,()=>renderToolbox($('[data-studio-panel=toolbox]')));
+ }
  if(e.target.id==="studioVirtualAddress")renderPageTranslation();
  if(e.target.id==="studioPciBdf")renderPciBdf();
 }
