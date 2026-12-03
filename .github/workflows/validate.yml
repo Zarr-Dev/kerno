@@ -68,6 +68,14 @@ jobs:
           for (const marker of ['studioVirtualAddress', 'studioPciBdf', 'studioElfFile', 'rerenderSearchKeepingFocus']) {
             if (!studio.includes(marker)) throw new Error('Missing engineering utility or search behavior: ' + marker);
           }
+
+          for (const marker of ['kerno-aarch64-gas', 'kerno-riscv-gas', 'kerno-z80', 'kerno-6502', 'kerno-m68k']) {
+            if (!app.includes(marker)) throw new Error('Missing architecture-specific Assembly mode: ' + marker);
+          }
+          for (const marker of ['function referenceAssemblyExtension(', 'function renderWizardPreview()', 'let files=scaffold(config,', 'template==="kernel-framebuffer"', 'template==="kernel-minimal"']) {
+            if (!app.includes(marker)) throw new Error('Missing ISA-matched reference or starter template integration: ' + marker);
+          }
+
           if (!studio.includes('el.tagName!=="BUTTON"')) {
             throw new Error('Project rename observer must ignore the temporary input element.');
           }
