@@ -587,6 +587,7 @@ function translateWizardControls(){
   },
   wizardDeviceProfile:{
    "q35-modern":["Modern PC · Q35 / PCIe","PC modern · Q35 / PCIe"],
+   "q35-uefi":["Modern PC · Q35 / UEFI","PC modern · Q35 / UEFI"],
    "i440fx-legacy":["Legacy PC · i440FX / PIIX","PC lawas · i440FX / PIIX"],
    "i686-compat":["32-bit PC · i686 scaffold","Scaffold PC 32-bit · i686"],
    "virt-aarch64":["ARM virtual platform · AArch64","Platform virtual ARM · AArch64"],
@@ -1459,7 +1460,8 @@ function saveProject(silent){
  });
 }
 const WIZARD_PROFILES={
- "q35-modern":{architecture:"x86_64",machine:"q35",firmware:"bios",bootloader:"grub",symbol:"Q35",name:{en:"Modern PC · Q35",id:"PC modern · Q35"},description:{en:"PCIe-oriented virtual PC platform with a chipset model suited to current x86_64 guest development.",id:"Platform PC virtual berorientasi PCIe dengan model chipset untuk pengembangan guest x86_64."},support:"native"},
+ "q35-modern":{architecture:"x86_64",machine:"q35",firmware:"bios",bootloader:"grub",symbol:"Q35",name:{en:"Modern PC · Q35",id:"PC modern · Q35"},description:{en:"PCIe-oriented virtual PC platform for the currently supported BIOS/GRUB x86_64 build path.",id:"Platform PC virtual berorientasi PCIe untuk jalur build x86_64 BIOS/GRUB yang saat ini didukung."},support:"native"},
+ "q35-uefi":{architecture:"x86_64",machine:"q35",firmware:"uefi",bootloader:"uefi-app",symbol:"Q35",name:{en:"Modern PC · Q35 / UEFI",id:"PC modern · Q35 / UEFI"},description:{en:"Q35 machine profile with UEFI selected. The website can record the target, but native UEFI ISO build and boot are not implemented yet.",id:"Profil mesin Q35 dengan UEFI. Kerno dapat mencatat target ini, tetapi build dan boot ISO UEFI native belum diimplementasikan."},support:"scaffold"},
  "i440fx-legacy":{architecture:"x86_64",machine:"pc",firmware:"bios",bootloader:"grub",symbol:"PC",name:{en:"Legacy PC · i440FX / PIIX",id:"PC legacy · i440FX / PIIX"},description:{en:"Classic QEMU PC machine based on the i440FX/PIIX chipset family. It is a legacy virtual platform, not an exact IBM 5150 clone.",id:"Mesin PC klasik QEMU berbasis keluarga chipset i440FX/PIIX. Ini platform virtual legacy, bukan kloning IBM 5150 secara persis."},support:"native"},
  "i686-compat":{architecture:"i686",machine:"pc",firmware:"bios",bootloader:"grub",symbol:"32",name:{en:"32-bit PC · i686",id:"PC 32-bit · i686"},description:{en:"32-bit x86 project scaffold. The current native ISO pipeline does not build this target yet.",id:"Scaffold proyek x86 32-bit. Pipeline ISO native Kerno saat ini belum membangun target ini."},support:"scaffold"},
  "virt-aarch64":{architecture:"aarch64",machine:"virt",firmware:"uefi",bootloader:"uefi-app",symbol:"ARM",name:{en:"ARM virtual platform · AArch64",id:"Platform virtual ARM · AArch64"},description:{en:"QEMU virt machine profile for ARM64-oriented planning. Kerno creates editable files; native cross-build and boot are not enabled yet.",id:"Profil mesin QEMU virt untuk perencanaan ARM64. Kerno membuat file yang dapat diedit; cross-build dan boot native belum tersedia."},support:"scaffold"},
@@ -1517,9 +1519,13 @@ function updateWizardDeviceCard(){
  if($("#wizardAsideDeviceName"))$("#wizardAsideDeviceName").textContent=name;
  if($("#wizardAsideDeviceMeta"))$("#wizardAsideDeviceMeta").textContent=profile.architecture+" · "+($("#firmwareSelect")?.value||profile.firmware).toUpperCase()+" · "+($("#bootloaderSelect")?.value||profile.bootloader).toUpperCase();
  const architecture=$("#architectureSelect"),firmware=$("#firmwareSelect"),bootloader=$("#bootloaderSelect");
- if(architecture&&architecture.value!==profile.architecture)architecture.value=profile.architecture;
- if(firmware&&firmware.value!==profile.firmware)firmware.value=profile.firmware;
- if(bootloader&&bootloader.value!==profile.bootloader)bootloader.value=profile.bootloader;
+ const native=!!(architecture&&firmware&&bootloader&&architecture.value==="x86_64"&&firmware.value==="bios"&&bootloader.value==="grub");
+ if($("#wizardDeviceArch"))$("#wizardDeviceArch").textContent=architecture?architecture.value:profile.architecture;
+ if($("#wizardDeviceMachine"))$("#wizardDeviceMachine").textContent="QEMU "+profile.machine;
+ if($("#wizardDeviceSupport")){
+  $("#wizardDeviceSupport").className="support-tag "+(native?"ready":"scaffold");
+  $("#wizardDeviceSupport").textContent=native?(id?"Target build native":"Native build target"):(id?"Scaffold saja":"Scaffold only");
+ }
 }
 function updateWizardCompatibility(){
  const arch=$("#architectureSelect")?.value||"x86_64",firmware=$("#firmwareSelect")?.value||"bios",boot=$("#bootloaderSelect")?.value||"grub";
@@ -1609,12 +1615,17 @@ function syncWizardDefaults(){
  $("#rootFsSelect").value="initramfs";
  $("#guestMemoryInput").value=s.guestMemoryMiB||512;
  $("#cpuCountInput").value=s.qemuVcpus||2;
- const profile=s.defaultDeviceProfile||"q35-modern";
- $("#wizardDeviceProfile").value=WIZARD_PROFILES[profile]?profile:($("#architectureSelect").value==="aarch64"?"virt-aarch64":$("#architectureSelect").value==="riscv64"?"virt-riscv64":$("#architectureSelect").value==="i686"?"i686-compat":$("#firmwareSelect").value==="bios"&&$("#bootloaderSelect").value==="grub"?"q35-modern":"i440fx-legacy");
- state.wizardStep=0;updateWizardDeviceCard();
- // Respect saved architecture defaults if the selected profile was not explicitly persisted.
- const chosen=selectedWizardProfile();
- $("#architectureSelect").value=chosen.architecture;$("#firmwareSelect").value=chosen.firmware;$("#bootloaderSelect").value=chosen.bootloader;
+ const architecture=$("#architectureSelect").value,firmware=$("#firmwareSelect").value,bootloader=$("#bootloaderSelect").value;
+ const savedProfile=WIZARD_PROFILES[s.defaultDeviceProfile];
+ let profile=(savedProfile&&savedProfile.architecture===architecture)?s.defaultDeviceProfile:
+  architecture==="aarch64"?"virt-aarch64":
+  architecture==="riscv64"?"virt-riscv64":
+  architecture==="i686"?"i686-compat":
+  architecture==="x86_64"&&firmware==="uefi"?"q35-uefi":
+  "q35-modern";
+ $("#wizardDeviceProfile").value=profile;
+ state.wizardStep=0;
+ updateWizardDeviceCard();
  setWizardResourceValues();renderWizardPreview();updateWizardCompatibility();renderWizardStep();
 }
 function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
@@ -3266,13 +3277,22 @@ $("#wizardBackButton").onclick=()=>goWizardStep(state.wizardStep-1);
 $("#wizardStepper").addEventListener("click",event=>{const step=event.target.closest("[data-wizard-nav]");if(step)goWizardStep(Number(step.dataset.wizardNav));});
 $("#wizardDeviceProfile").onchange=()=>{const profile=selectedWizardProfile();$("#architectureSelect").value=profile.architecture;$("#firmwareSelect").value=profile.firmware;$("#bootloaderSelect").value=profile.bootloader;updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();};
 $("#architectureSelect").onchange=()=>{
- const arch=$("#architectureSelect").value,profile=arch==="aarch64"?"virt-aarch64":arch==="riscv64"?"virt-riscv64":arch==="i686"?"i686-compat":"q35-modern";
+ const arch=$("#architectureSelect").value,profile=arch==="aarch64"?"virt-aarch64":arch==="riscv64"?"virt-riscv64":arch==="i686"?"i686-compat":$("#firmwareSelect").value==="uefi"?"q35-uefi":"q35-modern";
  $("#wizardDeviceProfile").value=profile;
  const p=selectedWizardProfile();$("#firmwareSelect").value=p.firmware;$("#bootloaderSelect").value=p.bootloader;
  updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();
 };
 ["firmwareSelect","bootloaderSelect","kernelTypeSelect","kernelLanguageSelect","osPurposeSelect","schedulerSelect","rootFsSelect","templateSelect","projectNameInput"].forEach(id=>{
- const el=$("#"+id);if(el){el.addEventListener("input",()=>{updateWizardCompatibility();renderWizardPreview();renderWizardReview();});el.addEventListener("change",()=>{updateWizardCompatibility();renderWizardPreview();renderWizardReview();});}
+ const el=$("#"+id);if(el){
+  const refresh=()=>{
+   if((id==="firmwareSelect"||id==="bootloaderSelect")&&$("#architectureSelect").value==="x86_64"){
+    const wantsUefi=$("#firmwareSelect").value==="uefi"||$("#bootloaderSelect").value==="uefi-app";
+    $("#wizardDeviceProfile").value=wantsUefi?"q35-uefi":"q35-modern";
+   }
+   updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();
+  };
+  el.addEventListener("input",refresh);el.addEventListener("change",refresh);
+ }
 });
 $("#guestMemoryRange").oninput=()=>{$("#guestMemoryInput").value=$("#guestMemoryRange").value;setWizardResourceValues();renderWizardReview();};
 $("#cpuCountRange").oninput=()=>{$("#cpuCountInput").value=$("#cpuCountRange").value;setWizardResourceValues();renderWizardReview();};
