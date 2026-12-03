@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./enhancements.css">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./studio.css">
   <script src="./local-agent.js"></script>
 </head>
 <body>
@@ -221,7 +222,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <main class="screen app-screen hidden" id="appScreen">
     <header class="app-topbar">
       <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
-      <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
+      <div class="app-project"><span class="project-dot"></span><button id="activeProjectName" class="project-name-button" type="button" title="Klik untuk mengganti nama proyek">My OS</button><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
       <nav class="workspace-nav"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="architecture" type="button">Architecture</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
       <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
@@ -258,6 +259,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
           <div class="machine-spec"><span data-i18n="machine.acceleration">Akselerasi</span><strong id="machineAcceleration">Automatic</strong></div>
           <div class="machine-spec"><span data-i18n="machine.network">Jaringan</span><strong id="machineNetwork">Disabled</strong></div>
           <div class="machine-spec"><span data-i18n="machine.backend">Backend serial</span><strong id="machineSerialBackend">File capture</strong></div>
+          <div id="machineDeviceReference"></div>
           <div class="control-divider"></div>
           <button class="primary-button full-button" id="connectLocalServiceButton" data-i18n="machine.connect">Hubungkan layanan lokal</button>
           <button class="primary-button full-button" id="startQemuButton" data-i18n="machine.start">Jalankan QEMU</button>
@@ -285,6 +287,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <script type="module" src="./novnc-client.js"></script>
   <script src="./script.js"></script>
   <script src="./enhancements.js"></script>
+  <script src="./studio.js"></script>
   <script src="./studio.js"></script>
 </body>
 </html>
