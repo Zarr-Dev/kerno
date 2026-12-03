@@ -1189,6 +1189,97 @@ f["docs/architecture.md"]=[
 ""
 ].join("\n");
 f["README.md"]="# "+c.name+"\n\nKerno kernel workspace. Review docs/architecture.md and validate the selected boot protocol before using native builds.\n";
+if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="grub"){
+  f["boot/entry.asm"]=f["boot/entry.asm"].replace(
+    "    dw 0\n    dw 0\n    dd 8\nmb2_header_end:",
+    "    dw 5\n    dw 0\n    dd 20\n    dd 1024\n    dd 768\n    dd 32\n    dw 0\n    dw 0\n    dd 8\nmb2_header_end:"
+  );
+  f["include/kernel/framebuffer.h"]=[
+    "#pragma once","#include <stdint.h>",
+    "typedef struct { uint64_t address; uint32_t pitch; uint32_t width; uint32_t height; uint8_t bpp; uint8_t type; } kerno_framebuffer_info_t;",
+    "int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output);",""
+  ].join("\n");
+  f["src/framebuffer.cpp"]=[
+    "#include <stdint.h>","#include <stddef.h>","#include \"kernel/framebuffer.h\"",
+    "typedef struct __attribute__((packed)){uint32_t total_size;uint32_t reserved;} mb2_info_header_t;",
+    "typedef struct __attribute__((packed)){uint32_t type;uint32_t size;} mb2_tag_t;",
+    "typedef struct __attribute__((packed)){uint32_t type;uint32_t size;uint64_t address;uint32_t pitch;uint32_t width;uint32_t height;uint8_t bpp;uint8_t framebuffer_type;uint16_t reserved;} mb2_framebuffer_tag_t;",
+    "extern \"C\" int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output){",
+    "    if(!multiboot2_info||!output)return 0;",
+    "    const uint8_t* base=(const uint8_t*)multiboot2_info;",
+    "    const mb2_info_header_t* header=(const mb2_info_header_t*)base;",
+    "    if(header->total_size<16u)return 0;",
+    "    uint32_t offset=8u;",
+    "    while(offset<=header->total_size-8u){",
+    "        const mb2_tag_t* tag=(const mb2_tag_t*)(base+offset);",
+    "        if(tag->size<8u||tag->size>header->total_size-offset)return 0;",
+    "        if(tag->type==0u)break;",
+    "        if(tag->type==8u&&tag->size>=sizeof(mb2_framebuffer_tag_t)){",
+    "            const mb2_framebuffer_tag_t* fb=(const mb2_framebuffer_tag_t*)tag;",
+    "            if(fb->framebuffer_type!=1u||!fb->address||!fb->width||!fb->height)return 0;",
+    "            if(!(fb->bpp==15u||fb->bpp==16u||fb->bpp==24u||fb->bpp==32u))return 0;",
+    "            const uint64_t minimum_pitch=(uint64_t)fb->width*((fb->bpp+7u)/8u);",
+    "            if(minimum_pitch>fb->pitch)return 0;",
+    "            output->address=fb->address;output->pitch=fb->pitch;output->width=fb->width;output->height=fb->height;output->bpp=fb->bpp;output->type=fb->framebuffer_type;",
+    "            return 1;",
+    "        }",
+    "        const uint32_t next=(tag->size+7u)&~7u;",
+    "        if(next<8u||next>header->total_size-offset)return 0;",
+    "        offset+=next;",
+    "    }",
+    "    return 0;",
+    "}",""
+  ].join("\n");
+  f["src/kernel."+ext]=f["src/kernel."+ext].replace(
+    "#include \"kernel/interrupts.h\"",
+    "#include \"kernel/interrupts.h\"\n#include \"kernel/framebuffer.h\""
+  ).replace(
+    "    kerno_serial_initialize();",
+    "    kerno_serial_initialize();\n    kerno_framebuffer_info_t framebuffer_info={};\n    if(kerno_framebuffer_discover((const void*)boot_info,&framebuffer_info)){\n        kerno_serial_write(\"KERNO: Multiboot2 framebuffer descriptor discovered; mapping and rendering remain pending.\\\\r\\\\n\");\n    }else{\n        kerno_serial_write(\"KERNO: no supported RGB framebuffer descriptor was supplied.\\\\r\\\\n\");\n    }"
+  );
+  f["docs/framebuffer.md"]=[
+    "# Framebuffer starter profile","",
+    "This template adds a Multiboot2 framebuffer request (1024 × 768 × 32) and a bounds-checked parser for the Multiboot2 framebuffer information tag.",
+    "",
+    "The kernel records the linear RGB framebuffer address, pitch, dimensions and bits per pixel. It does not map a framebuffer aperture, draw pixels, implement a graphics driver, or guarantee firmware/GRUB/QEMU returns the requested mode.",
+    "",
+    "Before writing to the address, implement and validate physical-to-virtual mapping, memory attributes, pitch/format handling, overflow checks and platform ownership rules.",
+    ""
+  ].join("\n");
+}
+if(template==="kernel-minimal"&&c.architecture==="x86_64"){
+  const keep=new Set([
+    "boot/entry.asm","boot/grub.cfg","include/kernel/types.h","include/kernel/boot.h",
+    "include/kernel/serial.h","src/kernel."+ext,"src/serial."+ext,
+    "linker.ld","kerno.project.json","README.md"
+  ]);
+  Object.keys(f).forEach(path=>{if(!keep.has(path))delete f[path];});
+  f["src/kernel."+ext]=[
+    "#include <stdint.h>","#include \"kernel/boot.h\"","#include \"kernel/serial.h\"",
+    "#ifdef __cplusplus","extern \"C\" {","#endif",
+    "void kernel_main(uint32_t boot_magic,uintptr_t boot_info){",
+    "    (void)boot_info;",
+    "    kerno_serial_initialize();",
+    "    kerno_serial_write(\"KERNO minimal kernel entry reached.\\\\r\\\\n\");",
+    "    if(boot_magic!=KERNO_MULTIBOOT2_BOOT_MAGIC){",
+    "        kerno_serial_write(\"KERNO: invalid Multiboot2 boot magic.\\\\r\\\\n\");",
+    "        for(;;){__asm__ volatile(\"hlt\");}",
+    "    }",
+    "    kerno_serial_write(\"KERNO: minimal boot path is alive; additional subsystems are not linked.\\\\r\\\\n\");",
+    "    for(;;){__asm__ volatile(\"hlt\");}",
+    "}",
+    "#ifdef __cplusplus","}","#endif",""
+  ].join("\n");
+  f["README.md"]="# "+c.name+"\n\nMinimal x86_64 kernel starter. This profile keeps the Multiboot2 entry path, serial initialization and a minimal kernel entry. Memory management, interrupt setup, console rendering and drivers are intentionally omitted.\n";
+  f["docs/minimal-profile.md"]=[
+    "# Minimal kernel profile","",
+    "Included: Multiboot2 x86_64 entry, linker script, GRUB menu, COM1 serial setup and kernel entry.",
+    "",
+    "Not included: PMM, IDT, framebuffer parser, VGA text console, heap allocator, scheduler, filesystem or device drivers.",
+    "",
+    "This profile is useful for validating the smallest boot/entry/toolchain loop. Add one subsystem at a time and keep its tests with the implementation."
+  ].join("\n");
+}
 return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
