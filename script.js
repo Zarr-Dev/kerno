@@ -1259,6 +1259,39 @@ function clearProjectDirty(version){
   if(status){status.dataset.dirty="false";status.textContent=editorText("saved");status.style.color="";}
  }
 }
+function confirmProjectLeave(){
+ if(!state.project||!state.projectDirty)return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const id=activeLocale()==="id",dialog=document.createElement("dialog");
+  dialog.className="kerno-unsaved-dialog";dialog.setAttribute("aria-labelledby","kernoUnsavedTitle");
+  const wrap=document.createElement("div");wrap.className="kerno-unsaved-body";
+  const eyebrow=document.createElement("span");eyebrow.className="kerno-unsaved-eyebrow";eyebrow.textContent="KERNO / EDITOR";
+  const title=document.createElement("h2");title.id="kernoUnsavedTitle";title.textContent=id?"Perubahan belum disimpan":"Unsaved changes";
+  const detail=document.createElement("p");detail.textContent=id?"Workspace ini memiliki perubahan yang belum tersimpan. Simpan sebelum keluar agar pekerjaan tidak hilang.":"This workspace has edits that have not been saved. Save them before leaving to avoid losing your work.";
+  const actions=document.createElement("div");actions.className="kerno-unsaved-actions";
+  const stay=document.createElement("button");stay.type="button";stay.className="quiet-button";stay.textContent=id?"Tetap di editor":"Stay in editor";
+  const discard=document.createElement("button");discard.type="button";discard.className="danger-button";discard.textContent=id?"Keluar tanpa menyimpan":"Leave without saving";
+  const save=document.createElement("button");save.type="button";save.className="primary-button";save.textContent=id?"Simpan & keluar":"Save & leave";
+  actions.append(stay,discard,save);wrap.append(eyebrow,title,detail,actions);dialog.append(wrap);document.body.append(dialog);
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;try{dialog.close();}catch(_){}dialog.remove();resolve(value);};
+  stay.addEventListener("click",()=>finish(false));
+  discard.addEventListener("click",()=>{state.projectDirty=false;finish(true);});
+  save.addEventListener("click",async()=>{
+   save.disabled=true;save.textContent=id?"Menyimpan…":"Saving…";
+   const ok=await saveProject(false);
+   if(ok)finish(true);
+   else{save.disabled=false;save.textContent=id?"Coba simpan lagi":"Retry save";}
+  });
+  dialog.addEventListener("cancel",event=>{event.preventDefault();finish(false);});
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else{
+   dialog.remove();
+   const leave=window.confirm(id?"Perubahan belum disimpan. Keluar tanpa menyimpan?":"Unsaved changes. Leave without saving?");
+   finish(leave);
+  }
+ });
+}
 function saveProject(silent){
  if(!state.project)return Promise.resolve(false);
  syncEditor();
@@ -1658,7 +1691,7 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(){state.projectDirty=false;show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
 function sourceTemplate(path){
   const ext=path.split(".").pop().toLowerCase();
@@ -2990,7 +3023,7 @@ $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.file
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
 $("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&state.activeFile.includes("/")?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src");$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=()=>beginInlineFileCreation("src");
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
-$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
+$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{if(!await confirmProjectLeave())return;disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];state.projectDirty=false;show("welcome");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
 $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;markProjectDirty();if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
@@ -3079,6 +3112,9 @@ window.KernoWorkspaceAPI=Object.freeze({
   scanDeveloperTools:async function(){KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);return KernoLocalService.toolchain(state.settings);}
 });
 
+window.addEventListener("beforeunload",event=>{
+ if(state.project&&state.projectDirty){event.preventDefault();event.returnValue="";}
+});
 async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();
