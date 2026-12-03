@@ -577,6 +577,49 @@ function loadJSZip(){
 }
 const INDONESIAN_NOTIFICATIONS={"Theme changed":"Tema berhasil diubah","Settings could not be saved":"Pengaturan tidak dapat disimpan","Browser storage is unavailable.":"Penyimpanan browser tidak tersedia.","Tutorial progress could not be saved":"Progres tutorial tidak dapat disimpan","Learning path completed":"Jalur pembelajaran selesai","You have checked off every Kerno tutorial stage.":"Semua tahap tutorial Kerno telah ditandai selesai.","Create a project first":"Buat proyek terlebih dahulu","The Build workspace needs a kernel project.":"Workspace Build memerlukan proyek kernel.","Invalid project name":"Nama proyek tidak valid","Use letters, numbers, spaces, dots, dashes or underscores.":"Gunakan huruf, angka, spasi, titik, tanda hubung, atau garis bawah.","Invalid resources":"Konfigurasi sumber daya tidak valid","RAM must be 64–32768 MiB; vCPU must be 1–32.":"RAM harus 64–32768 MiB; vCPU harus 1–32.","OS workspace created":"Workspace OS berhasil dibuat","Workspace exceeds browser project limit":"Ukuran workspace melebihi batas browser","Export files in smaller groups or remove large text artifacts.":"Ekspor file dalam kelompok lebih kecil atau hapus artefak teks berukuran besar.","Workspace saved":"Workspace tersimpan","Project files are stored locally in IndexedDB.":"File proyek disimpan secara lokal di IndexedDB.","Save failed":"Penyimpanan gagal","File tab closed":"Tab file ditutup","Could not load project":"Proyek tidak dapat dimuat","Invalid source path":"Path source tidak valid","Use a new relative path such as src/interrupts.cpp.":"Gunakan path relatif baru, misalnya src/interrupts.cpp.","Source file created":"File source berhasil dibuat","Source file exported":"File source berhasil diekspor","Project archive exported":"Arsip proyek berhasil diekspor","Settings need attention":"Pengaturan memerlukan perhatian","Settings applied":"Pengaturan diterapkan","No projects to export":"Tidak ada proyek untuk diekspor","ZIP library unavailable":"Library ZIP tidak tersedia","Local project storage cleared":"Penyimpanan proyek lokal telah dibersihkan","Local service connected":"Layanan lokal terhubung","Local service unavailable":"Layanan lokal tidak tersedia","Kernel entry not confirmed":"Entri kernel belum terkonfirmasi","QEMU session started":"Sesi QEMU dimulai","QEMU could not start":"QEMU tidak dapat dijalankan","Local service is not connected":"Layanan lokal belum terhubung","Could not stop QEMU":"QEMU tidak dapat dihentikan","No tutorial progress to reset":"Tidak ada progres tutorial untuk direset","Could not read emulator status":"Status emulator tidak dapat dibaca","Invalid emulator display URL":"URL tampilan emulator tidak valid","Display URL rejected":"URL tampilan ditolak","The QEMU display must use a loopback address.":"Tampilan QEMU harus menggunakan alamat loopback.","Process confirmed. Kerno will verify kernel entry using the serial marker.":"Proses terkonfirmasi. Kerno akan memverifikasi entri kernel melalui penanda serial.","Process confirmed. Kernel entry will be verified from serial output.":"Proses terkonfirmasi. Entri kernel akan diverifikasi melalui keluaran serial.","QEMU stopped":"QEMU dihentikan","Kernel entry confirmed":"Entri kernel terkonfirmasi","ISO artifact downloaded":"Artefak ISO berhasil diunduh","ISO download failed":"Pengunduhan ISO gagal","Native build completed":"Build native selesai","Build / Boot operation failed":"Operasi Build / Boot gagal","PC diagnostics completed":"Diagnostik PC selesai","PC diagnostics unavailable":"Diagnostik PC tidak tersedia","CMD diagnostics copied":"Diagnostik CMD disalin","Could not copy CMD checks":"Pemeriksaan CMD tidak dapat disalin","File not found":"File tidak ditemukan","No matching source file":"Tidak ditemukan file source yang cocok","Project loaded":"Proyek berhasil dimuat","Tutorial progress reset":"Progres tutorial berhasil direset","Project load failed":"Pemuatan proyek gagal","No supported source files found":"Tidak ditemukan file source yang didukung","No open file":"Tidak ada file terbuka","IndexedDB unavailable":"IndexedDB tidak tersedia"};
 function notificationText(value){const text=String(value??"");if(activeLocale()!=="id")return text;return INDONESIAN_NOTIFICATIONS[text]||(text.startsWith("Native build ")?"Build native "+text.slice("Native build ".length):text);}
+function translateWizardControls(){
+ const id=activeLocale()==="id";
+ const labels={
+  templateSelect:{
+   "kernel-text":["Bare-metal text kernel","Kernel teks bare-metal"],
+   "kernel-framebuffer":["Framebuffer console foundation","Fondasi konsol framebuffer"],
+   "kernel-minimal":["Minimal kernel foundation","Fondasi kernel minimal"]
+  },
+  wizardDeviceProfile:{
+   "q35-modern":["Modern PC · Q35 / PCIe","PC modern · Q35 / PCIe"],
+   "i440fx-legacy":["Legacy PC · i440FX / PIIX","PC lawas · i440FX / PIIX"],
+   "i686-compat":["32-bit PC · i686 scaffold","Scaffold PC 32-bit · i686"],
+   "virt-aarch64":["ARM virtual platform · AArch64","Platform virtual ARM · AArch64"],
+   "virt-riscv64":["RISC-V virtual platform · RV64","Platform virtual RISC-V · RV64"]
+  },
+  architectureSelect:{
+   "x86_64":["x86_64 · 64-bit PC","x86_64 · PC 64-bit"],
+   "i686":["i686 · 32-bit x86","i686 · x86 32-bit"],
+   "aarch64":["AArch64 · ARM 64-bit","AArch64 · ARM 64-bit"],
+   "riscv64":["RISC-V 64 · RV64","RISC-V 64 · RV64"]
+  },
+  firmwareSelect:{"bios":["BIOS / legacy","BIOS / lawas"],"uefi":["UEFI","UEFI"]},
+  bootloaderSelect:{"grub":["GRUB · Multiboot2","GRUB · Multiboot2"],"uefi-app":["UEFI application","Aplikasi UEFI"],"custom":["Custom boot stage","Tahap boot kustom"]},
+  kernelLanguageSelect:{"cpp":["C++","C++"],"c":["C","C"]},
+  kernelTypeSelect:{"monolithic":["Monolithic","Monolitik"],"microkernel":["Microkernel","Mikrokernel"],"hybrid":["Hybrid kernel","Kernel hibrida"],"exokernel":["Exokernel (research)","Exokernel (riset)"]},
+  osPurposeSelect:{"general":["General-purpose OS","OS serbaguna"],"educational":["Learning / research OS","OS pembelajaran / riset"],"embedded":["Embedded system","Sistem tertanam"],"realtime":["Real-time research target","Target riset real-time"]},
+  schedulerSelect:{"preemptive":["Preemptive multitasking","Multitasking preemptif"],"cooperative":["Cooperative scheduling","Penjadwalan kooperatif"],"static-priority":["Static priority (planned)","Prioritas statis (rencana)"],"none":["Not selected yet","Belum dipilih"]},
+  rootFsSelect:{"initramfs":["Initramfs / RAM root","Initramfs / root RAM"],"ramfs":["RAMFS","RAMFS"],"fat32":["FAT32 (planned)","FAT32 (rencana)"],"ext2":["Ext2 (planned)","Ext2 (rencana)"],"none":["No filesystem yet","Belum ada filesystem"]}
+ };
+ Object.keys(labels).forEach(idKey=>{
+  const select=$("#"+idKey);if(!select)return;
+  Array.from(select.options).forEach(option=>{
+   const pair=labels[idKey][option.value];if(pair)option.textContent=pair[id?1:0];
+  });
+ });
+ const minimum=$("#wizardRangeMinimumLabel"),maximum=$("#wizardRangeMaximumLabel");
+ if(minimum)minimum.textContent=id?"64 MiB · Minimum":"64 MiB · Minimum";
+ if(maximum)maximum.textContent=id?"32 GiB · Maksimum":"32 GiB · Maximum";
+ const cpuMin=$("#wizardCpuMinimumLabel"),cpuMax=$("#wizardCpuMaximumLabel");
+ if(cpuMin)cpuMin.textContent=id?"1 vCPU · Minimum":"1 vCPU · Minimum";
+ if(cpuMax)cpuMax.textContent=id?"32 vCPU · Maksimum":"32 vCPU · Maximum";
+ if($("#wizardProgress"))$("#wizardProgress").setAttribute("aria-label",id?"Progres penyusunan proyek":"Project setup progress");
+}
 function translate(){
   const locale=activeLocale(),copy=UI_COPY[locale]||UI_COPY.en;
   $$("[data-i18n]").forEach(node=>{const key=node.dataset.i18n,value=copy[key]??tr(key);if(value!==undefined&&value!==key)node.textContent=value;});
@@ -587,6 +630,8 @@ function translate(){
   document.title=copy["meta.title"]||"Kerno — Operating System Builder";
   const description=$('meta[name="description"]');if(description)description.content=copy["meta.description"]||"Kerno is an operating-system development environment.";
   refreshEditorLabels();
+  translateWizardControls();
+  renderWizardStep();
 }
 function notify(title,detail,type){
   const region=$("#toastRegion");
@@ -1419,7 +1464,7 @@ function renderWizardStep(){
  ];
  if($("#wizardStepTitle"))$("#wizardStepTitle").textContent=titles[step][0];
  if($("#wizardStepDescription"))$("#wizardStepDescription").textContent=titles[step][1];
- if($("#wizardStepCounter"))$("#wizardStepCounter").textContent=(activeLocale()==="id"?"PEMBUATAN WORKSPACE":"WORKSPACE BUILDER")+" / "+String(step+1).padStart(2,"0")+" OF 06";
+ if($("#wizardStepCounter"))$("#wizardStepCounter").textContent=(activeLocale()==="id"?"PEMBUATAN WORKSPACE":"WORKSPACE BUILDER")+" / "+String(step+1).padStart(2,"0")+(activeLocale()==="id"?" DARI 06":" OF 06");
  if($("#wizardProgressNumber"))$("#wizardProgressNumber").textContent=String(step+1).padStart(2,"0");
  if($("#wizardProgressFill"))$("#wizardProgressFill").style.width=((step+1)/6*100)+"%";
  if($("#wizardProgress"))$("#wizardProgress").setAttribute("aria-valuenow",String(step+1));
