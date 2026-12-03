@@ -1170,3 +1170,34 @@ body.monochrome-theme #newProjectScreen .wizard-layout {filter:grayscale(1);}
 @media(prefers-reduced-motion:reduce) {
   .wizard-progress-track span,.wizard-page {animation:none;transition:none;}
 }
+
+
+/* Unsaved-work guard and syntax palette controls */
+.kerno-unsaved-dialog {
+  width:min(470px,calc(100vw - 28px));max-width:470px;padding:0;
+  border:1px solid var(--line,#30404d);border-radius:13px;
+  color:var(--text,#e1e9f0);background:var(--surface,#17212a);
+  box-shadow:0 28px 90px #0009;
+}
+.kerno-unsaved-dialog::backdrop {background:#02070bbd;backdrop-filter:blur(5px);}
+.kerno-unsaved-body {padding:22px;}
+.kerno-unsaved-eyebrow {color:var(--accent,#79b8a3);font:800 9px var(--mono);letter-spacing:1.2px;}
+.kerno-unsaved-body h2 {margin:9px 0 7px;font:750 20px var(--heading);}
+.kerno-unsaved-body p {margin:0;color:var(--muted,#91a0ae);font-size:12px;line-height:1.65;}
+.kerno-unsaved-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:20px;}
+.kerno-unsaved-actions button {min-height:36px;padding:0 11px;font-size:11px;}
+.kerno-unsaved-actions .danger-button {border:1px solid #805252;border-radius:6px;background:#392526;color:#e7b5b5;}
+.setting-row .setting-control input[type="color"] {
+  width:100%;height:36px;min-width:75px;padding:4px;border:1px solid var(--line,#30404d);
+  border-radius:7px;background:var(--surface-2,#1d2933);cursor:pointer;
+}
+.syntax-color-sample {display:block;color:var(--muted,#91a0ae);font:10px var(--mono);letter-spacing:.1px;}
+body.light-theme .kerno-unsaved-dialog {color:#263a32;background:#fff;border-color:#d4e1da;}
+body.light-theme .kerno-unsaved-body p {color:#60736a;}
+body.light-theme .setting-row .setting-control input[type="color"] {background:#f5f8f6;border-color:#d4e1da;}
+body.monochrome-theme .kerno-unsaved-dialog,
+body.monochrome-theme .setting-row .setting-control input[type="color"] {filter:grayscale(1);}
+@media(max-width:540px) {
+  .kerno-unsaved-actions {align-items:stretch;flex-direction:column-reverse;}
+  .kerno-unsaved-actions button {width:100%;}
+}
