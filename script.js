@@ -1469,7 +1469,7 @@ async function renderSettings(category){
   const qemuMachines=["aarch64","riscv64"].includes(selectedArchitecture)
     ?[["virt","virt · generic ARM/RISC-V"]]
     :[["q35","q35 · modern PC"],["pc","pc · legacy PC"]];
-  const displayItems=[["std","Standard VGA"],["virtio","Virtio GPU"],["none","Headless / serial only"]];
+  const displayItems=[["std","Standard VGA"],["virtio","Virtio VGA / GPU"],["qxl","QXL adapter"],["cirrus","Cirrus Logic VGA"],["none","Headless / serial only"]];
   const accelerationItems=[["auto","Automatic"],["kvm","KVM · Linux"],["whpx","WHPX · Windows"],["tcg","TCG · software"]];
   const languageItems=[["auto",activeLocale()==="id"?"Deteksi otomatis":"Detect automatically"],["id","Bahasa Indonesia"],["en","English"]];
   let html="";
@@ -1556,7 +1556,8 @@ async function renderSettings(category){
     const baseKey=activeOrDefault("projectKernelBase","kernelBase");
     html=group(state.project?"Current project memory plan":"Default memory plan",
       row("Guest RAM (MiB)","Memory assigned to the QEMU guest, not physical host memory.",input(ramKey,"number",64,32768,64))+
-      row("Kernel heap budget (MiB)","Planning budget for future dynamic allocation.",input(heapKey,"number",1,8192,1))+
+      row("PMM address cap (MiB)","Upper address limit used by the physical-frame bitmap allocator.",input(activeOrDefault("projectPmmLimitMiB","pmmLimitMiB"),"number",64,32768,64))+
+      row("Kernel heap budget (MiB)","Planning budget only; runtime heap allocator is not yet active.",input(heapKey,"number",1,8192,1))+
       row("Initial stack budget (KiB)","Budget for early boot stacks.",input(stackKey,"number",64,1048576,64))+
       row("Page size target","Target granularity for paging configuration.",select(pageKey,[["4KiB","4 KiB"],["2MiB","2 MiB"],["1GiB","1 GiB"]]))+
       row("Kernel link base","Hexadecimal physical/virtual link base.",input(baseKey,"text",undefined,undefined,undefined,"0x00100000"))
@@ -1574,7 +1575,9 @@ async function renderSettings(category){
       row("QEMU executable","Native QEMU binary resolved by the local service.",input(key("projectQemuBinary","qemuBinary"),"text"))+
       row("Machine model","Virtual motherboard or platform.",select(key("projectQemuMachine","qemuMachine"),qemuMachines))+
       row("CPU model","Virtual CPU feature model.",select(key("projectQemuCpuModel","qemuCpuModel"),[["max","max · expose supported features"],["qemu64","qemu64 · compatibility"],["Nehalem","Nehalem · legacy x86-64"]]))+
-      row("Display adapter","Guest display device.",select(key("projectQemuDisplay","qemuDisplay"),displayItems))+
+      row("Display adapter","Guest virtual GPU, separate from physical display reference models.",select(key("projectQemuDisplay","qemuDisplay"),displayItems))+
+      row("Initial GRUB display mode","Requested initial framebuffer mode; guest support is still required.",select(key("projectQemuDisplayMode","qemuDisplayMode"),[["800x600x32","800 × 600"],["1024x768x32","1024 × 768"],["1280x720x32","1280 × 720"],["1366x768x32","1366 × 768"],["1600x900x32","1600 × 900"],["1920x1080x32","1920 × 1080"],["2560x1440x32","2560 × 1440"]]))+
+      row("USB absolute pointer","Improves pointer mapping through VNC.",check(key("projectQemuUsbTablet","qemuUsbTablet")))+
       row("Virtual CPUs","Number of guest processor cores.",input(key("projectQemuVcpus","qemuVcpus"),"number",1,32,1))+
       row("VNC port","Loopback VNC display port.",input(key("projectQemuVncPort","qemuVncPort"),"number",5900,5999,1))+
       row("Acceleration","Host acceleration backend.",select(key("projectQemuAcceleration","qemuAcceleration"),accelerationItems))+
@@ -1951,6 +1954,8 @@ function validateSettings(){
   requireInteger("editorFontSize",10,24);
   requireInteger("autoSaveDelayMs",250,5000,50);
   requireInteger("guestMemoryMiB",64,32768,64);
+  requireInteger("pmmLimitMiB",64,32768,64);
+  if(Number(s.pmmLimitMiB)>Number(s.guestMemoryMiB))throw Error("PMM address cap must not exceed guest RAM.");
   requireInteger("heapReserveMiB",1,8192);
   requireInteger("stackReserveKiB",64,1048576,64);
   requireInteger("qemuVcpus",1,32);
@@ -1968,7 +1973,8 @@ function validateSettings(){
   requireEnum("optimization",["debug","size","speed"]);
   requireEnum("qemuMachine",["q35","pc","virt"]);
   requireEnum("qemuCpuModel",["max","qemu64","Nehalem"]);
-  requireEnum("qemuDisplay",["std","virtio","none"]);
+  requireEnum("qemuDisplay",["std","virtio","qxl","cirrus","none"]);
+  requireEnum("qemuDisplayMode",["800x600x32","1024x768x32","1280x720x32","1366x768x32","1600x900x32","1920x1080x32","2560x1440x32"]);
   requireEnum("qemuAcceleration",["auto","kvm","whpx","tcg"]);
   requireEnum("qemuNetwork",["none","user"]);
   requireEnum("serialBackend",["file","null"]);
@@ -1992,6 +1998,8 @@ function validateSettings(){
     requireInteger("projectGrubTimeout",0,30);
     requireInteger("projectGrubDefault",0,20);
     requireMemory("projectGuestMemoryMiB","projectHeapReserveMiB","projectStackReserveKiB","Current project");
+    requireInteger("projectPmmLimitMiB",64,32768,64);
+    if(Number(s.projectPmmLimitMiB)>Number(s.projectGuestMemoryMiB))throw Error("Project PMM cap must not exceed guest RAM.");
     requireHex("projectKernelBase");
     requireCommandLine("projectKernelCommandLine");
     requireEnum("projectArchitecture",["x86_64","i686","aarch64","riscv64"]);
@@ -2001,7 +2009,8 @@ function validateSettings(){
     requireEnum("projectOptimization",["debug","size","speed"]);
     requireEnum("projectQemuMachine",["q35","pc","virt"]);
     requireEnum("projectQemuCpuModel",["max","qemu64","Nehalem"]);
-    requireEnum("projectQemuDisplay",["std","virtio","none"]);
+    requireEnum("projectQemuDisplay",["std","virtio","qxl","cirrus","none"]);
+    requireEnum("projectQemuDisplayMode",["800x600x32","1024x768x32","1280x720x32","1366x768x32","1600x900x32","1920x1080x32","2560x1440x32"]);
     requireEnum("projectQemuAcceleration",["auto","kvm","whpx","tcg"]);
     requireEnum("projectQemuNetwork",["none","user"]);
   }
@@ -2024,12 +2033,15 @@ async function applySettings(){
       heapReserveMiB:Number(state.settings.projectHeapReserveMiB),
       stackReserveKiB:Number(state.settings.projectStackReserveKiB),
       pageSize:state.settings.projectPageSize,
+      pmmLimitMiB:Number(state.settings.projectPmmLimitMiB),
       kernelBase:state.settings.projectKernelBase
     });
     config.qemu=Object.assign({},config.qemu||{},{
       binary:state.settings.projectQemuBinary,
       machine:state.settings.projectQemuMachine,
       display:state.settings.projectQemuDisplay,
+      displayMode:state.settings.projectQemuDisplayMode,
+      usbTablet:!!state.settings.projectQemuUsbTablet,
       vcpus:Number(state.settings.projectQemuVcpus),
       vncPort:Number(state.settings.projectQemuVncPort),
       acceleration:state.settings.projectQemuAcceleration,
