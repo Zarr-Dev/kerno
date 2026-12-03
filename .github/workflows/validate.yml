@@ -65,6 +65,14 @@ jobs:
           }
           console.log('Architecture Studio audit passed: ' + domainCount + ' domains × ' + actionCount + ' actions = 1,024 templates.');
 
+          for (const marker of ['studioVirtualAddress', 'studioPciBdf', 'studioElfFile', 'rerenderSearchKeepingFocus']) {
+            if (!studio.includes(marker)) throw new Error('Missing engineering utility or search behavior: ' + marker);
+          }
+          if (!studio.includes('el.tagName!=="BUTTON"')) {
+            throw new Error('Project rename observer must ignore the temporary input element.');
+          }
+
+
           const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
           if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
