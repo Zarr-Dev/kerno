@@ -1239,31 +1239,48 @@ function ensureModel(path){
   const m=window.monaco.editor.getModel(uri)||window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
   m.onDidChangeContent(()=>{
     state.project.files[path]=m.getValue();
-    $("#editorStatus").textContent=editorText("modified");
+    markProjectDirty();
     scheduleQuickDiagnostics(m);
     if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}
   });
   state.models[path]=m;scheduleQuickDiagnostics(m);return m;
 }
+function markProjectDirty(){
+ if(!state.project)return;
+ state.dirtyVersion=(Number(state.dirtyVersion)||0)+1;
+ state.projectDirty=true;
+ const status=$("#editorStatus");
+ if(status){status.textContent=editorText("modified");status.dataset.dirty="true";}
+}
+function clearProjectDirty(version){
+ if(state.dirtyVersion===version){
+  state.projectDirty=false;
+  const status=$("#editorStatus");
+  if(status){status.dataset.dirty="false";status.textContent=editorText("saved");status.style.color="";}
+ }
+}
 function saveProject(silent){
-  if(!state.project) return Promise.resolve(false);
-  syncEditor();
-  const size=fileSize(state.project);
-  if(size>PROJECT_LIMIT){
-    if(!silent) notify("Workspace exceeds browser project limit","Export files in smaller groups or remove large text artifacts.");
-    return Promise.resolve(false);
-  }
-  state.project.updatedAt=Date.now();
-  return put("projects",state.project).then(()=>{
-    if($("#editorStatus")) $("#editorStatus").textContent=editorText("saved");
-    if($("#editorStatus")) $("#editorStatus").style.color="";
-    if($("#sourceTree")) renderTree();
-    if(!silent) notify("Workspace saved","Project files are stored locally in IndexedDB.");
-    return true;
-  }).catch(error=>{
-    if(!silent) notify("Save failed",error.message||"Export the project to keep a backup.");
-    return false;
-  });
+ if(!state.project)return Promise.resolve(false);
+ syncEditor();
+ const size=fileSize(state.project);
+ if(size>PROJECT_LIMIT){
+  if(!silent)notify("Workspace exceeds browser project limit","Export files in smaller groups or remove large text artifacts.","error");
+  state.projectDirty=true;return Promise.resolve(false);
+ }
+ clearTimeout(state.saveTimer);state.saveTimer=null;
+ state.project.updatedAt=Date.now();
+ const version=state.dirtyVersion;
+ const snapshot=JSON.parse(JSON.stringify(state.project));
+ return put("projects",snapshot).then(()=>{
+  clearProjectDirty(version);
+  if($("#sourceTree"))renderTree();
+  if(!silent)notify(activeLocale()==="id"?"Workspace tersimpan":"Workspace saved",activeLocale()==="id"?"File proyek disimpan di IndexedDB browser.":"Project files are stored locally in browser IndexedDB.");
+  return state.dirtyVersion===version;
+ }).catch(error=>{
+  state.projectDirty=true;
+  if(!silent)notify(activeLocale()==="id"?"Penyimpanan gagal":"Save failed",error.message||"Export the project to keep a backup.","error");
+  return false;
+ });
 }
 const WIZARD_PROFILES={
  "q35-modern":{architecture:"x86_64",machine:"q35",firmware:"bios",bootloader:"grub",symbol:"Q35",name:{en:"Modern PC · Q35",id:"PC modern · Q35"},description:{en:"PCIe-oriented virtual PC platform with a chipset model suited to current x86_64 guest development.",id:"Platform PC virtual berorientasi PCIe dengan model chipset untuk pengembangan guest x86_64."},support:"native"},
@@ -2975,7 +2992,7 @@ $("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
 $("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
-$("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
+$("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;markProjectDirty();if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
 $("#connectLocalServiceButton").onclick=connectService;$("#startQemuButton").onclick=startQemu;$("#stopQemuButton").onclick=stopQemu;$("#clearSerialButton").onclick=()=>$("#serialOutput").textContent="";
