@@ -74,6 +74,17 @@ jobs:
           if (!studio.includes('<option value="virt">virt · ARM/RISC-V scaffold</option>')) {
             throw new Error('Architecture Studio must expose the virt platform for ARM64/RISC-V scaffolds.');
           }
+          if (!html.includes('<option value="q35-uefi">Modern PC · Q35 / UEFI · scaffold</option>')) {
+            throw new Error('New-project wizard must expose the Q35/UEFI scaffold profile.');
+          }
+          const projectApp = fs.readFileSync('script.js', 'utf8');
+          for (const marker of ['function updateQemuDisplayStatus(', 'function confirmProjectLeave()', 'function markProjectDirty()', 'function translateWizardControls()', 'assemblyFontFamily', 'kerno-z80', 'kerno-6502', 'kerno-m68k']) {
+            if (!projectApp.includes(marker)) throw new Error('Missing editor / QEMU / localization integration: ' + marker);
+          }
+          if (!html.includes('id="qemuDisplayText"')) {
+            throw new Error('Machine workspace must expose a separate VNC display connection status.');
+          }
+
 
           const subjectBlock = studio.match(/const REFERENCE_SUBJECTS=\[([\s\S]*?)\n\];/);
           const formatBlock = studio.match(/const REFERENCE_FORMATS=\[([\s\S]*?)\n\];/);
