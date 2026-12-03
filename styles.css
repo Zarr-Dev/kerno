@@ -2316,3 +2316,27 @@ body.reduce-motion .hero-banner:before,body.reduce-motion .hero-banner:after{ani
     max-width:100%!important;
   }
 }
+
+
+
+/* On narrow screens the landing content must use the shell's full inner width. */
+@media(max-width:980px){
+  .landing-aero-shell>.welcome-content{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+  }
+  .landing-aero-shell #heroBanner>.hero-layout{
+    display:grid!important;
+    width:100%!important;
+    min-width:0!important;
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .landing-aero-shell #heroBanner .hero-visual{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+  }
+}

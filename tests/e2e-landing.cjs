@@ -201,7 +201,14 @@ function assert(condition, message) {
         const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
         chain.push({tag:node.tagName,className:typeof node.className==="string"?node.className:"",width:Math.round(rect.width),clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,display:style.display,minWidth:style.minWidth});
       }
-      return {width:el.clientWidth,scrollWidth:el.scrollWidth,chain};
+      return {
+        viewport:window.innerWidth,
+        media620:window.matchMedia("(max-width:620px)").matches,
+        width:el.clientWidth,
+        scrollWidth:el.scrollWidth,
+        gridColumns:getComputedStyle(el.parentElement).gridTemplateColumns,
+        chain:chain.map((item,index)=>({...item,cssWidth:[el,el.parentElement,...Array.from({length:5},(_,i)=>el.parentElement?.parentElement?.parentElement?.parentElement?.parentElement)].filter(Boolean)[index] ? getComputedStyle([el,el.parentElement,...Array.from({length:5},(_,i)=>el.parentElement?.parentElement?.parentElement?.parentElement?.parentElement)].filter(Boolean)[index]).width : ""}))
+      };
     });
     assert(narrowBoot.width>160 && narrowBoot.scrollWidth <= narrowBoot.width + 1,
       "The boot chain must have full width and fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
