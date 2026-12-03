@@ -148,50 +148,131 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   </main>
 
   <main class="screen setup-screen hidden" id="newProjectScreen">
-    <header class="setup-header"><button class="back-button" id="backFromNewProject">← <span data-i18n="back">Back</span></button><div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div><span class="setup-step" data-i18n="wizard.step">WORKSPACE BARU / 01</span></header>
+    <header class="setup-header">
+      <button class="back-button" id="backFromNewProject">← <span data-i18n="back">Back</span></button>
+      <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
+      <span class="setup-step" id="wizardStepCounter" data-i18n="wizard.step">WORKSPACE BUILDER / 01 OF 06</span>
+    </header>
     <section class="setup-content">
-      <span class="section-kicker" data-i18n="wizard.kicker">PENYUSUNAN PROYEK</span>
+      <span class="section-kicker" data-i18n="wizard.kicker">OS WORKSPACE DESIGN</span>
       <h1 data-i18n="newOsWorkspace">New operating system workspace</h1>
-      <p class="setup-lead" data-i18n="newOsLead">Choose the machine target and kernel foundation. Kerno will create the initial source tree and project configuration.</p>
-      <div class="setup-grid">
-        <section class="setup-form">
-          <label class="field-label" for="projectNameInput" data-i18n="projectName">Project name</label>
-          <input class="text-field" id="projectNameInput" value="My First OS" maxlength="48">
-          <label class="field-label" for="templateSelect" data-i18n="starterTemplate">Starter template</label>
-          <select class="text-field" id="templateSelect">
-            <option value="kernel-text">Bare-metal text kernel</option>
-            <option value="kernel-framebuffer">Framebuffer kernel</option>
-            <option value="kernel-minimal">Minimal kernel foundation</option>
-          </select>
-          <div class="form-columns">
-            <div><label class="field-label" for="architectureSelect" data-i18n="architecture">Architecture</label><select class="text-field" id="architectureSelect"><option value="x86_64">x86_64</option><option value="i686">i686</option><option value="aarch64">AArch64</option><option value="riscv64">RISC-V 64</option></select></div>
-            <div><label class="field-label" for="firmwareSelect" data-i18n="firmware">Firmware</label><select class="text-field" id="firmwareSelect"><option value="bios">BIOS / legacy</option><option value="uefi">UEFI</option></select></div>
+      <p class="setup-lead" data-i18n="newOsLead">Define the machine first, then shape the kernel and its boot contract.</p>
+      <div class="wizard-layout">
+        <section class="setup-form wizard-card">
+          <div class="wizard-topline">
+            <div><span class="wizard-overline" data-i18n="wizard.design">DESIGN WORKSPACE</span><h2 id="wizardStepTitle">Project identity</h2><p id="wizardStepDescription">Give the workspace a name and choose its starting point.</p></div>
+            <div class="wizard-progress-number"><strong id="wizardProgressNumber">01</strong><span>/ 06</span></div>
           </div>
-          <div class="form-columns">
-            <div><label class="field-label" for="kernelLanguageSelect" data-i18n="kernelLanguage">Kernel language</label><select class="text-field" id="kernelLanguageSelect"><option value="cpp">C++</option><option value="c">C</option></select></div>
-            <div><label class="field-label" for="bootloaderSelect" data-i18n="bootloader">Bootloader</label><select class="text-field" id="bootloaderSelect"><option value="grub">GRUB</option><option value="uefi-app">UEFI application</option><option value="custom">Custom boot stage</option></select></div>
+          <div class="wizard-progress-track" role="progressbar" aria-label="Project setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="wizardProgress"><span id="wizardProgressFill"></span></div>
+          <nav class="wizard-stepper" id="wizardStepper" aria-label="Project setup steps">
+            <button type="button" class="wizard-step active" data-wizard-nav="0"><span>01</span><b data-i18n="wizard.identity">Identity</b></button>
+            <button type="button" class="wizard-step" data-wizard-nav="1"><span>02</span><b data-i18n="wizard.device">Device</b></button>
+            <button type="button" class="wizard-step" data-wizard-nav="2"><span>03</span><b data-i18n="wizard.architecture">Architecture</b></button>
+            <button type="button" class="wizard-step" data-wizard-nav="3"><span>04</span><b data-i18n="wizard.kernel">Kernel</b></button>
+            <button type="button" class="wizard-step" data-wizard-nav="4"><span>05</span><b data-i18n="wizard.resources">Resources</b></button>
+            <button type="button" class="wizard-step" data-wizard-nav="5"><span>06</span><b data-i18n="wizard.review">Review</b></button>
+          </nav>
+
+          <section class="wizard-page" data-wizard-step-content="0">
+            <div class="wizard-section-heading"><span>01 / FOUNDATION</span><h3 data-i18n="wizard.identityTitle">Name your operating system</h3><p data-i18n="wizard.identityDesc">This name appears in the workspace, build output and project manifest.</p></div>
+            <label class="field-label" for="projectNameInput" data-i18n="projectName">Project name</label>
+            <input class="text-field wizard-large-input" id="projectNameInput" value="My First OS" maxlength="48" autocomplete="off">
+            <label class="field-label" for="templateSelect" data-i18n="starterTemplate">Starter template</label>
+            <select class="text-field" id="templateSelect">
+              <option value="kernel-text">Bare-metal text kernel</option>
+              <option value="kernel-framebuffer">Framebuffer console foundation</option>
+              <option value="kernel-minimal">Minimal kernel foundation</option>
+            </select>
+            <p class="wizard-field-hint" data-i18n="wizard.templateHint">Templates create editable source files. They do not install a prebuilt operating system.</p>
+          </section>
+
+          <section class="wizard-page" data-wizard-step-content="1" hidden>
+            <div class="wizard-section-heading"><span>02 / MACHINE TARGET</span><h3 data-i18n="wizard.deviceTitle">Choose the virtual device first</h3><p data-i18n="wizard.deviceDesc">This preset shapes the expected platform. It is separate from a physical monitor or laptop model.</p></div>
+            <label class="field-label" for="wizardDeviceProfile" data-i18n="wizard.deviceProfile">Virtual machine profile</label>
+            <select class="text-field" id="wizardDeviceProfile">
+              <option value="q35-modern">Modern PC · Q35 / PCIe</option>
+              <option value="i440fx-legacy">Legacy PC · i440FX / PIIX</option>
+              <option value="i686-compat">32-bit PC · i686 scaffold</option>
+              <option value="virt-aarch64">ARM virtual platform · AArch64</option>
+              <option value="virt-riscv64">RISC-V virtual platform · RV64</option>
+            </select>
+            <div class="wizard-device-card" id="wizardDeviceCard">
+              <div class="wizard-device-symbol" id="wizardDeviceSymbol">Q35</div>
+              <div><strong id="wizardDeviceName">Modern PC · Q35</strong><p id="wizardDeviceDescription">PCI Express-oriented virtual PC platform. Native Kerno boot pipeline is available for x86_64 + BIOS + GRUB.</p><div class="wizard-device-tags"><span id="wizardDeviceArch">x86_64</span><span id="wizardDeviceMachine">QEMU q35</span><span id="wizardDeviceSupport" class="support-tag ready">Native build target</span></div></div>
+            </div>
+            <p class="wizard-field-hint" data-i18n="wizard.deviceHint">Selecting a reference profile does not emulate a particular retail PC. QEMU emulates its own documented machine and devices.</p>
+          </section>
+
+          <section class="wizard-page" data-wizard-step-content="2" hidden>
+            <div class="wizard-section-heading"><span>03 / PLATFORM CONTRACT</span><h3 data-i18n="wizard.archTitle">Set the architecture and boot contract</h3><p data-i18n="wizard.archDesc">The CPU instruction set, firmware and bootloader must agree with the entry code and native toolchain.</p></div>
+            <div class="form-columns">
+              <div><label class="field-label" for="architectureSelect" data-i18n="architecture">Architecture</label><select class="text-field" id="architectureSelect"><option value="x86_64">x86_64 · 64-bit PC</option><option value="i686">i686 · 32-bit x86</option><option value="aarch64">AArch64 · ARM 64-bit</option><option value="riscv64">RISC-V 64 · RV64</option></select></div>
+              <div><label class="field-label" for="firmwareSelect" data-i18n="firmware">Firmware</label><select class="text-field" id="firmwareSelect"><option value="bios">BIOS / legacy</option><option value="uefi">UEFI</option></select></div>
+            </div>
+            <label class="field-label" for="bootloaderSelect" data-i18n="bootloader">Bootloader</label>
+            <select class="text-field" id="bootloaderSelect"><option value="grub">GRUB · Multiboot2</option><option value="uefi-app">UEFI application</option><option value="custom">Custom boot stage</option></select>
+            <div class="wizard-callout" id="wizardBootCompatibility"><strong>Native build path</strong><span>x86_64 + BIOS + GRUB / Multiboot2 is the currently implemented ISO pipeline. Other combinations are editable scaffolds.</span></div>
+          </section>
+
+          <section class="wizard-page" data-wizard-step-content="3" hidden>
+            <div class="wizard-section-heading"><span>04 / KERNEL DESIGN</span><h3 data-i18n="wizard.kernelTitle">Choose how the kernel is organized</h3><p data-i18n="wizard.kernelDesc">These choices document the intended architecture and create a matching planning file tree.</p></div>
+            <div class="form-columns">
+              <div><label class="field-label" for="kernelTypeSelect" data-i18n="wizard.kernelType">Kernel architecture</label><select class="text-field" id="kernelTypeSelect"><option value="monolithic">Monolithic</option><option value="microkernel">Microkernel</option><option value="hybrid">Hybrid kernel</option><option value="exokernel">Exokernel (research)</option></select></div>
+              <div><label class="field-label" for="kernelLanguageSelect" data-i18n="kernelLanguage">Kernel language</label><select class="text-field" id="kernelLanguageSelect"><option value="cpp">C++</option><option value="c">C</option></select></div>
+            </div>
+            <div class="form-columns">
+              <div><label class="field-label" for="osPurposeSelect" data-i18n="wizard.osPurpose">Primary purpose</label><select class="text-field" id="osPurposeSelect"><option value="general">General-purpose OS</option><option value="educational">Learning / research OS</option><option value="embedded">Embedded system</option><option value="realtime">Real-time research target</option></select></div>
+              <div><label class="field-label" for="schedulerSelect" data-i18n="wizard.scheduler">Scheduler direction</label><select class="text-field" id="schedulerSelect"><option value="preemptive">Preemptive multitasking</option><option value="cooperative">Cooperative scheduling</option><option value="static-priority">Static priority (planned)</option><option value="none">Not selected yet</option></select></div>
+            </div>
+            <label class="field-label" for="rootFsSelect" data-i18n="wizard.rootFs">Initial storage model</label>
+            <select class="text-field" id="rootFsSelect"><option value="initramfs">Initramfs / RAM root</option><option value="ramfs">RAMFS</option><option value="fat32">FAT32 (planned)</option><option value="ext2">Ext2 (planned)</option><option value="none">No filesystem yet</option></select>
+            <div class="wizard-callout"><strong data-i18n="wizard.kernelNoteTitle">Design decision, not a false implementation claim</strong><span data-i18n="wizard.kernelNote">The selected kernel model is stored in the project architecture document. Scheduling and filesystem choices remain plans until their code is implemented and tested.</span></div>
+          </section>
+
+          <section class="wizard-page" data-wizard-step-content="4" hidden>
+            <div class="wizard-section-heading"><span>05 / MACHINE CAPACITY</span><h3 data-i18n="wizard.resourcesTitle">Set the minimum and maximum resources</h3><p data-i18n="wizard.resourcesDesc">Use the sliders to size the virtual machine. Values are validated again by the local service before QEMU starts.</p></div>
+            <div class="wizard-resource-card">
+              <div class="wizard-resource-top"><label class="field-label" for="guestMemoryRange" data-i18n="guestMemory">Guest RAM (MiB)</label><output id="guestMemoryOutput">512 MiB</output></div>
+              <input class="wizard-range" type="range" id="guestMemoryRange" min="64" max="32768" step="64" value="512">
+              <div class="wizard-range-labels"><span>64 MiB · Minimum</span><span>32 GiB · Maximum</span></div>
+              <div class="wizard-number-row"><label for="guestMemoryInput" data-i18n="wizard.exactValue">Exact value (MiB)</label><input class="text-field" type="number" id="guestMemoryInput" min="64" max="32768" step="64" value="512"></div>
+            </div>
+            <div class="wizard-resource-card">
+              <div class="wizard-resource-top"><label class="field-label" for="cpuCountRange" data-i18n="virtualCpus">Virtual CPUs</label><output id="cpuCountOutput">2 vCPU</output></div>
+              <input class="wizard-range" type="range" id="cpuCountRange" min="1" max="32" step="1" value="2">
+              <div class="wizard-range-labels"><span>1 vCPU · Minimum</span><span>32 vCPU · Maximum</span></div>
+              <div class="wizard-number-row"><label for="cpuCountInput" data-i18n="wizard.exactValue">Exact value</label><input class="text-field" type="number" id="cpuCountInput" min="1" max="32" step="1" value="2"></div>
+            </div>
+            <p class="wizard-field-hint" data-i18n="wizard.resourceHint">Large guest allocations require sufficient free RAM and CPU capacity on the host. A slider does not reserve host resources.</p>
+          </section>
+
+          <section class="wizard-page" data-wizard-step-content="5" hidden>
+            <div class="wizard-section-heading"><span>06 / REVIEW & CREATE</span><h3 data-i18n="wizard.reviewTitle">Review your OS blueprint</h3><p data-i18n="wizard.reviewDesc">Check the selected target and kernel decisions before creating editable files.</p></div>
+            <div class="wizard-review-grid" id="wizardReviewGrid"></div>
+            <div class="wizard-final-note"><strong data-i18n="wizard.buildScope">Build support</strong><p id="wizardBuildScope">Native ISO build is available only for x86_64 + BIOS + GRUB / Multiboot2. Other profiles create editable architecture scaffolds.</p></div>
+          </section>
+
+          <div class="setup-actions wizard-actions">
+            <button class="quiet-button" id="cancelNewProject" data-i18n="cancel">Cancel</button>
+            <div class="wizard-action-right"><button class="quiet-button" id="wizardBackButton" type="button" disabled data-i18n="wizard.previous">Previous</button><button class="primary-button" id="wizardNextButton" type="button" data-i18n="wizard.next">Next step</button><button class="primary-button" id="createProjectButton" type="button" data-i18n="createWorkspace" hidden>Create workspace</button></div>
           </div>
-          <div class="form-columns">
-            <div><label class="field-label" for="guestMemoryInput" data-i18n="guestMemory">Guest RAM (MiB)</label><input class="text-field" type="number" id="guestMemoryInput" min="64" max="32768" step="64" value="512"></div>
-            <div><label class="field-label" for="cpuCountInput" data-i18n="virtualCpus">Virtual CPUs</label><input class="text-field" type="number" id="cpuCountInput" min="1" max="32" value="2"></div>
-          </div>
-          <div class="setup-actions"><button class="quiet-button" id="cancelNewProject" data-i18n="cancel">Cancel</button><button class="primary-button" id="createProjectButton" data-i18n="createWorkspace">Create workspace</button></div>
         </section>
-        <aside class="setup-aside">
-          <div class="aside-title" data-i18n="wizard.aside">STRUKTUR PROYEK</div>
+
+        <aside class="setup-aside wizard-aside">
+          <div class="wizard-aside-heading"><span class="aside-title" data-i18n="wizard.livePreview">LIVE BLUEPRINT</span><span class="wizard-live-dot">LIVE</span></div>
+          <div class="wizard-aside-device"><span id="wizardAsideDeviceIcon">Q35</span><div><strong id="wizardAsideDeviceName">Modern PC · Q35</strong><small id="wizardAsideDeviceMeta">x86_64 · BIOS · GRUB</small></div></div>
+          <div class="wizard-aside-stats"><div><span data-i18n="guestMemory">Guest RAM</span><strong id="wizardAsideRam">512 MiB</strong></div><div><span data-i18n="virtualCpus">Virtual CPUs</span><strong id="wizardAsideCpu">2</strong></div></div>
+          <div class="aside-title wizard-tree-title" data-i18n="wizard.projectTree">PROJECT STRUCTURE</div>
           <pre id="scaffoldPreview">My First OS/
 ├── boot/
 │   ├── entry.asm
 │   └── grub.cfg
 ├── include/
-│   └── kernel/
 ├── src/
-│   ├── kernel.cpp
-│   ├── console.cpp
-│   └── memory.cpp
 ├── linker.ld
 └── kerno.project.json</pre>
-          <div class="aside-note"><span>i</span><p data-i18n="scaffoldNote">These are real editable source files. A validated boot image still requires a matching native toolchain and boot protocol.</p></div>
+          <div class="aside-note"><span>i</span><p data-i18n="scaffoldNote">These are editable source files. A verified boot image still requires a matching native toolchain and boot protocol.</p></div>
+          <div class="wizard-aside-footer"><span class="wizard-aside-check">✓</span><span data-i18n="wizard.localStorage">Project data is stored locally in this browser.</span></div>
         </aside>
       </div>
     </section>
