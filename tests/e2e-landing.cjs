@@ -195,12 +195,16 @@ function assert(condition, message) {
     assert(await page.locator("#recentProjects").count() === 1, "Recent projects panel was removed unexpectedly.");
 
     await page.setViewportSize({ width: 320, height: 740 });
-    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => ({
-      width: el.clientWidth,
-      scrollWidth: el.scrollWidth
-    }));
-    assert(narrowBoot.scrollWidth <= narrowBoot.width + 1,
-      "The boot chain must fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
+    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => {
+      const chain=[];
+      for(let node=el;node&&node.id!=="welcomeScreen";node=node.parentElement){
+        const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+        chain.push({tag:node.tagName,className:typeof node.className==="string"?node.className:"",width:Math.round(rect.width),clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,display:style.display,minWidth:style.minWidth});
+      }
+      return {width:el.clientWidth,scrollWidth:el.scrollWidth,chain};
+    });
+    assert(narrowBoot.width>160 && narrowBoot.scrollWidth <= narrowBoot.width + 1,
+      "The boot chain must have full width and fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await page.locator("#welcomeScreen").evaluate(el => ({

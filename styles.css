@@ -2289,3 +2289,30 @@ body.reduce-motion .hero-banner:before,body.reduce-motion .hero-banner:after{ani
   .landing-aero-shell #heroBanner .hero-language-card:hover img,
   .landing-aero-shell #heroBanner .hero-primary-cta:hover{transform:none!important}
 }
+
+
+
+/* Keep nested preview grids stretched inside narrow landing columns. */
+.landing-aero-shell #heroBanner .hero-visual,
+.landing-aero-shell #heroBanner .hero-boot-panel,
+.landing-aero-shell #heroBanner .hero-boot-flow{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+}
+@media(max-width:620px){
+  .landing-aero-shell #heroBanner .hero-visual{justify-self:stretch}
+  .landing-aero-shell #heroBanner .hero-boot-panel{display:block!important}
+  .landing-aero-shell #heroBanner .hero-boot-flow{
+    display:grid!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .landing-aero-shell #heroBanner .hero-boot-node{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+}
