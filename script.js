@@ -1509,12 +1509,17 @@ m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
 m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
 m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
 [/;.*$/,"comment"],
-[/\b(section|global|extern|align|times|bits|default|db|dw|dd|dq|resb|resw|resd|equ)\b/i,"keyword"],
-[/\b(mov|add|sub|mul|div|cmp|jmp|je|jne|call|ret|push|pop|cli|sti|hlt|xor|lea|int|and|or|in|out|test|shl|shr)\b/i,"keyword"],
-[/\b(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|eax|ebx|ecx|edx|ax|bx|cx|dx|al|ah)\b/i,"variable"],
-[/0x[0-9a-f]+|\b\d+\b/i,"number"],
-[/\.[\w.]+/,"type"],
-[/\b[\w]+:/,"type"]
+[/^\s*%[A-Za-z_][\w.]*/,"macro"],
+[/^\s*[A-Za-z_$?.][\w.$?]*:/,"label"],
+[/\b(section|segment|global|globl|extern|align|times|bits|default|cpu|org|db|dw|dd|dq|dt|do|dy|dz|resb|resw|resd|resq|equ|incbin|struc|endstruc|istruc|iend|common)\b/i,"directive"],
+[/\b(mov|movabs|movsx|movsxd|movzx|lea|add|adc|sub|sbb|imul|mul|idiv|div|inc|dec|neg|not|and|or|xor|shl|shr|sal|sar|rol|ror|rcl|rcr|cmp|test|xchg|xadd|lock|jmp|je|jz|jne|jnz|ja|jae|jb|jbe|jg|jge|jl|jle|jo|jno|js|jns|jp|jnp|jc|jnc|call|ret|retn|leave|enter|push|pop|pushf|popf|pushfq|popfq|int|int3|iret|iretd|iretq|cli|sti|hlt|nop|pause|cpuid|rdtsc|rdmsr|wrmsr|invlpg|lgdt|lidt|ltr|sgdt|sidt|sldt|str|cld|std|rep|repe|repne|movsb|movsw|movsd|movsq|stosb|stosw|stosd|stosq|lodsb|lodsw|lodsd|lodsq|in|out|insb|insw|insd|outsb|outsw|outsd|wbinvd|mfence|lfence|sfence|syscall|sysret|sysenter|sysexit|swapgs|rdtscp|xgetbv|xsetbv|vmmcall|vmcall|vmexit|vmrun|vmlaunch|vmresume|fld|fst|fstp|fadd|fsub|fmul|fdiv|finit|fninit|fxsave|fxrstor|emms|mmx|pxor|movdqa|movdqu|movaps|movups|addps|subps|mulps|divps|pand|por|paddb|paddw|paddd|psubb|psubw|psubd|vaddps|vsubps|vmulps|vdivps|vzeroupper|xsave|xrstor|wbinvd|clflush|clflushopt|clwb)\b/i,"instruction"],
+[/\b(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|r8|r9|r10|r11|r12|r13|r14|r15|eax|ebx|ecx|edx|esi|edi|esp|ebp|ax|bx|cx|dx|si|di|sp|bp|al|ah|bl|bh|cl|ch|dl|dh|cs|ds|es|fs|gs|ss|cr[0-8]|dr[0-7]|tr[0-7]|xmm\d+|ymm\d+|zmm\d+|mm\d+|k[0-7]|st\d|rip|eip|ip|eflags|rflags)\b/i,"register"],
+[/\b(0x[0-9a-f]+|[0-9a-f]+h|[01]+b|[0-7]+o|\d+)\b/i,"number"],
+[/\b(true|false|null)\b/i,"constant"],
+[/".*?"|'.*?'/,"string"],
+[/[\[\]()+\-*/,:]/,"operator"],
+[/\.[\w.]+/,"label"],
+[/[A-Za-z_$?][\w.$?]*/,"identifier"]
 ]}});
 m.languages.register({id:"kerno-linker",extensions:[".ld"],aliases:["Linker Script"]});
 m.languages.setMonarchTokensProvider("kerno-linker",{tokenizer:{root:[
@@ -1618,14 +1623,74 @@ function runQuickDiagnostics(model){
   stack.slice(-8).reverse().forEach(item=>markers.push({severity:window.monaco.MarkerSeverity.Warning,message:editorText("openingMissing",{token:item.token,expected:pairs[item.token]}),source:"Kerno Diagnostics",startLineNumber:item.line,startColumn:item.column,endLineNumber:item.line,endColumn:item.column+1}));
   const limited=markers.slice(0,24);window.monaco.editor.setModelMarkers(model,"kerno-quick-check",limited);updateQuickDiagnosticSummary(model,limited);
 }
-function defineThemes(m){m.editor.defineTheme("kerno-dark",{base:"vs-dark",inherit:true,rules:[{token:"comment",foreground:"778B9B",fontStyle:"italic"},{token:"keyword",foreground:"C5A4DF"},{token:"string",foreground:"A8D3B3"},{token:"number",foreground:"DDB77B"},{token:"type",foreground:"8CB9ED"},{token:"variable",foreground:"8DC8B2"}],colors:{"editor.background":"#0E141B","editor.foreground":"#E1E9F0","editorLineNumber.foreground":"#526476","editorLineNumber.activeForeground":"#C7D2DC","editor.lineHighlightBackground":"#17212A","editor.selectionBackground":"#3A586F88","editorCursor.foreground":"#A4D4BE","editorIndentGuide.background1":"#263440","editorIndentGuide.activeBackground1":"#557C6B","editorWidget.background":"#1C2833"}});m.editor.defineTheme("kerno-light",{base:"vs",inherit:true,rules:[{token:"comment",foreground:"788A96",fontStyle:"italic"},{token:"keyword",foreground:"8C50A8"},{token:"string",foreground:"357A51"},{token:"number",foreground:"9B641B"},{token:"type",foreground:"2767A5"}],colors:{"editor.background":"#FFFFFF","editor.foreground":"#263540","editorLineNumber.foreground":"#9BA8B2","editorLineNumber.activeForeground":"#526372","editor.lineHighlightBackground":"#F1F6F5","editorCursor.foreground":"#26795E"}});m.editor.defineTheme("kerno-mono",{base:"vs-dark",inherit:true,rules:[{token:"comment",foreground:"A0A0A0",fontStyle:"italic"},{token:"keyword",foreground:"FFFFFF",fontStyle:"bold"},{token:"string",foreground:"D8D8D8"},{token:"number",foreground:"BDBDBD"},{token:"type",foreground:"F0F0F0"},{token:"variable",foreground:"E0E0E0"}],colors:{"editor.background":"#050505","editor.foreground":"#F5F5F5","editorLineNumber.foreground":"#777777","editorLineNumber.activeForeground":"#FFFFFF","editor.lineHighlightBackground":"#171717","editor.selectionBackground":"#55555588","editorCursor.foreground":"#FFFFFF","editorIndentGuide.background1":"#333333","editorIndentGuide.activeBackground1":"#AAAAAA","editorWidget.background":"#111111"}});}
+function editorTokenColor(key,fallback){
+ const value=String(state.settings[key]||fallback);
+ return /^#[0-9a-fA-F]{6}$/.test(value)?value:fallback;
+}
+function defineThemes(m){
+ const colors={
+  comment:editorTokenColor("editorColorComment","#778B9B"),
+  keyword:editorTokenColor("editorColorKeyword","#C5A4DF"),
+  instruction:editorTokenColor("editorColorInstruction","#8FC9B0"),
+  directive:editorTokenColor("editorColorDirective","#D7B879"),
+  register:editorTokenColor("editorColorRegister","#88B8E8"),
+  string:editorTokenColor("editorColorString","#A8D3B3"),
+  number:editorTokenColor("editorColorNumber","#DDB77B"),
+  label:editorTokenColor("editorColorLabel","#E2A0A0"),
+  type:editorTokenColor("editorColorType","#8CB9ED")
+ };
+ const rules=[
+  {token:"comment",foreground:colors.comment,fontStyle:"italic"},
+  {token:"keyword",foreground:colors.keyword,fontStyle:"bold"},
+  {token:"instruction",foreground:colors.instruction,fontStyle:"bold"},
+  {token:"directive",foreground:colors.directive},
+  {token:"macro",foreground:colors.directive,fontStyle:"bold"},
+  {token:"register",foreground:colors.register},
+  {token:"string",foreground:colors.string},
+  {token:"number",foreground:colors.number},
+  {token:"label",foreground:colors.label},
+  {token:"type",foreground:colors.type},
+  {token:"variable",foreground:colors.register},
+  {token:"constant",foreground:colors.number},
+  {token:"operator",foreground:colors.type}
+ ];
+ m.editor.defineTheme("kerno-dark",{base:"vs-dark",inherit:true,rules,colors:{
+  "editor.background":"#0E141B","editor.foreground":"#E1E9F0","editorLineNumber.foreground":"#526476",
+  "editorLineNumber.activeForeground":"#C7D2DC","editor.lineHighlightBackground":"#17212A",
+  "editor.selectionBackground":"#3A586F88","editorCursor.foreground":"#A4D4BE",
+  "editorIndentGuide.background1":"#263440","editorIndentGuide.activeBackground1":"#557C6B",
+  "editorWidget.background":"#1C2833","editorBracketMatch.background":"#35534866",
+  "editorBracketMatch.border":"#79B8A3"
+ }});
+ m.editor.defineTheme("kerno-light",{base:"vs",inherit:true,rules,colors:{
+  "editor.background":"#FFFFFF","editor.foreground":"#263540","editorLineNumber.foreground":"#9BA8B2",
+  "editorLineNumber.activeForeground":"#526372","editor.lineHighlightBackground":"#F1F6F5",
+  "editorCursor.foreground":"#26795E","editor.selectionBackground":"#B7D9CA88",
+  "editorBracketMatch.background":"#D8EAE1","editorBracketMatch.border":"#57947A"
+ }});
+ m.editor.defineTheme("kerno-mono",{base:"vs-dark",inherit:true,rules:[
+  {token:"comment",foreground:"A0A0A0",fontStyle:"italic"},
+  {token:"keyword",foreground:"FFFFFF",fontStyle:"bold"},
+  {token:"instruction",foreground:"F5F5F5",fontStyle:"bold"},
+  {token:"directive",foreground:"D0D0D0"},{token:"macro",foreground:"FFFFFF"},
+  {token:"register",foreground:"DCDCDC"},{token:"string",foreground:"D8D8D8"},
+  {token:"number",foreground:"BDBDBD"},{token:"label",foreground:"F0F0F0"},
+  {token:"type",foreground:"E8E8E8"},{token:"variable",foreground:"E0E0E0"}
+ ],colors:{
+  "editor.background":"#050505","editor.foreground":"#F5F5F5","editorLineNumber.foreground":"#777777",
+  "editorLineNumber.activeForeground":"#FFFFFF","editor.lineHighlightBackground":"#171717",
+  "editor.selectionBackground":"#55555588","editorCursor.foreground":"#FFFFFF",
+  "editorIndentGuide.background1":"#333333","editorIndentGuide.activeBackground1":"#AAAAAA",
+  "editorWidget.background":"#111111"
+ }});
+}
 function monacoOptions(model){return {
   model,theme:state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark",automaticLayout:true,
   quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
   suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
   parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false},
-  fontFamily:(state.settings.editorFontFamily||"DM Mono")+", Consolas, monospace",
-  fontSize:Number(state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(state.settings.editorFontSize)*1.65)),
+  fontFamily:((model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
+  fontSize:Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize)*1.65)),
   minimap:{enabled:!!state.settings.minimap},padding:{top:17,bottom:20},scrollBeyondLastLine:false,
   renderLineHighlight:"line",renderWhitespace:state.settings.renderWhitespace||"selection",
   cursorBlinking:"smooth",cursorStyle:state.settings.cursorStyle||"line",
@@ -1671,23 +1736,28 @@ async function initMonaco(){
   }finally{$("#editorLoading").classList.add("hidden");}
 }
 function applyEditorSettings(){
-  const options={
-    fontFamily:(state.settings.editorFontFamily||"DM Mono")+", Consolas, monospace",
-    fontSize:Number(state.settings.editorFontSize),
-    lineHeight:Math.max(20,Math.round(Number(state.settings.editorFontSize)*1.65)),
-    tabSize:Number(state.settings.tabSize),wordWrap:state.settings.wordWrap,
-    lineNumbers:state.settings.lineNumbers?"on":"off",
-    minimap:{enabled:!!state.settings.minimap},
-    cursorStyle:state.settings.cursorStyle||"line",
-    smoothScrolling:!!state.settings.smoothScrolling,
-    renderWhitespace:state.settings.renderWhitespace||"selection",
-    bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
-    quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
-    suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
-    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
-  };
-  [state.editor,state.splitEditor].forEach(e=>{if(e)e.updateOptions(options);});
-  if(window.monaco)window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");
+ if(window.monaco){defineThemes(window.monaco);window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");}
+ const base={
+  tabSize:Number(state.settings.tabSize),wordWrap:state.settings.wordWrap,
+  lineNumbers:state.settings.lineNumbers?"on":"off",
+  minimap:{enabled:!!state.settings.minimap},cursorStyle:state.settings.cursorStyle||"line",
+  smoothScrolling:!!state.settings.smoothScrolling,renderWhitespace:state.settings.renderWhitespace||"selection",
+  bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
+  quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
+  suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
+  parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",
+  autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",
+  autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",
+  suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},
+  unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
+ };
+ [state.editor,state.splitEditor].forEach(editor=>{
+  if(!editor)return;
+  const model=editor.getModel(),assembly=!!(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId()));
+  const size=Number(assembly?state.settings.assemblyFontSize:state.settings.editorFontSize)||14;
+  const family=assembly?state.settings.assemblyFontFamily:state.settings.editorFontFamily;
+  editor.updateOptions(Object.assign({},base,{fontFamily:(family||"DM Mono")+", Consolas, monospace",fontSize:size,lineHeight:Math.max(20,Math.round(size*1.65))}));
+ });
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
@@ -1918,13 +1988,27 @@ async function renderSettings(category){
 
   if(category==="editor"){
     html=group("Typography and layout",
-      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
+      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["JetBrains Mono","JetBrains Mono"],["Courier New","Courier New"]]))+
       row("Editor font size","Changes the source editor and split editor.",input("editorFontSize","number",10,24,1))+
       row("Tab width","Spaces inserted by the Tab key.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
       row("Word wrap","Wrap long source lines without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
       row("Line numbers","Show line numbers in the source editor.",check("lineNumbers"))+
       row("Minimap","Show a compact overview of the open source file.",check("minimap"))
     );
+    html+=group("Assembly workspace",
+      row("Assembly font family","A separate monospaced face for NASM and GNU AS source.",select("assemblyFontFamily",[["Cascadia Mono","Cascadia Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["JetBrains Mono","JetBrains Mono"],["DM Mono","DM Mono"],["Courier New","Courier New"]]))+
+      row("Assembly font size","Applied only when an Assembly model is active.",input("assemblyFontSize","number",10,24,1))
+    );
+    html+=group("Syntax highlighting palette",
+      row("Comments",'<span class="syntax-color-sample">; comment · // note</span>',input("editorColorComment","color"))+
+      row("Keywords",'<span class="syntax-color-sample">section · global · mov</span>',input("editorColorKeyword","color"))+
+      row("Instructions",'<span class="syntax-color-sample">mov · call · ret · hlt</span>',input("editorColorInstruction","color"))+
+      row("Directives",'<span class="syntax-color-sample">BITS · SECTION · %define</span>',input("editorColorDirective","color"))+
+      row("Registers",'<span class="syntax-color-sample">rax · cr3 · xmm0</span>',input("editorColorRegister","color"))+
+      row("Strings",'<span class="syntax-color-sample">"serial ready"</span>',input("editorColorString","color"))+
+      row("Numbers",'<span class="syntax-color-sample">0xB8000 · 4096</span>',input("editorColorNumber","color"))+
+      row("Labels",'<span class="syntax-color-sample">_start: · .halt:</span>',input("editorColorLabel","color"))
+    ,"Custom colors are applied to Dark and Light editor themes. Black & White keeps a strict grayscale palette.");
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
       row("Smooth scrolling","Interpolate scrolling in the source editor.",check("smoothScrolling"))+
@@ -2329,7 +2413,7 @@ async function renderSettings(category){
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
 function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
-  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
+  if(["editorFontSize","editorFontFamily","assemblyFontFamily","assemblyFontSize","editorColorComment","editorColorKeyword","editorColorInstruction","editorColorDirective","editorColorRegister","editorColorString","editorColorNumber","editorColorLabel","editorColorType","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
   if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
   if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
 function validateSettings(){
