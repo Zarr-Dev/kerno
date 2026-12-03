@@ -348,8 +348,9 @@
         const health = await service.health();
         if (run !== diagnosticRun) return;
         connected = Boolean(health && health.service === "kerno-local-agent");
-        resultRow(output, "Kerno Local Service", connected ? "ok" : "warn",
-          connected ? "Terhubung · API " + String(health.apiVersion || "tidak dilaporkan") + " · " + String(health.platform || "host terdeteksi") : "Respons diterima, tetapi identitas layanan tidak cocok.");
+        if (!connected) throw new Error("Respons Local Service tidak memiliki identitas layanan Kerno yang diharapkan.");
+        resultRow(output, "Kerno Local Service", "ok",
+          "Terhubung · API " + String(health.apiVersion || "tidak dilaporkan") + " · " + String(health.platform || "host terdeteksi"));
         try {
           const host = await service.hostDiagnostics(coreSettings);
           if (run !== diagnosticRun) return;
