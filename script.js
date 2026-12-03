@@ -587,6 +587,7 @@ function translateWizardControls(){
   },
   wizardDeviceProfile:{
    "q35-modern":["Modern PC · Q35 / PCIe","PC modern · Q35 / PCIe"],
+   "q35-uefi":["Modern PC · Q35 / UEFI · scaffold","PC modern · Q35 / UEFI · scaffold"],
    "q35-uefi":["Modern PC · Q35 / UEFI","PC modern · Q35 / UEFI"],
    "i440fx-legacy":["Legacy PC · i440FX / PIIX","PC lawas · i440FX / PIIX"],
    "i686-compat":["32-bit PC · i686 scaffold","Scaffold PC 32-bit · i686"],
@@ -1617,7 +1618,7 @@ function syncWizardDefaults(){
  $("#cpuCountInput").value=s.qemuVcpus||2;
  const architecture=$("#architectureSelect").value,firmware=$("#firmwareSelect").value,bootloader=$("#bootloaderSelect").value;
  const savedProfile=WIZARD_PROFILES[s.defaultDeviceProfile];
- let profile=(savedProfile&&savedProfile.architecture===architecture)?s.defaultDeviceProfile:
+ let profile=(savedProfile&&savedProfile.architecture===architecture&&savedProfile.firmware===firmware&&savedProfile.bootloader===bootloader)?s.defaultDeviceProfile:
   architecture==="aarch64"?"virt-aarch64":
   architecture==="riscv64"?"virt-riscv64":
   architecture==="i686"?"i686-compat":
@@ -2909,34 +2910,51 @@ async function connectService(){
     }catch(error){notify("Could not read emulator status",error.message);}
   }
 }
-function showDisplay(value,force){
-  let url;
-  try{url=new URL(value);}catch(_){notify("Invalid emulator display URL");return;}
-  const host=url.hostname.replace(/^\[|\]$/g,"");
-  if(!["localhost","127.0.0.1","::1"].includes(host)||!["ws:","wss:","http:","https:"].includes(url.protocol)){
-    notify("Display URL rejected","The QEMU display must use a loopback address.");return;
-  }
-  if(state.currentDisplayUrl===url.href&&!force)return;
-  if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
-  state.currentDisplayUrl=url.href;
-  const viewport=$("#machineViewport");
-  viewport.innerHTML="";
-  if(url.protocol==="ws:"||url.protocol==="wss:"){
-    if(!window.KernoNoVNC){
-      const error=document.createElement("p");
-      error.className="viewport-error";
-      error.textContent="noVNC client is not loaded. Check the CDN connection and reload Kerno.";
-      viewport.append(error);return;
-    }
-    try{window.KernoNoVNC.connect(viewport,url.href,status=>{$("#qemuStatusText").textContent=status;});}
-    catch(error){notify("Could not attach QEMU display",error.message);}
-    return;
-  }
-  const frame=document.createElement("iframe");
-  frame.src=url.href;frame.title="QEMU guest display";
-  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
-  viewport.append(frame);
+function updateQemuDisplayStatus(status){
+ const node=$("#qemuDisplayText");if(!node)return;
+ const translations={
+  "QEMU display connected":activeLocale()==="id"?"VNC tersambung":"VNC connected",
+  "QEMU display disconnected":activeLocale()==="id"?"VNC terputus":"VNC disconnected",
+  "QEMU VNC credentials required":activeLocale()==="id"?"Kredensial VNC diperlukan":"VNC credentials required",
+  "QEMU display connection failed":activeLocale()==="id"?"Koneksi VNC gagal":"VNC connection failed"
+ };
+ node.textContent=translations[status]||status;
 }
+function showDisplay(value,force){
+ let url;
+ try{url=new URL(value);}catch(_){updateQemuDisplayStatus("QEMU display connection failed");notify(activeLocale()==="id"?"URL tampilan emulator tidak valid":"Invalid emulator display URL");return false;}
+ const host=url.hostname.replace(/^\[|\]$/g,"");
+ if(!["localhost","127.0.0.1","::1"].includes(host)||!["ws:","wss:","http:","https:"].includes(url.protocol)){
+  updateQemuDisplayStatus("QEMU display connection failed");
+  notify(activeLocale()==="id"?"URL tampilan ditolak":"Display URL rejected",activeLocale()==="id"?"Tampilan QEMU harus menggunakan alamat loopback.":"The QEMU display must use a loopback address.","error");
+  return false;
+ }
+ if(state.currentDisplayUrl===url.href&&!force)return true;
+ if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+ state.currentDisplayUrl=url.href;
+ const viewport=$("#machineViewport");viewport.replaceChildren();
+ if(url.protocol==="ws:"||url.protocol==="wss:"){
+  if(!window.KernoNoVNC){
+   const error=document.createElement("p");error.className="viewport-error";
+   error.textContent=activeLocale()==="id"?"Modul noVNC belum siap. Kerno akan mencoba menghubungkan kembali saat modul selesai dimuat.":"The noVNC module is not ready. Kerno will retry when the module finishes loading.";
+   viewport.append(error);updateQemuDisplayStatus(activeLocale()==="id"?"Menunggu modul noVNC":"Waiting for noVNC module");return false;
+  }
+  try{
+   window.KernoNoVNC.connect(viewport,url.href,status=>updateQemuDisplayStatus(status));
+   updateQemuDisplayStatus(activeLocale()==="id"?"Menghubungkan VNC…":"Connecting VNC…");
+   return true;
+  }catch(error){
+   updateQemuDisplayStatus("QEMU display connection failed");
+   notify(activeLocale()==="id"?"Tidak dapat menyambungkan layar QEMU":"Could not attach QEMU display",error.message,"error");
+   return false;
+  }
+ }
+ const frame=document.createElement("iframe");frame.src=url.href;frame.title="QEMU guest display";
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin");viewport.append(frame);
+ updateQemuDisplayStatus("QEMU display connected");
+ return true;
+}
+
 async function startQemu(){
   if(!state.project)return;
   if(!state.localConnected&&!await testService())return;
