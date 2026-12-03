@@ -578,11 +578,37 @@ function renderReferenceAtlas(){
 function renderAssemblyTemplateBench(){
  return '<article class="studio-card wide"><div class="studio-workflow-heading"><div><span class="studio-section-kicker">ASSEMBLY TEMPLATE BENCH</span><h3>Architecture-specific source starters</h3><p>'+ASSEMBLY_TEMPLATES.length+' curated examples for x86-64 NASM, GNU AS, AArch64, RISC-V RV64 and linker scripts. Each starter is editable and labels platform requirements.</p></div><span class="studio-workflow-count">'+ASSEMBLY_TEMPLATES.length+' STARTERS</span></div><div class="studio-assembly-grid">'+ASSEMBLY_TEMPLATES.map(item=>'<article class="studio-assembly-card"><div class="studio-reference-meta"><span>'+esc(item[1])+'</span><span>'+esc(item[2])+'</span></div><strong>'+esc(item[3])+'</strong><p>'+esc(item[4].toUpperCase())+' · '+esc(item[2])+'</p><button type="button" class="studio-btn" data-assembly-template="'+esc(item[0])+'">Add source to project →</button></article>').join("")+'</div><div class="studio-note">Templates are educational starters, not a complete boot environment. Verify ABI, CPU mode, privilege level and platform handoff before assembling.</div></article>';
 }
+function referenceAssemblyExtension(subject,format){
+ const name=(subject[2]+" "+subject[3]).toLowerCase();
+ if(format[3]!=="asm"&&format[3]!=="s")return format[3]||"md";
+ if(name.includes("z80")||name.includes("cpm"))return format[3]==="asm"?"z80":"md";
+ if(name.includes("6502"))return format[3]==="asm"?"6502":"md";
+ if(name.includes("68000"))return format[3]==="asm"?"m68k":"md";
+ if(name.includes("aarch64")||name.includes("risc-v")||name.includes("riscv")||name.includes("arm7"))return "S";
+ if(name.includes("8086")||name.includes("8088")||name.includes("80286")||name.includes("ibm pc")||name.includes("isa")||name.includes("8259")||name.includes("8254")||name.includes("8042")||name.includes("8237")||name.includes("16550")||name.includes("floppy")||name.includes("vga")||name.includes("cga")||name.includes("ega"))return format[3]==="s"?"s":"asm";
+ if(name.includes("80386")||name.includes("386")||name.includes("80486")||name.includes("pentium")||name.includes("amd k6")||name.includes("amd k7"))return format[3]==="s"?"s":"asm";
+ if(name.includes("x86")||name.includes("core 2")||name.includes("amd64"))return format[3]==="s"?"s":"asm";
+ return "md";
+}
+function referenceAssemblySource(subject,extension){
+ const name=(subject[2]+" "+subject[3]).toLowerCase();
+ if(extension==="z80")return "; "+subject[2]+" · Z80 study starter\n; Confirm the assembler syntax and target board before use.\n.org 0x0100\n_start:\n    nop\n    ret\n";
+ if(extension==="6502")return "; "+subject[2]+" · MOS 6502 study starter\n; The memory map and reset-vector placement are board-specific.\n.segment \"CODE\"\n.export reference_entry\nreference_entry:\n    sei\n    cld\n    nop\n    rts\n";
+ if(extension==="m68k")return "; "+subject[2]+" · Motorola 68000 study starter\n.section .text\n.globl reference_entry\nreference_entry:\n    moveq #0,%d0\n    nop\n    rts\n";
+ if(extension==="S"&&(name.includes("aarch64")||name.includes("arm64")))return "// "+subject[2]+" · AArch64 GNU AS study starter\n.section .text\n.global reference_entry\nreference_entry:\n    nop\n1:  wfe\n    b 1b\n";
+ if(extension==="S"&&(name.includes("risc-v")||name.includes("riscv")))return "# "+subject[2]+" · RISC-V GNU AS study starter\n.section .text\n.globl reference_entry\nreference_entry:\n    nop\n1:  wfi\n    j 1b\n";
+ if(extension==="S"&&name.includes("arm7"))return "@ "+subject[2]+" · ARM GNU AS study starter\n.syntax unified\n.cpu arm7tdmi\n.text\n.global reference_entry\nreference_entry:\n    nop\n1:  b 1b\n";
+ if(name.includes("8086")||name.includes("8088")||name.includes("80286")||name.includes("ibm pc")||name.includes("isa")||name.includes("8259")||name.includes("8254")||name.includes("8042")||name.includes("8237")||name.includes("16550")||name.includes("floppy")||name.includes("vga")||name.includes("cga")||name.includes("ega"))return "; "+subject[2]+" · x86 16-bit NASM study starter\nBITS 16\nSECTION .text\nGLOBAL reference_entry\nreference_entry:\n    cli\n.halt:\n    hlt\n    jmp .halt\n";
+ if(name.includes("80386")||name.includes("386")||name.includes("80486")||name.includes("pentium")||name.includes("amd k6")||name.includes("amd k7"))return "; "+subject[2]+" · x86 32-bit NASM study starter\nBITS 32\nSECTION .text\nGLOBAL reference_entry\nreference_entry:\n    pushad\n    ; Save/restore requirements depend on the calling convention.\n    popad\n    ret\n";
+ if(extension==="s")return "# "+subject[2]+" · GNU AS x86-64 study starter\n.section .text\n.globl reference_entry\nreference_entry:\n    nop\n    ret\n";
+ return "; "+subject[2]+" · x86-64 NASM study starter\nBITS 64\nSECTION .text\nGLOBAL reference_entry\nreference_entry:\n    nop\n    ret\n";
+}
 async function createReferenceBlueprint(key){
  const item=REFERENCE_BLUEPRINTS.find(x=>x.key===key);
  if(!item){notify("Reference template not found","Refresh Architecture Studio and try again.");return;}
  const p=project();if(!p){notify("Open an OS project first","Reference files are created inside the active workspace.");return;}
- const subject=item.subject,format=item.format,path="docs/references/"+subject[0]+"/"+format[0]+"."+(format[3]||"md");
+ const subject=item.subject,format=item.format,extension=referenceAssemblyExtension(subject,format);
+ const path="docs/references/"+subject[0]+"/"+format[0]+"."+extension;
  const lines=[
  "# "+format[1]+": "+subject[2],"","**Reference group:** "+subject[1],"",
  "**Historical / hardware context:** "+subject[3],"",
@@ -607,14 +633,14 @@ async function createReferenceBlueprint(key){
  "## Status","Study blueprint only. Not a datasheet transcription, driver implementation or verified hardware specification."
  ];
  let content=lines.join("\n");
- if(format[3]==="asm"||format[3]==="s"){
-  const subjectName=subject[2].toLowerCase();
-  content=subjectName.includes("aarch64")?".section .text\n.global reference_entry\nreference_entry:\n    // Verify exception level, stack and platform handoff from the cited manual.\n1:  wfe\n    b 1b\n":subjectName.includes("risc-v")?".section .text\n.globl reference_entry\nreference_entry:\n    # Verify privilege mode, stack and ABI from the cited specification.\n1:  wfi\n    j 1b\n":"; Study starter for "+subject[2]+"\nBITS 64\nSECTION .text\nGLOBAL reference_entry\nreference_entry:\n    ; Verify CPU mode, ABI and privilege requirements before use.\n.halt:\n    hlt\n    jmp .halt\n";
-  content+="\n; Source: "+subject[5]+"\n; "+format[2]+"\n";
- }else if(format[3]==="ld"){
+ if(["asm","s","S","z80","6502","m68k"].includes(extension)){
+  content=referenceAssemblySource(subject,extension)+"\n; Source reference: "+subject[5]+"\n; "+format[2]+"\n";
+ }else if(extension==="ld"){
   content="/* Linker planning scaffold for "+subject[2]+". Verify address map. */\nENTRY(_start)\nSECTIONS\n{\n  . = 0x00100000;\n  .text : ALIGN(4K) { *(.text .text.*) }\n  .rodata : ALIGN(4K) { *(.rodata .rodata.*) }\n  .data : ALIGN(4K) { *(.data .data.*) }\n  .bss : ALIGN(4K) { *(COMMON) *(.bss .bss.*) }\n}\n/* Source: "+subject[5]+" */\n";
- }else if(format[3]==="c"){
+ }else if(extension==="c"){
   content="#include <stdint.h>\n\n/* Study starter: "+subject[2]+".\n * No hardware access is implemented by this template.\n * Reference: "+subject[5]+"\n */\nvoid kerno_reference_probe(void) {\n    /* TODO: verify register map, ownership, IRQ and cleanup contracts. */\n}\n";
+ }else if(format[3]==="asm"||format[3]==="s"){
+  content=lines.join("\n")+"\n\n## Assembly dialect note\nThe selected source topic does not have a matching starter dialect in Kerno's current Assembly bench. This file remains a Markdown study blueprint rather than producing source in an unrelated ISA.\n";
  }
  const ok=await API().createFile(path,content,{open:true});
  if(ok)notify("Reference file created",path);else notify("File was not created","The path may already exist, or the project is not open.");
