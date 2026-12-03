@@ -235,3 +235,42 @@ body.light-theme .studio-machine-reference-label select {
   color:#344b3f;background:#edf4ef;border-color:#d4e1d8;
 }
 body.monochrome-theme .studio-machine-reference-label select { filter:grayscale(1); }
+
+
+/* Interactive engineering utilities */
+.studio-utility-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:13px;
+}
+.studio-utility {
+  display:flex;flex-direction:column;gap:8px;min-width:0;padding:13px;
+  border:1px solid var(--line);border-radius:9px;background:var(--surface-2);
+}
+.studio-utility h4 { margin:0;color:var(--text);font:700 11px var(--heading); }
+.studio-utility p { margin:0;color:var(--muted);font-size:9px;line-height:1.65; }
+.studio-utility label { display:grid;gap:5px;color:var(--muted);font-size:8px;font-weight:700; }
+.studio-utility input:not([type="file"]) {
+  width:100%;min-width:0;min-height:33px;padding:0 9px;
+  border:1px solid var(--line);border-radius:6px;outline:0;
+  color:var(--text);background:var(--surface);font:9px var(--mono);
+}
+.studio-utility input:focus { border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-wash); }
+.studio-utility input[type="file"] { max-width:100%;color:var(--muted);font-size:8px; }
+.studio-utility-result {
+  min-height:62px;overflow-wrap:anywhere;white-space:pre-line;
+  padding:9px;border:1px solid var(--line);border-radius:6px;
+  color:var(--text);background:var(--surface);font:8px/1.65 var(--mono);
+}
+.studio-utility-actions { display:grid;gap:6px; }
+.studio-utility-actions span { color:var(--subtle);font-size:8px;overflow-wrap:anywhere; }
+body.light-theme .studio-utility {
+  color:#293d34;background:#f5f8f6;border-color:#d5e0da;
+}
+body.light-theme .studio-utility h4 { color:#243a31; }
+body.light-theme .studio-utility-result,
+body.light-theme .studio-utility input:not([type="file"]) {
+  color:#344b3f;background:#fff;border-color:#d4e1d8;
+}
+body.monochrome-theme .studio-utility,
+body.monochrome-theme .studio-utility-result { filter:grayscale(1); }
+@media(max-width:1050px) { .studio-utility-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:680px) { .studio-utility-grid { grid-template-columns:1fr; } }
