@@ -1937,7 +1937,7 @@ function monacoOptions(model){return {
   quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
   suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
   parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false},
-  fontFamily:((model&&["kerno-asm","kerno-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
+  fontFamily:((model&&["kerno-asm","kerno-gas","kerno-aarch64-gas","kerno-riscv-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
   fontSize:Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize)*1.65)),
   minimap:{enabled:!!state.settings.minimap},padding:{top:17,bottom:20},scrollBeyondLastLine:false,
   renderLineHighlight:"line",renderWhitespace:state.settings.renderWhitespace||"selection",
