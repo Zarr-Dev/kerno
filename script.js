@@ -1206,9 +1206,11 @@ if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="g
     "typedef struct __attribute__((packed)){uint32_t type;uint32_t size;uint64_t address;uint32_t pitch;uint32_t width;uint32_t height;uint8_t bpp;uint8_t framebuffer_type;uint16_t reserved;} mb2_framebuffer_tag_t;",
     "extern \"C\" int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output){",
     "    if(!multiboot2_info||!output)return 0;",
+    "    const uintptr_t info_address=(uintptr_t)multiboot2_info;",
+    "    if(info_address<0x1000u||info_address>=0x40000000u)return 0;",
     "    const uint8_t* base=(const uint8_t*)multiboot2_info;",
     "    const mb2_info_header_t* header=(const mb2_info_header_t*)base;",
-    "    if(header->total_size<16u)return 0;",
+    "    if(header->total_size<16u||header->total_size>16777216u)return 0;",
     "    uint32_t offset=8u;",
     "    while(offset<=header->total_size-8u){",
     "        const mb2_tag_t* tag=(const mb2_tag_t*)(base+offset);",
@@ -1234,8 +1236,8 @@ if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="g
     "#include \"kernel/interrupts.h\"",
     "#include \"kernel/interrupts.h\"\n#include \"kernel/framebuffer.h\""
   ).replace(
-    "    kerno_serial_initialize();",
-    "    kerno_serial_initialize();\n    kerno_framebuffer_info_t framebuffer_info={};\n    if(kerno_framebuffer_discover((const void*)boot_info,&framebuffer_info)){\n        kerno_serial_write(\"KERNO: Multiboot2 framebuffer descriptor discovered; mapping and rendering remain pending.\\\\r\\\\n\");\n    }else{\n        kerno_serial_write(\"KERNO: no supported RGB framebuffer descriptor was supplied.\\\\r\\\\n\");\n    }"
+    "    if (kerno_pmm_initialize(boot_magic, boot_info)) {",
+    "    kerno_framebuffer_info_t framebuffer_info={};\n    if(kerno_framebuffer_discover((const void*)boot_info,&framebuffer_info)){\n        kerno_serial_write(\"KERNO: Multiboot2 framebuffer descriptor discovered; mapping and rendering remain pending.\\\\r\\\\n\");\n    }else{\n        kerno_serial_write(\"KERNO: no supported RGB framebuffer descriptor was supplied.\\\\r\\\\n\");\n    }\n    if (kerno_pmm_initialize(boot_magic, boot_info)) {"
   );
   f["docs/framebuffer.md"]=[
     "# Framebuffer starter profile","",
