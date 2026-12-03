@@ -1177,6 +1177,7 @@ function renderTree(){
     });
   }
   draw(host,root,"");
+  decorateProjectTree();
   $("#sourceCount").textContent=Object.keys(state.project.files).length+" files";
   $("#projectStorageSize").textContent=formatBytes(fileSize(state.project));
 }
@@ -1444,18 +1445,141 @@ function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").cla
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
 async function openProject(){show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
-async function createSourceFile(){
-  if(!state.project)return;
-  const entered=await promptInApp("Enter a relative path for the new source file.","src/new_module.cpp","Create source file");
-  if(!entered)return;
-  const path=normalizePath(entered);
-  if(!path||! /^[A-Za-z0-9_.\/-]+$/.test(path)||path.endsWith("/")||state.project.files[path]!==undefined){
-    notify("Invalid source path","Use a new relative path such as src/interrupts.cpp.","error");return;
-  }
+function sourceTemplate(path){
   const ext=path.split(".").pop().toLowerCase();
-  state.project.files[path]=["asm","s","inc"].includes(ext)?"; New NASM source\nBITS 32\nSECTION .text\n":["c","cpp","h","hpp"].includes(ext)?"#include <stdint.h>\n\n// New kernel module\n":"";
-  state.tabs.push(path);openFile(path);await saveProject(true);notify("Source file created",path);
+  if(["asm","s","inc"].includes(ext))return "; New assembly source\nBITS 64\nSECTION .text\n";
+  if(ext==="c")return "#include <stdint.h>\n\n/* New freestanding kernel source */\n";
+  if(["cpp","cc","cxx"].includes(ext))return "#include <stdint.h>\n\n// New freestanding kernel source\n";
+  if(["h","hpp"].includes(ext))return "#pragma once\n\n";
+  if(ext==="ld")return "/* Linker script scaffold — review memory layout before building. */\n";
+  if(ext==="cfg")return "# Kerno configuration file\n";
+  return "";
 }
+function availableProjectPath(path){
+  if(state.project.files[path]===undefined)return path;
+  const slash=path.lastIndexOf("/"),dir=slash>=0?path.slice(0,slash+1):"",name=slash>=0?path.slice(slash+1):path;
+  const dot=name.lastIndexOf("."),stem=dot>0?name.slice(0,dot):name,ext=dot>0?name.slice(dot):"";
+  let n=2,candidate="";
+  do{candidate=dir+stem+"-"+n+ext;n++;}while(state.project.files[candidate]!==undefined&&n<10000);
+  return candidate;
+}
+function beginInlineFileCreation(folder){
+  if(!state.project)return;
+  const targetFolder=normalizePath(folder||"");
+  const host=targetFolder
+    ?Array.from($$(".tree-folder")).find(node=>node.dataset.folderPath===targetFolder)?.querySelector(".folder-contents")
+    :$("#sourceTree");
+  if(!host){notify("Folder not found","Refresh the project tree and try again.");return;}
+  const existing=$(".tree-inline-file-entry",host);
+  if(existing){$("input",existing)?.focus();return;}
+  const row=document.createElement("div");row.className="tree-inline-file-entry";
+  const icon=document.createElement("span");icon.className="file-type-mark file-type-cpp";icon.textContent="C+";
+  const input=document.createElement("input");input.type="text";input.className="tree-inline-file-input";
+  input.placeholder="untitled.cpp";input.setAttribute("aria-label","Nama file baru");input.autocomplete="off";
+  const help=document.createElement("small");help.textContent="Enter untuk membuat · Esc batal";
+  row.append(icon,input,help);host.prepend(row);input.focus();
+  let finished=false;
+  const finish=async(commit)=>{
+    if(finished)return;finished=true;
+    if(!commit){row.remove();return;}
+    let leaf=input.value.trim()||"untitled.cpp";
+    leaf=leaf.replace(/\\/g,"/").split("/").pop().replace(/[^A-Za-z0-9_.-]/g,"-").replace(/^\.+/,"");
+    if(!leaf)leaf="untitled.cpp";
+    if(!leaf.includes("."))leaf+=".cpp";
+    let path=normalizePath((targetFolder?targetFolder+"/":"")+leaf);
+    if(!path||path.endsWith("/")||binaryPath(path)){
+      row.remove();notify("Nama file tidak valid","Gunakan nama file teks seperti kernel.cpp atau memory.hpp.","error");return;
+    }
+    path=availableProjectPath(path);
+    state.project.files[path]=sourceTemplate(path);
+    state.tabs.push(path);state.activeFile=path;row.remove();
+    renderTree();renderTabs();openFile(path);await saveProject(true);
+    notify("File dibuat",path);
+  };
+  input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();finish(true);}
+    if(event.key==="Escape"){event.preventDefault();finish(false);}
+  });
+  input.addEventListener("blur",()=>finish(true));
+}
+async function createSourceFile(){
+  const folder=state.activeFile&&state.activeFile.includes("/")
+    ?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src";
+  beginInlineFileCreation(folder);
+}
+function decorateProjectTree(){
+  const host=$("#sourceTree");if(!host||!state.project)return;
+  host.querySelectorAll(".tree-folder").forEach(node=>{
+    const head=$(".tree-folder-head",node),name=$("span:last-child",head)?.textContent.trim();
+    if(!name)return;
+    const parent=node.parentElement?.closest(".tree-folder");
+    const path=(parent?.dataset.folderPath?parent.dataset.folderPath+"/":"")+name;
+    node.dataset.folderPath=path;head.dataset.folderPath=path;
+    $(".folder-contents",node)?.setAttribute("data-folder-path",path);
+    if(!$(".tree-folder-add",head)){
+      const add=document.createElement("button");add.type="button";add.className="tree-folder-add";
+      add.title="Buat file di "+path;add.setAttribute("aria-label","Buat file di "+path);add.textContent="+";
+      add.addEventListener("click",event=>{event.stopPropagation();beginInlineFileCreation(path);});
+      head.append(add);
+    }
+  });
+  if(!$("#treeRootCreateFile")){
+    const add=document.createElement("button");add.id="treeRootCreateFile";add.type="button";
+    add.className="tree-root-create";add.textContent="＋ File baru";
+    add.addEventListener("click",()=>beginInlineFileCreation(""));host.prepend(add);
+  }
+}
+async function moveProjectFile(sourcePath,targetFolder){
+  if(!state.project)return;
+  const source=normalizePath(sourcePath),folder=normalizePath(targetFolder||"");
+  if(!source||state.project.files[source]===undefined)return;
+  const leaf=source.slice(source.lastIndexOf("/")+1);
+  const destination=normalizePath((folder?folder+"/":"")+leaf);
+  if(!destination||destination===source)return;
+  if(state.project.files[destination]!==undefined){notify("File tidak dipindahkan","File dengan nama yang sama sudah ada di folder tujuan.","error");return;}
+  const critical=/^(boot|include\/kernel|src\/memory|src\/interrupts)(\/|$)/.test(source)||
+    ["linker.ld","boot/entry.asm","boot/grub.cfg"].includes(source);
+  if(critical){
+    const accepted=await confirmInApp(
+      "File ini berada di jalur inti OS. Memindahkannya dapat memutus entry point, linker, bootloader, memory manager, atau interrupt setup. Kerno memperbarui tab editor, tetapi tidak otomatis menulis ulang seluruh referensi source code.",
+      "Pindahkan file inti?"
+    );
+    if(!accepted)return;
+  }
+  syncEditor();
+  const model=state.models[source];
+  if(model){state.project.files[source]=model.getValue();model.dispose();delete state.models[source];}
+  state.project.files[destination]=state.project.files[source];delete state.project.files[source];
+  state.tabs=state.tabs.map(path=>path===source?destination:path);
+  if(state.activeFile===source)state.activeFile=destination;
+  if(state.splitFile===source)state.splitFile=destination;
+  renderTree();renderTabs();renderEditor();
+  if(state.editor&&state.activeFile)state.editor.setModel(ensureModel(state.activeFile));
+  if(state.splitEditor&&state.splitFile)state.splitEditor.setModel(ensureModel(state.splitFile));
+  await saveProject(true);notify("File dipindahkan",source+" → "+destination);
+}
+function attachProjectTreeInteractions(){
+  const host=$("#sourceTree");if(!host||host.dataset.kernoDnD==="1")return;
+  host.dataset.kernoDnD="1";
+  host.addEventListener("dragstart",event=>{
+    const file=event.target.closest(".tree-file[data-path]");if(!file)return;
+    event.dataTransfer.setData("application/x-kerno-file",file.dataset.path);
+    event.dataTransfer.effectAllowed="move";file.classList.add("is-dragging");
+  });
+  host.addEventListener("dragend",event=>event.target.closest(".tree-file")?.classList.remove("is-dragging"));
+  host.addEventListener("dragover",event=>{
+    const folder=event.target.closest("[data-folder-path]");if(!folder)return;
+    event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
+  });
+  host.addEventListener("dragleave",event=>event.target.closest("[data-folder-path]")?.classList.remove("drop-target"));
+  host.addEventListener("drop",event=>{
+    const folder=event.target.closest("[data-folder-path]");if(!folder)return;
+    event.preventDefault();folder.classList.remove("drop-target");
+    const source=event.dataTransfer.getData("application/x-kerno-file");
+    if(source)moveProjectFile(source,folder.dataset.folderPath||"");
+  });
+}
+
 function binaryPath(p){return /\.(iso|elf|bin|o|a|so|dll|exe|png|jpe?g|gif|webp|ico|pdf|mp3|mp4|woff2?|ttf)$/i.test(p);}
 async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
 async function importMany(list,strip){const files=Array.from(list||[]);let n=0,skip=0,total=fileSize(state.project);const root=files.length&&files.every(f=>f.webkitRelativePath)&&files.map(f=>f.webkitRelativePath.split("/")[0]).every(x=>x===files[0].webkitRelativePath.split("/")[0])?files[0].webkitRelativePath.split("/")[0]:"";for(const f of files){try{if(/\.(zip|kerno)$/i.test(f.name)){const r=await importZip(f);n+=r.n;skip+=r.skip;continue;}let p=f.webkitRelativePath||f.name;if(strip&&root)p=p.split("/").slice(1).join("/");p=normalizePath(p);if(!p||binaryPath(p)||f.size>FILE_LIMIT||total+f.size>PROJECT_LIMIT){skip++;continue;}state.project.files[p]=await f.text();total+=f.size;n++;}catch(_){skip++;}}if(n){const next=Object.keys(state.project.files).find(x=>!state.tabs.includes(x));if(next)openFile(next);renderTree();renderTabs();await saveProject(true);}notify(n+" file(s) imported",skip?skip+" item(s) skipped due to type/path/size limits.":"Project updated.");}
@@ -2629,7 +2753,34 @@ $("#clearRecentButton").onclick=async()=>{if(state.settings.confirmDestructive&&
 $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await loadArchive(f);}catch(err){state.project=null;show("welcome");notify("Project load failed",err.message);}};
 $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;disposeEditors();state.activeFile=null;state.tabs=[];$("#plainEditor").style.display="none";const name=files[0].webkitRelativePath.split("/")[0]||"Imported OS";state.project={id:makeId(),name,config:configFor(name),files:{},createdAt:Date.now(),updatedAt:Date.now()};await importMany(files,true);if(Object.keys(state.project.files).length){await saveProject(true);await openProject();}else{state.project=null;notify("No supported source files found");}};
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
-$("#addSourceFileButton").onclick=createSourceFile;$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=createSourceFile;
+$("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&state.activeFile.includes("/")?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src");$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=()=>beginInlineFileCreation("src");
+function startProjectRename(){
+  if(!state.project)return;
+  const button=$("#activeProjectName");
+  if(!button||button.dataset.editing==="1")return;
+  const original=state.project.name,input=document.createElement("input");
+  input.type="text";input.className="project-name-editor";input.value=original;input.maxLength=48;
+  input.setAttribute("aria-label","Nama proyek OS");button.dataset.editing="1";button.replaceWith(input);
+  input.focus();input.select();let done=false;
+  const finish=async commit=>{
+    if(done)return;done=true;
+    const candidate=input.value.trim();
+    const next=commit&&candidate&&validName(candidate)?candidate:original;
+    state.project.name=next;
+    const fresh=document.createElement("button");fresh.type="button";fresh.id="activeProjectName";
+    fresh.className="project-name-button";fresh.title="Klik untuk mengganti nama proyek";fresh.textContent=next;
+    input.replaceWith(fresh);updateProjectHeader();
+    if(next!==original){await saveProject(true);await refreshRecent();notify("Nama proyek diperbarui",next);}
+  };
+  input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();finish(true);}
+    if(event.key==="Escape"){event.preventDefault();finish(false);}
+  });
+  input.addEventListener("blur",()=>finish(true));
+}
+document.addEventListener("click",event=>{
+  if(event.target.closest("#activeProjectName"))startProjectRename();
+});
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
 $("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
@@ -2720,6 +2871,37 @@ window.KernoWorkspaceAPI=Object.freeze({
   scanDeveloperTools:async function(){KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);return KernoLocalService.toolchain(state.settings);}
 });
 
-async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
+function exposeKernoProjectAPI(){
+  window.KernoProjectAPI=Object.freeze({
+    getProject:()=>state.project,
+    getSettings:()=>state.settings,
+    save:()=>saveProject(true),
+    openFile:path=>openFile(path),
+    switchWorkspace:name=>switchWorkspace(name),
+    createFile:async(path,content)=>{
+      if(!state.project)throw new Error("Buka proyek terlebih dahulu.");
+      const normalized=normalizePath(path);
+      if(!normalized||state.project.files[normalized]!==undefined)throw new Error("Path file tidak valid atau sudah digunakan.");
+      const value=typeof content==="string"?content:sourceTemplate(normalized);
+      if(new Blob([value]).size>FILE_LIMIT)throw new Error("File melebihi batas 2 MiB.");
+      state.project.files[normalized]=value;state.tabs.push(normalized);state.activeFile=normalized;
+      renderTree();renderTabs();openFile(normalized);await saveProject(true);return normalized;
+    },
+    updateConfig:async patch=>{
+      if(!state.project)throw new Error("Buka proyek terlebih dahulu.");
+      Object.assign(state.project.config,patch||{});
+      renderMachine();renderBuild();updateProjectHeader();await saveProject(true);return state.project.config;
+    },
+    runBuild:()=>nativeBuild(false),
+    connectService:()=>testService(),
+    startQemu:()=>startQemu(),
+    estimateMemory:async()=>{
+      if(!state.project)throw new Error("Tidak ada proyek aktif.");
+      if(!state.localConnected&&!await testService())throw new Error("Local Service belum terhubung.");
+      return KernoLocalService.resourceEstimate(payload(),state.settings);
+    }
+  });
+}
+async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();exposeKernoProjectAPI();attachProjectTreeInteractions();}
 boot();
 })();
