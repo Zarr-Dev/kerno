@@ -76,6 +76,13 @@ After updating Kerno's repository, stop the previous Local Agent process and sta
 
 The build health report is a validation gate for the supported packaging format, not a guarantee that all kernel runtime behavior is correct. QEMU boot and the expected serial entry marker are separate checks.
 
+## Actual QEMU lifecycle and display status
+
+The browser calls the paired service's /api/v1/emulator/start, /api/v1/emulator/status, and /api/v1/emulator/stop endpoints. Start is accepted only after this Local Service session has a verified ISO artifact for the project, validates SHA-256 plus ISO9660/El Torito boot structure, checks available host memory, resolves qemu-system-x86_64, and successfully starts the QEMU process. The status endpoint reports the process state, VNC WebSocket endpoint, serial log tail and health checks. The web UI keeps the QEMU process badge separate from the noVNC/VNC connection indicator: a live guest process and a connected display are distinct conditions.
+
+noVNC is loaded as a JavaScript module. If the QEMU process starts before the module finishes loading, Kerno listens for its readiness event and retries attaching the viewport. A VNC connection failure does not imply that the QEMU process exited; use the service status and process log to distinguish them.
+
+The service is local to the user's computer. A website preview cannot start QEMU on a remote hosting server or on the developer's behalf. Install and start the Local Service on the machine that has the toolchain and QEMU; keep that process running and pair the browser using its token. After updating the Local Service source, restart the Python process to load the new code.
 ## QEMU display and input profile
 
 For the x86_64 guest, the service passes the selected VGA model to QEMU: `std`, `virtio`, `qxl`, `cirrus` or `none`. An optional USB tablet is attached through a QEMU XHCI controller for absolute pointer input in the VNC display. This affects the guest's virtual input/display devices, not a physical monitor model selected in the website catalog. QXL is VGA-compatible and works best with the corresponding guest driver; QEMU primarily recommends QXL with SPICE, while Kerno's current display stream is VNC.
