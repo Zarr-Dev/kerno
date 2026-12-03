@@ -3445,6 +3445,26 @@ $("#landingWorkflowButton").onclick=()=>scrollLandingTo("workflowSection");
 $("#landingTutorialButton").onclick=openTutorial;
 $("#heroStartButton").onclick=()=>{state.newProjectReturn="welcome";syncWizardDefaults();show("newProject");};
 $("#heroTutorialButton").onclick=openTutorial;
+const heroAeroGlow=$("#heroBanner .hero-aero-glow");
+const heroIntro=$("#heroBanner .welcome-intro");
+if(heroAeroGlow&&heroIntro&&window.matchMedia&&
+   window.matchMedia("(pointer:fine)").matches&&
+   !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  heroIntro.addEventListener("pointermove",event=>{
+    const rect=heroIntro.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const x=Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100));
+    const y=Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100));
+    heroAeroGlow.style.setProperty("--hero-aero-x",x.toFixed(1)+"%");
+    heroAeroGlow.style.setProperty("--hero-aero-y",y.toFixed(1)+"%");
+    heroAeroGlow.classList.add("is-lit");
+  });
+  heroIntro.addEventListener("pointerleave",()=>{
+    heroAeroGlow.classList.remove("is-lit");
+    heroAeroGlow.style.removeProperty("--hero-aero-x");
+    heroAeroGlow.style.removeProperty("--hero-aero-y");
+  });
+}
 const heroBootButtons=$$("#heroBanner .hero-boot-node[data-hero-boot-stage]");
 heroBootButtons.forEach(button=>{
   button.addEventListener("click",()=>{
