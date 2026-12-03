@@ -4,6 +4,24 @@
 
 Kerno is a website-first operating-system development environment. It combines a kernel source editor, project scaffolding, target and memory configuration, native build orchestration, and QEMU testing through a local execution service.
 
+## Project creation wizard
+
+The New OS wizard is hardware-first and has six stages: project identity and starter, virtual machine profile, architecture/firmware/bootloader, kernel design, guest resources, and review. Guest RAM (64–32,768 MiB, 64 MiB steps) and vCPU count (1–32) are available as synchronized sliders and exact numeric fields. A profile is not a retail PC emulation: Q35 and i440FX/PIIX are QEMU machine types. Q35/BIOS/GRUB and i440FX/BIOS/GRUB map to the current x86_64 native pipeline; Q35/UEFI, i686, AArch64 and RISC-V are explicitly marked scaffold-only.
+
+Kernel type (monolithic, microkernel, hybrid or exokernel), purpose, scheduler direction and initial filesystem are recorded in the generated architecture blueprint. Planned subsystems are not represented as implemented code merely because a user selected them.
+
+## Editor safety and Assembly support
+
+- Monaco models and the plain-text fallback track edits; internal navigation offers **Save & leave**, **Leave without saving**, and **Stay in editor**.
+- Browser reload/tab close uses the browser's native beforeunload confirmation. Browsers control the wording and do not allow a custom Save button in that native prompt.
+- Autosave remains configurable. The editor uses a versioned dirty state so an edit made during a save is not incorrectly marked clean.
+- NASM, GNU AS, Z80, MOS 6502 and Motorola 68000 use separate syntax tokenizers and can use an Assembly-specific font family/size. Token colors are configurable in Settings for Dark/Light themes; B/W remains grayscale.
+
+## Hardware and historical source atlas
+
+Architecture Studio contains 65 curated CPU, classic-PC, firmware and OS/kernel topics, cross-referenced with 33 study/work formats (2,145 searchable reference blueprints), plus 29 Assembly and linker starters. Topics include Intel 8086/8088/80286/80386, Z80, 6502, 68000, IBM PC/XT/AT, PIC/PIT/8042/16550/VGA, CP/M, MS-DOS, UNIX V6, MINIX, Linux 0.01, FreeBSD, Plan 9, ReactOS, Haiku and xv6 RISC-V. Each reference entry links to an original manual, source repository, archive or project documentation where available.
+
+The 2,145 count is **source-topic × study-format combinations**, not 2,145 independent datasheets or working drivers. Historical repositories may have different license and completeness terms; verify source revision, license and hardware variant before reusing code. The separate OS Engineering Workflow Library contains 1,024 document templates (64 subsystem areas × 16 work types). Both libraries create editable project files.
 ## Current product surface
 
 ### Project Hub
