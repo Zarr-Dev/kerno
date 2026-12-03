@@ -267,16 +267,17 @@ function renderOverview(host,p){
 }
 function renderMachineReference(){
  const mount=$("#machineDeviceReference");if(!mount)return;
- const d=DEVICE.find(item=>item.id===selectedDevice&&["monitor","tv","tablet","phone"].includes(item.kind))
-   || DEVICE.find(item=>item.id==="dell-u2723qe");
+ const displays=DEVICE.filter(item=>["monitor","tv","tablet","phone"].includes(item.kind));
+ const d=displays.find(item=>item.id===selectedDevice)||displays.find(item=>item.id==="dell-u2723qe");
  if(!d){mount.innerHTML="";return;}
- mount.innerHTML='<section class="studio-machine-reference"><div class="studio-machine-reference-head"><span>DISPLAY REFERENCE</span><button type="button" data-studio-open-catalog>Lihat katalog</button></div>'+
+ mount.innerHTML='<section class="studio-machine-reference"><div class="studio-machine-reference-head"><span>DISPLAY REFERENCE</span><button type="button" data-studio-open-catalog>Katalog ↗</button></div>'+
+   '<label class="studio-machine-reference-label">Model fisik<select id="studioMachineDeviceSelect">'+displays.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===d.id?"selected":"")+'>'+esc(item.brand+" · "+item.name)+'</option>').join("")+'</select></label>'+
    (d.image?'<img src="'+esc(d.image)+'" alt="'+esc(d.brand+" "+d.name)+'" loading="lazy" onerror="this.hidden=true">':'')+
    '<strong>'+esc(d.brand+" "+d.name)+'</strong>'+
    '<small>'+esc(d.size)+" · "+esc(d.panel)+'</small>'+
    '<div class="studio-machine-reference-specs"><span>'+esc(d.resolution)+'</span><span>'+esc(d.refresh)+'</span><span>'+esc(d.ratio)+'</span></div>'+
    '<a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">Spesifikasi produsen ↗</a>'+
-   '<p>Model fisik referensi. Guest tetap menerima adapter virtual QEMU yang dipilih pada konfigurasi mesin.</p></section>';
+   '<p>Model fisik referensi. Guest tetap memakai adapter virtual QEMU yang dipilih pada konfigurasi mesin.</p></section>';
 }
 function renderHardware(host){
  const kinds=["all","monitor","tv","tablet","phone"],filtered=DEVICE.filter(d=>(deviceFilter==="all"||d.kind===deviceFilter)&&(d.name+" "+d.brand+" "+d.panel+" "+d.detail).toLowerCase().includes(deviceQuery.toLowerCase()));
@@ -466,6 +467,7 @@ function handleInput(e){
  if(e.target.id==="studioWorkflowSearch"){workflowQuery=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
 }
 function handleChange(e){
+ if(e.target.id==="studioMachineDeviceSelect"){selectDevice(e.target.value);return;}
  if(e.target.id==="studioDeviceFilter"){deviceFilter=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
  if(e.target.id==="studioToolFilter"){toolFilter=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
  if(e.target.id==="studioWorkflowCategory"){workflowCategory=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
