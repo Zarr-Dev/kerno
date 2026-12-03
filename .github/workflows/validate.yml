@@ -69,11 +69,12 @@ jobs:
             if (!studio.includes(marker)) throw new Error('Missing engineering utility or search behavior: ' + marker);
           }
 
+          const appSource = fs.readFileSync('script.js', 'utf8');
           for (const marker of ['kerno-aarch64-gas', 'kerno-riscv-gas', 'kerno-z80', 'kerno-6502', 'kerno-m68k']) {
-            if (!app.includes(marker)) throw new Error('Missing architecture-specific Assembly mode: ' + marker);
+            if (!appSource.includes(marker)) throw new Error('Missing architecture-specific Assembly mode: ' + marker);
           }
-          for (const marker of ['function referenceAssemblyExtension(', 'function renderWizardPreview()', 'let files=scaffold(config,', 'template==="kernel-framebuffer"', 'template==="kernel-minimal"']) {
-            if (!app.includes(marker)) throw new Error('Missing ISA-matched reference or starter template integration: ' + marker);
+          for (const marker of ['function referenceAssemblyExtension(', 'function renderWizardPreview()', 'let files=scaffold(config,', 'template==="kernel-framebuffer"', 'template==="kernel-minimal"', 'function editorTokenColor(']) {
+            if (!appSource.includes(marker)) throw new Error('Missing ISA-matched reference or starter template integration: ' + marker);
           }
 
           if (!studio.includes('el.tagName!=="BUTTON"')) {
@@ -120,6 +121,10 @@ jobs:
             if (!html.includes('id="' + id + '"')) throw new Error('Missing project wizard element: ' + id);
           }
           console.log('Reference atlas audit passed: ' + subjectCount + ' subjects × ' + formatCount + ' formats = ' + (subjectCount * formatCount) + ' blueprints; ' + assemblyCount + ' Assembly starters.');
+          if (!appSource.includes('header->total_size>0x40000000u-info_address')) {
+            throw new Error('Framebuffer Multiboot2 parser must bound the information block to the mapped identity region.');
+          }
+
 
 
 
