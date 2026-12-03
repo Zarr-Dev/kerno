@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
@@ -227,6 +227,57 @@ def host_memory() -> dict:
 
 def toolchain_report(settings: dict) -> dict:
     settings = settings if isinstance(settings, dict) else {}
+    developer_tools = {
+        "GCC / cross-GCC": probe_tool(settings.get("crossCompiler"), "x86_64-elf-g++"),
+        "Clang / LLVM": probe_tool("clang", "clang"),
+        "GNU Make": probe_tool("make", "make"),
+        "CMake": probe_tool("cmake", "cmake"),
+        "Ninja": probe_tool("ninja", "ninja"),
+        "Meson": probe_tool("meson", "meson"),
+        "ccache": probe_tool("ccache", "ccache"),
+        "SCons": probe_tool("scons", "scons"),
+        "NASM": probe_tool(settings.get("assembler"), "nasm"),
+        "GNU as": probe_tool("as", "as"),
+        "GNU ld": probe_tool(settings.get("linker"), "x86_64-elf-ld"),
+        "LLD": probe_tool("ld.lld", "ld.lld"),
+        "objcopy": probe_tool(settings.get("objcopy"), "x86_64-elf-objcopy"),
+        "objdump": probe_tool("objdump", "objdump"),
+        "readelf": probe_tool(settings.get("readelf"), "x86_64-elf-readelf"),
+        "nm": probe_tool("nm", "nm"),
+        "addr2line": probe_tool("addr2line", "addr2line"),
+        "GNU GRUB": probe_tool(settings.get("isoBuilder"), "grub-mkrescue"),
+        "QEMU System": probe_tool(settings.get("qemuBinary"), "qemu-system-x86_64"),
+        "QEMU disk image": probe_tool("qemu-img", "qemu-img"),
+        "VirtualBox": probe_tool("VBoxManage", "VBoxManage"),
+        "Bochs": probe_tool("bochs", "bochs"),
+        "GDB": probe_tool("gdb", "gdb"),
+        "gdbserver": probe_tool("gdbserver", "gdbserver"),
+        "strace": probe_tool("strace", "strace"),
+        "ltrace": probe_tool("ltrace", "ltrace"),
+        "perf": probe_tool("perf", "perf"),
+        "trace-cmd": probe_tool("trace-cmd", "trace-cmd"),
+        "bpftrace": probe_tool("bpftrace", "bpftrace"),
+        "drgn": probe_tool("drgn", "drgn"),
+        "Clang Static Analyzer": probe_tool("scan-build", "scan-build"),
+        "clang-tidy": probe_tool("clang-tidy", "clang-tidy"),
+        "Cppcheck": probe_tool("cppcheck", "cppcheck"),
+        "Sparse": probe_tool("sparse", "sparse"),
+        "Smatch": probe_tool("smatch", "smatch"),
+        "LLVM lit": probe_tool("llvm-lit", "llvm-lit"),
+        "pahole": probe_tool("pahole", "pahole"),
+        "Valgrind": probe_tool("valgrind", "valgrind"),
+        "PCI utilities": probe_tool("lspci", "lspci"),
+        "Device Tree Compiler": probe_tool("dtc", "dtc"),
+        "xorriso": probe_tool("xorriso", "xorriso"),
+        "e2fsprogs": probe_tool("mke2fs", "mke2fs"),
+        "mtools": probe_tool("mcopy", "mcopy"),
+        "GNU Parted": probe_tool("parted", "parted"),
+        "Wireshark": probe_tool("wireshark", "wireshark"),
+        "tcpdump": probe_tool("tcpdump", "tcpdump"),
+        "iproute2": probe_tool("ip", "ip"),
+        "Git": probe_tool("git", "git"),
+        "Python 3": probe_tool("python3" if os.name != "nt" else "python", "python3" if os.name != "nt" else "python"),
+    }
     return {
         "assembler": probe_tool(settings.get("assembler"), "nasm"),
         "crossCompiler": probe_tool(settings.get("crossCompiler"), "x86_64-elf-g++"),
@@ -238,8 +289,8 @@ def toolchain_report(settings: dict) -> dict:
         "readelf": probe_tool(settings.get("readelf"), "x86_64-elf-readelf"),
         "make": probe_tool("make", "make"),
         "qemu": probe_tool(settings.get("qemuBinary"), "qemu-system-x86_64"),
+        "developerTools": developer_tools,
     }
-
 
 def host_diagnostics(settings: dict | None = None) -> dict:
     memory = host_memory()
@@ -503,11 +554,12 @@ def build_project(payload: dict) -> dict:
         if not isinstance(memory_config, dict):
             raise ValueError("Project memory configuration must be an object.")
         guest_ram = int(memory_config.get("guestMiB", 512))
+        pmm_limit = int(memory_config.get("pmmLimitMiB", min(guest_ram, 1024)))
         heap_reserve = int(memory_config.get("heapReserveMiB", 16))
         stack_reserve = int(memory_config.get("stackReserveKiB", 512))
         kernel_base = int(str(memory_config.get("kernelBase", "0x00100000")), 16)
-        if not 64 <= guest_ram <= 32768 or not 1 <= heap_reserve <= 8192 or not 64 <= stack_reserve <= 1048576:
-            raise ValueError("Guest RAM, heap or stack planning values are outside supported limits.")
+        if not 64 <= guest_ram <= 32768 or not 64 <= pmm_limit <= guest_ram or not 1 <= heap_reserve <= 8192 or not 64 <= stack_reserve <= 1048576:
+            raise ValueError("Guest RAM, PMM cap, heap or stack planning values are outside supported limits. PMM cap cannot exceed guest RAM.")
         if heap_reserve + stack_reserve / 1024 + 1 >= guest_ram:
             raise ValueError("Kernel heap and stack reservations must remain below guest RAM.")
         if kernel_base < 0x100000 or kernel_base >= 0x40000000 or kernel_base % 4096:
@@ -520,6 +572,7 @@ def build_project(payload: dict) -> dict:
         ):
             raise RuntimeError("GRUB menu must load /boot/kernel.elf with multiboot2 and execute the boot command.")
         health("Project manifest and target", "Relative paths, source limits, x86_64/BIOS/GRUB target and kernel reservations validated.")
+        health("Physical memory manager configuration", "4 KiB frame allocator cap set to " + str(pmm_limit) + " MiB. Heap budget remains a planning value.")
         keep_build_logs = bool(diagnostics.get("retainBuildLogs", settings.get("retainBuildLogs", True)))
         log_level = {"quiet": 0, "error": 1, "warn": 2, "info": 3, "debug": 4}.get(
             str(diagnostics.get("logLevel", settings.get("kernelLogLevel", "info"))), 3
@@ -582,7 +635,7 @@ def build_project(payload: dict) -> dict:
             is_c_source = source.suffix == ".c"
             selected_compiler = c_compiler if is_c_source else cpp_compiler
             args = [
-                selected_compiler, "-DKERNO_KERNEL_LOG_LEVEL=" + str(log_level), "-m64", "-mcmodel=kernel", "-mno-red-zone", "-ffreestanding",
+                selected_compiler, "-DKERNO_KERNEL_LOG_LEVEL=" + str(log_level), "-DKERNO_PMM_LIMIT_MIB=" + str(pmm_limit), "-m64", "-mcmodel=kernel", "-mno-red-zone", "-ffreestanding",
                 "-fno-stack-protector", "-fno-pic", "-fno-pie", "-fno-builtin",
                 "-mno-mmx", "-mno-sse", "-mno-sse2", opt_flag,
                 "-Wall", "-Wextra", "-I", str(workspace / "include"), "-c", str(source), "-o", str(object_path)
@@ -794,6 +847,7 @@ def start_qemu(payload: dict) -> dict:
     cpus = int(qemu_cfg.get("vcpus", settings.get("qemuVcpus", 2)))
     machine = str(qemu_cfg.get("machine", settings.get("qemuMachine", "q35")))
     display = str(qemu_cfg.get("display", settings.get("qemuDisplay", "std")))
+    usb_tablet = bool(qemu_cfg.get("usbTablet", settings.get("qemuUsbTablet", True)))
     accel = str(qemu_cfg.get("acceleration", settings.get("qemuAcceleration", "auto")))
     cpu_model = str(qemu_cfg.get("cpuModel", settings.get("qemuCpuModel", "max")))
     network = str(qemu_cfg.get("network", settings.get("qemuNetwork", "none")))
@@ -812,7 +866,7 @@ def start_qemu(payload: dict) -> dict:
         preflight_checks.append({"stage": "Host memory capacity", "status": "passed", "detail": "Host memory estimate is sufficient for the configured guest RAM."})
     if machine not in ("q35", "pc"):
         raise ValueError("For x86_64, choose the q35 or pc machine profile.")
-    if display not in ("std", "virtio", "none"):
+    if display not in ("std", "virtio", "qxl", "cirrus", "none"):
         raise ValueError("Unsupported QEMU display profile.")
     if accel not in ("auto", "kvm", "whpx", "tcg"):
         raise ValueError("Unsupported QEMU acceleration setting.")
@@ -840,14 +894,12 @@ def start_qemu(payload: dict) -> dict:
         "-machine", machine, "-cpu", cpu_model, "-m", str(ram), "-smp", str(cpus),
         "-cdrom", str(iso_path),
         "-boot", "order=d", "-nic", network_device, "-monitor", "none",
-        "-serial", serial_device, "-display", "none", "-vga", "std",
+        "-serial", serial_device, "-display", "none", "-vga", display,
         "-vnc", HOST + ":" + str(display_number) + ",websocket=" + HOST + ":" + str(websocket_port),
         "-no-reboot", "-no-shutdown",
     ]
-    if display == "virtio":
-        cmd[cmd.index("-vga") + 1] = "virtio"
-    elif display == "none":
-        cmd[cmd.index("-vga") + 1] = "none"
+    if usb_tablet:
+        cmd.extend(["-device", "qemu-xhci,id=kerno-usb", "-device", "usb-tablet,bus=kerno-usb.0"])
     if accel != "auto":
         cmd.extend(["-accel", accel])
 

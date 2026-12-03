@@ -16,7 +16,7 @@ const quickCheckTimers = new WeakMap();
 const DEFAULTS = {
   locale:"id", theme:"dark", accent:"sage", density:"balanced",
   autosave:true, confirmDestructive:true, startScreen:"welcome",
-  editorFontSize:14, editorFontFamily:"DM Mono", tabSize:4, wordWrap:"off", lineNumbers:true, minimap:false,
+  editorFontSize:14, editorFontFamily:"DM Mono", assemblyFontFamily:"Cascadia Mono", assemblyFontSize:14, editorColorComment:"#778B9B", editorColorKeyword:"#C5A4DF", editorColorInstruction:"#8FC9B0", editorColorDirective:"#D7B879", editorColorRegister:"#88B8E8", editorColorString:"#A8D3B3", editorColorNumber:"#DDB77B", editorColorLabel:"#E2A0A0", editorColorType:"#8CB9ED", tabSize:4, wordWrap:"off", lineNumbers:true, minimap:false,
   cursorStyle:"line", smoothScrolling:true, bracketPairColorization:true, renderWhitespace:"selection",
   autoSaveDelayMs:800, defaultTemplate:"kernel-text", uiScale:100, reduceMotion:false, motionLevel:"standard", quickDiagnostics:true, codeAssist:true, highContrastFocus:false,
   debugSymbols:true, warningsAsErrors:false, kernelLogLevel:"info", retainBuildLogs:true,
@@ -25,15 +25,15 @@ const DEFAULTS = {
   projectArchitecture:"x86_64", projectFirmware:"bios", projectBootloader:"grub",
   projectKernelLanguage:"cpp", projectOptimization:"debug",
   projectGuestMemoryMiB:512, projectHeapReserveMiB:16, projectStackReserveKiB:512,
-  projectPageSize:"4KiB", projectKernelBase:"0x00100000",
-  projectQemuBinary:"qemu-system-x86_64", projectQemuMachine:"q35", projectQemuDisplay:"std",
+  projectPageSize:"4KiB", projectKernelBase:"0x00100000", projectPmmLimitMiB:512,
+  projectQemuBinary:"qemu-system-x86_64", projectQemuMachine:"q35", projectQemuDisplay:"std", projectQemuDisplayMode:"1024x768x32", projectQemuUsbTablet:true,
   projectQemuVcpus:2, projectQemuVncPort:5901, projectQemuAcceleration:"auto",
   projectQemuCpuModel:"max", projectQemuNetwork:"none",
   projectGrubTimeout:3, projectGrubDefault:0, projectKernelCommandLine:"",
   defaultArchitecture:"x86_64", defaultFirmware:"bios", defaultBootloader:"grub",
-  defaultKernelLanguage:"cpp", optimization:"debug",
-  guestMemoryMiB:512, heapReserveMiB:16, stackReserveKiB:512, pageSize:"4KiB", kernelBase:"0x00100000",
-  qemuBinary:"qemu-system-x86_64", qemuMachine:"q35", qemuDisplay:"std", qemuVcpus:2, qemuCpuModel:"max", qemuNetwork:"none",
+  defaultKernelLanguage:"cpp", defaultKernelType:"monolithic", defaultOsPurpose:"general", defaultDeviceProfile:"q35-modern", optimization:"debug",
+  guestMemoryMiB:512, heapReserveMiB:16, stackReserveKiB:512, pageSize:"4KiB", kernelBase:"0x00100000", pmmLimitMiB:512,
+  qemuBinary:"qemu-system-x86_64", qemuMachine:"q35", qemuDisplay:"std", qemuDisplayMode:"1024x768x32", qemuUsbTablet:true, qemuVcpus:2, qemuCpuModel:"max", qemuNetwork:"none",
   qemuVncPort:5901, qemuAcceleration:"auto",
   localServiceUrl:"http://127.0.0.1:8765", localServiceToken:"",
   assembler:"nasm", crossCompiler:"x86_64-elf-g++", cCompiler:"x86_64-elf-gcc", linker:"x86_64-elf-ld", isoBuilder:"grub-mkrescue", objcopy:"x86_64-elf-objcopy", readelf:"x86_64-elf-readelf"
@@ -61,6 +61,7 @@ const UI_COPY = {
   "en": {
     "meta.title": "Kerno — Operating System Builder",
     "meta.description": "Kerno is an operating-system development environment for kernel projects, native builds and QEMU testing.",
+    "wizard.design":"DESIGN WORKSPACE","wizard.identity":"Identity","wizard.device":"Device","wizard.architecture":"Architecture","wizard.kernel":"Kernel","wizard.resources":"Resources","wizard.review":"Review","wizard.identityTitle":"Name your operating system","wizard.identityDesc":"This name appears in the workspace, build output and project manifest.","wizard.templateHint":"Templates create editable source files. They do not install a prebuilt operating system.","wizard.deviceTitle":"Choose the virtual device first","wizard.deviceDesc":"This preset shapes the expected platform. It is separate from a physical monitor or laptop model.","wizard.deviceProfile":"Virtual machine profile","wizard.deviceHint":"A profile selects a QEMU platform, not a retail PC model. Hardware references are listed separately in Architecture Studio.","wizard.archTitle":"Set the architecture and boot contract","wizard.archDesc":"The CPU instruction set, firmware and bootloader must agree with the entry code and native toolchain.","wizard.kernelTitle":"Choose how the kernel is organized","wizard.kernelDesc":"These choices document the intended design and create a matching planning file tree.","wizard.kernelType":"Kernel architecture","wizard.osPurpose":"Primary purpose","wizard.scheduler":"Scheduler direction","wizard.rootFs":"Initial storage model","wizard.kernelNoteTitle":"Design decision, not an implementation claim","wizard.kernelNote":"The selected kernel model is recorded in the architecture document. Scheduler and filesystem choices remain plans until their code is implemented and tested.","wizard.resourcesTitle":"Set the minimum and maximum resources","wizard.resourcesDesc":"Use the sliders to size the virtual machine. Values are validated by the local service before QEMU starts.","wizard.exactValue":"Exact value","wizard.resourceHint":"Large guest allocations require enough free host RAM and CPU capacity. A slider does not reserve host resources.","wizard.reviewTitle":"Review your OS blueprint","wizard.reviewDesc":"Check the selected target and kernel decisions before creating editable files.","wizard.buildScope":"Build support","wizard.livePreview":"LIVE BLUEPRINT","wizard.projectTree":"PROJECT STRUCTURE","wizard.localStorage":"Project data is stored locally in this browser.","wizard.previous":"Previous","wizard.next":"Next step",
     "landing.brand.aria": "Kerno — Operating System Development Environment",
     "landing.brand.tagline": "OS DEVELOPMENT ENVIRONMENT",
     "landing.nav.aria": "Explore Kerno",
@@ -300,6 +301,7 @@ const UI_COPY = {
   "id": {
     "meta.title": "Kerno — Lingkungan Pengembangan Sistem Operasi",
     "meta.description": "Kerno adalah lingkungan pengembangan sistem operasi untuk proyek kernel, build native, dan pengujian melalui QEMU.",
+    "wizard.design":"RANCANG WORKSPACE","wizard.identity":"Identitas","wizard.device":"Perangkat","wizard.architecture":"Arsitektur","wizard.kernel":"Kernel","wizard.resources":"Sumber daya","wizard.review":"Tinjauan","wizard.identityTitle":"Beri nama sistem operasi","wizard.identityDesc":"Nama ini akan digunakan pada workspace, hasil build, dan manifest proyek.","wizard.templateHint":"Template membuat file source yang dapat diedit. Template tidak memasang sistem operasi siap pakai.","wizard.deviceTitle":"Tentukan perangkat virtual terlebih dahulu","wizard.deviceDesc":"Preset ini menentukan platform yang dituju. Profil tersebut berbeda dari merek monitor atau laptop fisik.","wizard.deviceProfile":"Profil mesin virtual","wizard.deviceHint":"Profil memilih platform QEMU, bukan model PC komersial. Referensi perangkat fisik tersedia terpisah di Architecture Studio.","wizard.archTitle":"Tentukan arsitektur dan kontrak boot","wizard.archDesc":"Set instruksi CPU, firmware, dan bootloader harus sesuai dengan entry code serta toolchain native.","wizard.kernelTitle":"Tentukan susunan kernel","wizard.kernelDesc":"Pilihan ini mencatat rancangan sistem dan membuat struktur file perencanaan yang sesuai.","wizard.kernelType":"Arsitektur kernel","wizard.osPurpose":"Tujuan utama","wizard.scheduler":"Arah scheduler","wizard.rootFs":"Model penyimpanan awal","wizard.kernelNoteTitle":"Keputusan desain, bukan klaim implementasi","wizard.kernelNote":"Model kernel dicatat dalam dokumen arsitektur. Scheduler dan filesystem tetap berupa rencana sampai kode diimplementasikan dan diuji.","wizard.resourcesTitle":"Atur batas minimum dan maksimum sumber daya","wizard.resourcesDesc":"Gunakan slider untuk menentukan kapasitas mesin virtual. Layanan lokal akan memvalidasi ulang nilai sebelum QEMU dijalankan.","wizard.exactValue":"Nilai tepat","wizard.resourceHint":"Alokasi guest yang besar memerlukan RAM dan kapasitas CPU host yang cukup. Slider tidak mencadangkan sumber daya host.","wizard.reviewTitle":"Tinjau rancangan OS","wizard.reviewDesc":"Periksa target mesin dan keputusan kernel sebelum membuat file yang dapat diedit.","wizard.buildScope":"Dukungan build","wizard.livePreview":"RANCANGAN LANGSUNG","wizard.projectTree":"STRUKTUR PROYEK","wizard.localStorage":"Data proyek disimpan secara lokal di browser ini.","wizard.previous":"Sebelumnya","wizard.next":"Langkah berikutnya",
     "landing.brand.aria": "Kerno — Lingkungan Pengembangan Sistem Operasi",
     "landing.brand.tagline": "LINGKUNGAN PENGEMBANGAN OS",
     "landing.nav.aria": "Jelajahi Kerno",
@@ -538,7 +540,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,wizardStep:0,projectDirty:false,dirtyVersion:0,saveTimer:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -575,6 +577,149 @@ function loadJSZip(){
 }
 const INDONESIAN_NOTIFICATIONS={"Theme changed":"Tema berhasil diubah","Settings could not be saved":"Pengaturan tidak dapat disimpan","Browser storage is unavailable.":"Penyimpanan browser tidak tersedia.","Tutorial progress could not be saved":"Progres tutorial tidak dapat disimpan","Learning path completed":"Jalur pembelajaran selesai","You have checked off every Kerno tutorial stage.":"Semua tahap tutorial Kerno telah ditandai selesai.","Create a project first":"Buat proyek terlebih dahulu","The Build workspace needs a kernel project.":"Workspace Build memerlukan proyek kernel.","Invalid project name":"Nama proyek tidak valid","Use letters, numbers, spaces, dots, dashes or underscores.":"Gunakan huruf, angka, spasi, titik, tanda hubung, atau garis bawah.","Invalid resources":"Konfigurasi sumber daya tidak valid","RAM must be 64–32768 MiB; vCPU must be 1–32.":"RAM harus 64–32768 MiB; vCPU harus 1–32.","OS workspace created":"Workspace OS berhasil dibuat","Workspace exceeds browser project limit":"Ukuran workspace melebihi batas browser","Export files in smaller groups or remove large text artifacts.":"Ekspor file dalam kelompok lebih kecil atau hapus artefak teks berukuran besar.","Workspace saved":"Workspace tersimpan","Project files are stored locally in IndexedDB.":"File proyek disimpan secara lokal di IndexedDB.","Save failed":"Penyimpanan gagal","File tab closed":"Tab file ditutup","Could not load project":"Proyek tidak dapat dimuat","Invalid source path":"Path source tidak valid","Use a new relative path such as src/interrupts.cpp.":"Gunakan path relatif baru, misalnya src/interrupts.cpp.","Source file created":"File source berhasil dibuat","Source file exported":"File source berhasil diekspor","Project archive exported":"Arsip proyek berhasil diekspor","Settings need attention":"Pengaturan memerlukan perhatian","Settings applied":"Pengaturan diterapkan","No projects to export":"Tidak ada proyek untuk diekspor","ZIP library unavailable":"Library ZIP tidak tersedia","Local project storage cleared":"Penyimpanan proyek lokal telah dibersihkan","Local service connected":"Layanan lokal terhubung","Local service unavailable":"Layanan lokal tidak tersedia","Kernel entry not confirmed":"Entri kernel belum terkonfirmasi","QEMU session started":"Sesi QEMU dimulai","QEMU could not start":"QEMU tidak dapat dijalankan","Local service is not connected":"Layanan lokal belum terhubung","Could not stop QEMU":"QEMU tidak dapat dihentikan","No tutorial progress to reset":"Tidak ada progres tutorial untuk direset","Could not read emulator status":"Status emulator tidak dapat dibaca","Invalid emulator display URL":"URL tampilan emulator tidak valid","Display URL rejected":"URL tampilan ditolak","The QEMU display must use a loopback address.":"Tampilan QEMU harus menggunakan alamat loopback.","Process confirmed. Kerno will verify kernel entry using the serial marker.":"Proses terkonfirmasi. Kerno akan memverifikasi entri kernel melalui penanda serial.","Process confirmed. Kernel entry will be verified from serial output.":"Proses terkonfirmasi. Entri kernel akan diverifikasi melalui keluaran serial.","QEMU stopped":"QEMU dihentikan","Kernel entry confirmed":"Entri kernel terkonfirmasi","ISO artifact downloaded":"Artefak ISO berhasil diunduh","ISO download failed":"Pengunduhan ISO gagal","Native build completed":"Build native selesai","Build / Boot operation failed":"Operasi Build / Boot gagal","PC diagnostics completed":"Diagnostik PC selesai","PC diagnostics unavailable":"Diagnostik PC tidak tersedia","CMD diagnostics copied":"Diagnostik CMD disalin","Could not copy CMD checks":"Pemeriksaan CMD tidak dapat disalin","File not found":"File tidak ditemukan","No matching source file":"Tidak ditemukan file source yang cocok","Project loaded":"Proyek berhasil dimuat","Tutorial progress reset":"Progres tutorial berhasil direset","Project load failed":"Pemuatan proyek gagal","No supported source files found":"Tidak ditemukan file source yang didukung","No open file":"Tidak ada file terbuka","IndexedDB unavailable":"IndexedDB tidak tersedia"};
 function notificationText(value){const text=String(value??"");if(activeLocale()!=="id")return text;return INDONESIAN_NOTIFICATIONS[text]||(text.startsWith("Native build ")?"Build native "+text.slice("Native build ".length):text);}
+function translateWizardControls(){
+ const id=activeLocale()==="id";
+ const labels={
+  templateSelect:{
+   "kernel-text":["Bare-metal text kernel","Kernel teks bare-metal"],
+   "kernel-framebuffer":["Framebuffer console foundation","Fondasi konsol framebuffer"],
+   "kernel-minimal":["Minimal kernel foundation","Fondasi kernel minimal"]
+  },
+  wizardDeviceProfile:{
+   "q35-modern":["Modern PC · Q35 / PCIe","PC modern · Q35 / PCIe"],
+   "q35-uefi":["Modern PC · Q35 / UEFI · scaffold","PC modern · Q35 / UEFI · scaffold"],
+   "q35-uefi":["Modern PC · Q35 / UEFI","PC modern · Q35 / UEFI"],
+   "i440fx-legacy":["Legacy PC · i440FX / PIIX","PC lawas · i440FX / PIIX"],
+   "i686-compat":["32-bit PC · i686 scaffold","Scaffold PC 32-bit · i686"],
+   "virt-aarch64":["ARM virtual platform · AArch64","Platform virtual ARM · AArch64"],
+   "virt-riscv64":["RISC-V virtual platform · RV64","Platform virtual RISC-V · RV64"]
+  },
+  architectureSelect:{
+   "x86_64":["x86_64 · 64-bit PC","x86_64 · PC 64-bit"],
+   "i686":["i686 · 32-bit x86","i686 · x86 32-bit"],
+   "aarch64":["AArch64 · ARM 64-bit","AArch64 · ARM 64-bit"],
+   "riscv64":["RISC-V 64 · RV64","RISC-V 64 · RV64"]
+  },
+  firmwareSelect:{"bios":["BIOS / legacy","BIOS / lawas"],"uefi":["UEFI","UEFI"]},
+  bootloaderSelect:{"grub":["GRUB · Multiboot2","GRUB · Multiboot2"],"uefi-app":["UEFI application","Aplikasi UEFI"],"custom":["Custom boot stage","Tahap boot kustom"]},
+  kernelLanguageSelect:{"cpp":["C++","C++"],"c":["C","C"]},
+  kernelTypeSelect:{"monolithic":["Monolithic","Monolitik"],"microkernel":["Microkernel","Mikrokernel"],"hybrid":["Hybrid kernel","Kernel hibrida"],"exokernel":["Exokernel (research)","Exokernel (riset)"]},
+  osPurposeSelect:{"general":["General-purpose OS","OS serbaguna"],"educational":["Learning / research OS","OS pembelajaran / riset"],"embedded":["Embedded system","Sistem tertanam"],"realtime":["Real-time research target","Target riset real-time"]},
+  schedulerSelect:{"preemptive":["Preemptive multitasking","Multitasking preemptif"],"cooperative":["Cooperative scheduling","Penjadwalan kooperatif"],"static-priority":["Static priority (planned)","Prioritas statis (rencana)"],"none":["Not selected yet","Belum dipilih"]},
+  rootFsSelect:{"initramfs":["Initramfs / RAM root","Initramfs / root RAM"],"ramfs":["RAMFS","RAMFS"],"fat32":["FAT32 (planned)","FAT32 (rencana)"],"ext2":["Ext2 (planned)","Ext2 (rencana)"],"none":["No filesystem yet","Belum ada filesystem"]}
+ };
+ Object.keys(labels).forEach(idKey=>{
+  const select=$("#"+idKey);if(!select)return;
+  Array.from(select.options).forEach(option=>{
+   const pair=labels[idKey][option.value];if(pair)option.textContent=pair[id?1:0];
+  });
+ });
+ const sectionLabels=[
+  ["01 / FOUNDATION","01 / DASAR"],["02 / MACHINE TARGET","02 / TARGET MESIN"],
+  ["03 / PLATFORM CONTRACT","03 / KONTRAK PLATFORM"],["04 / KERNEL DESIGN","04 / DESAIN KERNEL"],
+  ["05 / MACHINE CAPACITY","05 / KAPASITAS MESIN"],["06 / REVIEW & CREATE","06 / TINJAU & BUAT"]
+ ];
+ $("[data-wizard-step-content] .wizard-section-heading > span").forEach(node=>{
+  const pair=sectionLabels.find(x=>x[0]===node.dataset.originalWizardLabel||x[0]===node.textContent.trim());
+  if(pair){if(!node.dataset.originalWizardLabel)node.dataset.originalWizardLabel=pair[0];node.textContent=id?pair[1]:pair[0];}
+ });
+ const buildHeading=$("#wizardBootCompatibility strong");
+ if(buildHeading)buildHeading.textContent=id?"Jalur build native":"Native build path";
+ const minimum=$("#wizardRangeMinimumLabel"),maximum=$("#wizardRangeMaximumLabel");
+ if(minimum)minimum.textContent=id?"64 MiB · Minimum":"64 MiB · Minimum";
+ if(maximum)maximum.textContent=id?"32 GiB · Maksimum":"32 GiB · Maximum";
+ const cpuMin=$("#wizardCpuMinimumLabel"),cpuMax=$("#wizardCpuMaximumLabel");
+ if(cpuMin)cpuMin.textContent=id?"1 vCPU · Minimum":"1 vCPU · Minimum";
+ if(cpuMax)cpuMax.textContent=id?"32 vCPU · Maksimum":"32 vCPU · Maximum";
+ if($("#wizardProgress"))$("#wizardProgress").setAttribute("aria-label",id?"Progres penyusunan proyek":"Project setup progress");
+}
+function localizeSettingsFields(){
+ const host=$("#settingsFields");if(!host)return;
+ const id=activeLocale()==="id";
+ const copy={
+  "Workspace behavior":"Perilaku workspace","Project limits":"Batas proyek","Interface appearance":"Tampilan antarmuka",
+  "Global language":"Bahasa antarmuka","Typography and layout":"Tipografi dan tata letak","Assembly workspace":"Workspace Assembly",
+  "Syntax highlighting palette":"Palet pewarnaan sintaks","Editing behavior":"Perilaku penyuntingan",
+  "Code intelligence and feedback":"Bantuan kode dan umpan balik","New project defaults":"Default proyek baru",
+  "Reservation estimate":"Estimasi penggunaan memori","Native toolchain executables":"Executable toolchain native",
+  "Automatic save":"Penyimpanan otomatis","Save source changes after the selected idle delay.":"Simpan perubahan source setelah jeda yang dipilih.",
+  "Save delay":"Jeda penyimpanan","Debounce interval before writing changes to IndexedDB.":"Jeda sebelum perubahan ditulis ke IndexedDB.",
+  "Confirm destructive actions":"Konfirmasi tindakan destruktif","Ask before deleting projects or clearing local data.":"Minta konfirmasi sebelum menghapus proyek atau data lokal.",
+  "Startup screen":"Layar saat dibuka","Choose what opens after Kerno starts.":"Pilih halaman yang dibuka saat Kerno dimulai.",
+  "Default project template":"Template proyek default","Used when opening the New Project wizard.":"Digunakan saat membuka wizard proyek baru.",
+  "Maximum source size":"Ukuran source maksimum","The local execution bridge accepts up to 20 MiB of text source per project.":"Jembatan eksekusi lokal menerima hingga 20 MiB source teks per proyek.",
+  "Per-file limit":"Batas ukuran per file","Large binary artifacts are kept out of the source editor.":"Artefak biner besar tidak dimasukkan ke editor source.",
+  "Storage engine":"Mesin penyimpanan","Projects and settings remain in this browser profile.":"Proyek dan pengaturan disimpan dalam profil browser ini.",
+  "Color theme":"Tema warna","Applied across the Project Hub, settings, workspace and source editor.":"Diterapkan pada Project Hub, pengaturan, workspace, dan editor source.",
+  "Accent color":"Warna aksen","Used for selection, focus and active controls.":"Digunakan untuk seleksi, fokus, dan kontrol aktif.",
+  "Interface density":"Kepadatan antarmuka","Controls vertical spacing in panels and settings.":"Mengatur jarak vertikal pada panel dan pengaturan.",
+  "Interface scale":"Skala antarmuka","Increase text and controls together.":"Memperbesar teks dan kontrol secara bersamaan.",
+  "Animation profile":"Profil animasi","Choose how much visual motion Kerno uses.":"Pilih intensitas gerakan visual di Kerno.",
+  "Force reduced motion":"Paksa gerakan minimal","Accessibility override for motion-sensitive users.":"Pengaturan aksesibilitas bagi pengguna yang sensitif terhadap gerakan.",
+  "Interface language":"Bahasa antarmuka","Pilih Bahasa Indonesia atau English untuk antarmuka Project Hub dan Kerno Academy.":"Choose Indonesian or English for the Project Hub and Kerno Academy interface.",
+  "Source languages":"Bahasa source","Syntax highlighting and editor support.":"Pewarnaan sintaks dan dukungan editor.",
+  "Native kernel build":"Build kernel native","Python is editor-supported for scripts and tools, but is not compiled into the current freestanding kernel target.":"Python didukung editor untuk script dan tool, tetapi tidak dikompilasi ke target kernel freestanding saat ini.",
+  "Editor font family":"Keluarga font editor","Choose an installed monospaced font.":"Pilih font monospace yang terpasang.",
+  "Editor font size":"Ukuran font editor","Changes the source editor and split editor.":"Mengubah ukuran teks editor source dan editor terpisah.",
+  "Tab width":"Lebar tab","Spaces inserted by the Tab key.":"Jumlah spasi yang dimasukkan tombol Tab.",
+  "Word wrap":"Lipat baris","Wrap long source lines without changing file content.":"Lipat baris source yang panjang tanpa mengubah isi file.",
+  "Line numbers":"Nomor baris","Show line numbers in the source editor.":"Tampilkan nomor baris pada editor source.",
+  "Minimap":"Peta mini","Show a compact overview of the open source file.":"Tampilkan ringkasan visual file source yang terbuka.",
+  "Assembly font family":"Keluarga font Assembly","A separate monospaced face for NASM and GNU AS source.":"Font monospace khusus untuk source NASM dan GNU AS.",
+  "Assembly font size":"Ukuran font Assembly","Applied only when an Assembly model is active.":"Diterapkan hanya saat file Assembly sedang aktif.",
+  "Comments":"Komentar","Keywords":"Kata kunci","Instructions":"Instruksi","Directives":"Direktif","Registers":"Register","Strings":"String","Numbers":"Angka","Labels":"Label","Types":"Tipe",
+  "Cursor style":"Bentuk kursor","Choose the insertion cursor shape.":"Pilih bentuk kursor pengetikan.",
+  "Smooth scrolling":"Gulir halus","Interpolate scrolling in the source editor.":"Menghaluskan gerakan gulir pada editor source.",
+  "Bracket pair colors":"Warna pasangan kurung","Colorize matching bracket pairs.":"Beri warna berbeda pada pasangan tanda kurung.",
+  "Whitespace marks":"Penanda spasi","Control when spaces and tabs are visible.":"Atur kapan spasi dan tab terlihat.",
+  "Live structural diagnostics":"Diagnostik struktur langsung","Highlight unmatched brackets and unfinished strings while typing.":"Tandai kurung yang tidak berpasangan dan string yang belum selesai saat mengetik.",
+  "Language snippets and completion":"Snippet dan pelengkapan bahasa","Contextual suggestions for C, C++, Python and Assembly.":"Saran kontekstual untuk C, C++, Python, dan Assembly.",
+  "CPU architecture":"Arsitektur CPU","Architecture selected for this project.":"Arsitektur yang dipilih untuk proyek ini.",
+  "Firmware":"Firmware","Boot firmware for the target machine.":"Firmware boot untuk target mesin.",
+  "Bootloader":"Bootloader","Boot protocol and handoff layer.":"Protokol boot dan lapisan handoff.",
+  "Kernel language":"Bahasa kernel","Primary freestanding kernel implementation language.":"Bahasa utama untuk implementasi kernel freestanding.",
+  "Optimization profile":"Profil optimasi","Native compiler optimization level.":"Tingkat optimasi compiler native.",
+  "Default architecture":"Arsitektur default","Used the next time you create a project.":"Digunakan saat membuat proyek berikutnya.",
+  "Default firmware":"Firmware default","Initial firmware selection for new projects.":"Pilihan firmware awal untuk proyek baru.",
+  "Default bootloader":"Bootloader default","Initial bootloader selection for new projects.":"Pilihan bootloader awal untuk proyek baru.",
+  "Guest RAM (MiB)":"RAM guest (MiB)","Memory assigned to the QEMU guest, not physical host memory.":"Memori yang dialokasikan untuk guest QEMU, bukan RAM fisik host.",
+  "PMM address cap (MiB)":"Batas alamat PMM (MiB)","Upper address limit used by the physical-frame bitmap allocator.":"Batas alamat tertinggi yang digunakan bitmap allocator physical frame.",
+  "Kernel heap budget (MiB)":"Anggaran heap kernel (MiB)","Planning budget only; runtime heap allocator is not yet active.":"Hanya anggaran perencanaan; heap allocator runtime belum aktif.",
+  "Initial stack budget (KiB)":"Anggaran stack awal (KiB)","Budget for early boot stacks.":"Anggaran stack pada tahap awal boot.",
+  "Page size target":"Target ukuran halaman","Target granularity for paging configuration.":"Granularitas target untuk konfigurasi paging.",
+  "Kernel link base":"Alamat dasar linker kernel","Hexadecimal physical/virtual link base.":"Alamat dasar link fisik/virtual dalam heksadesimal.",
+  "QEMU executable":"Executable QEMU","Native QEMU binary resolved by the local service.":"Biner QEMU native yang ditemukan oleh layanan lokal.",
+  "Machine model":"Model mesin","Virtual motherboard or platform.":"Motherboard atau platform virtual.",
+  "CPU model":"Model CPU","Virtual CPU feature model.":"Model fitur CPU virtual.",
+  "Display adapter":"Adapter display","Guest virtual GPU, separate from physical display reference models.":"GPU virtual guest, terpisah dari model layar fisik pada katalog referensi.",
+  "Initial GRUB display mode":"Mode display GRUB awal","Requested initial framebuffer mode; guest support is still required.":"Mode framebuffer awal yang diminta; guest tetap harus mendukungnya.",
+  "USB absolute pointer":"Pointer absolut USB","Improves pointer mapping through VNC.":"Meningkatkan pemetaan pointer melalui VNC.",
+  "Virtual CPUs":"CPU virtual","Number of guest processor cores.":"Jumlah inti prosesor guest.",
+  "VNC port":"Port VNC","Loopback VNC display port.":"Port display VNC pada loopback.",
+  "Acceleration":"Akselerasi","Host acceleration backend.":"Backend akselerasi host.",
+  "Network adapter":"Adapter jaringan","Network exposure for the guest.":"Akses jaringan untuk guest.",
+  "NASM assembler":"Assembler NASM","Assembler used for x86 assembly entry files.":"Assembler untuk file entry Assembly x86.",
+  "C++ cross compiler":"Cross-compiler C++","Compiler target must report x86_64-elf.":"Target compiler harus melaporkan x86_64-elf.",
+  "C cross compiler":"Cross-compiler C","Separate C compiler for .c translation units.":"Compiler C terpisah untuk unit translasi .c.",
+  "Linker":"Linker","Target ELF linker.":"Linker ELF untuk target.",
+  "GRUB ISO builder":"Pembuat ISO GRUB","Usually grub-mkrescue.":"Biasanya grub-mkrescue.",
+  "Lightweight editor assistance is local. Native compiler diagnostics remain the source of truth for build errors.":"Bantuan editor bersifat lokal. Diagnostik compiler native tetap menjadi acuan utama untuk kesalahan build.",
+  "Off":"Mati","On":"Aktif","Hidden":"Tersembunyi","On selection":"Saat dipilih","At boundaries":"Pada batas","Always":"Selalu",
+  "Line":"Garis","Block":"Blok","Underline":"Garis bawah",
+  "Debug · -O0":"Debug · -O0","Size · -Os":"Ukuran · -Os","Speed · -O2":"Kecepatan · -O2",
+  "General":"Umum","Appearance":"Tampilan","Language":"Bahasa","Editor":"Editor",
+  "OS & Architecture":"OS & Arsitektur","Memory":"Memori","QEMU & Emulator":"QEMU & Emulator",
+  "Toolchain":"Toolchain","Storage & Data":"Penyimpanan & Data","Advanced":"Lanjutan",
+  "Boot & Firmware":"Boot & Firmware","Diagnostics":"Diagnostik","Accessibility":"Aksesibilitas",
+  "Keyboard & Shortcuts":"Keyboard & Pintasan"
+ };
+ const reverse=Object.fromEntries(Object.entries(copy).map(([en,idValue])=>[idValue,en]));
+ const map=id?copy:reverse;
+ const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{const key=node.nodeValue.trim();if(map[key])node.nodeValue=node.nodeValue.replace(key,map[key]);});
+ host.querySelectorAll("option").forEach(option=>{const key=option.textContent.trim();if(map[key])option.textContent=map[key];});
+}
 function translate(){
   const locale=activeLocale(),copy=UI_COPY[locale]||UI_COPY.en;
   $$("[data-i18n]").forEach(node=>{const key=node.dataset.i18n,value=copy[key]??tr(key);if(value!==undefined&&value!==key)node.textContent=value;});
@@ -585,6 +730,10 @@ function translate(){
   document.title=copy["meta.title"]||"Kerno — Operating System Builder";
   const description=$('meta[name="description"]');if(description)description.content=copy["meta.description"]||"Kerno is an operating-system development environment.";
   refreshEditorLabels();
+  translateWizardControls();
+  renderWizardStep();
+  localizeSettingsFields();
+  document.dispatchEvent(new Event("kerno-language-change"));
 }
 function notify(title,detail,type){
   const region=$("#toastRegion");
@@ -678,7 +827,15 @@ function langOf(path){
   const leaf=path.split("/").pop();
   const ext=leaf.split(".").pop().toLowerCase();
   if(["asm","inc"].includes(ext))return "kerno-asm";
-  if(ext==="s")return "kerno-gas";
+  if(ext==="s"){
+    const lower=path.toLowerCase();
+    if(lower.includes("/aarch64/")||lower.includes("/arm64/")||(state.project&&state.project.config&&state.project.config.architecture==="aarch64"&&/entry\.s$/i.test(leaf)))return "kerno-aarch64-gas";
+    if(lower.includes("/riscv64/")||(state.project&&state.project.config&&state.project.config.architecture==="riscv64"&&/entry\.s$/i.test(leaf)))return "kerno-riscv-gas";
+    return "kerno-gas";
+  }
+  if(ext==="z80")return "kerno-z80";
+  if(ext==="6502")return "kerno-6502";
+  if(ext==="m68k")return "kerno-m68k";
   if(["c","h"].includes(ext))return "c";
   if(["cpp","cc","cxx","hpp","hh","hxx"].includes(ext))return "cpp";
   if(ext==="ld")return "kerno-linker";
@@ -688,8 +845,8 @@ function langOf(path){
   if(["cfg","ini"].includes(ext))return "ini";
   return "plaintext";
 }
-function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
-function fileBadge(p){const x=langOf(p);return x==="kerno-asm"?["A","mark-asm"]:x==="kerno-gas"?["ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
+function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS","kerno-aarch64-gas":"Assembly / GNU AS AArch64","kerno-riscv-gas":"Assembly / GNU AS RISC-V","kerno-z80":"Assembly / Z80","kerno-6502":"Assembly / 6502","kerno-m68k":"Assembly / Motorola 68000",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
+function fileBadge(p){const x=langOf(p);return ["kerno-asm","kerno-gas","kerno-aarch64-gas","kerno-riscv-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(x)?[x==="kerno-asm"?"A":"ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
 function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
@@ -785,8 +942,8 @@ async function refreshRecent(){try{const hidden=await get("meta","hiddenRecent")
 function configFor(name){const s=state.settings;return {
   name:name,architecture:s.defaultArchitecture,firmware:s.defaultFirmware,bootloader:s.defaultBootloader,
   kernelLanguage:s.defaultKernelLanguage,optimization:s.optimization,
-  memory:{guestMiB:s.guestMemoryMiB,heapReserveMiB:s.heapReserveMiB,stackReserveKiB:s.stackReserveKiB,pageSize:s.pageSize,kernelBase:s.kernelBase},
-  qemu:{binary:s.qemuBinary,machine:s.qemuMachine,display:s.qemuDisplay,vcpus:s.qemuVcpus,vncPort:s.qemuVncPort,acceleration:s.qemuAcceleration,cpuModel:s.qemuCpuModel,network:s.qemuNetwork},
+  memory:{guestMiB:s.guestMemoryMiB,pmmLimitMiB:s.pmmLimitMiB||Math.min(s.guestMemoryMiB,1024),heapReserveMiB:s.heapReserveMiB,stackReserveKiB:s.stackReserveKiB,pageSize:s.pageSize,kernelBase:s.kernelBase},
+  qemu:{binary:s.qemuBinary,machine:s.qemuMachine,display:s.qemuDisplay,displayMode:s.qemuDisplayMode||"1024x768x32",usbTablet:s.qemuUsbTablet!==false,vcpus:s.qemuVcpus,vncPort:s.qemuVncPort,acceleration:s.qemuAcceleration,cpuModel:s.qemuCpuModel,network:s.qemuNetwork},
   boot:{grubTimeout:s.grubTimeout,grubDefault:s.grubDefault,kernelCommandLine:s.kernelCommandLine},
   diagnostics:{debugSymbols:s.debugSymbols,warningsAsErrors:s.warningsAsErrors,logLevel:s.kernelLogLevel,serialBackend:s.serialBackend,retainBuildLogs:s.retainBuildLogs}
 };}
@@ -958,7 +1115,7 @@ f["boot/interrupts.asm"]=[
 ].join("\n");
 if(c.bootloader==="grub"){
 f["boot/grub.cfg"]=x86?[
-"set timeout="+Number((c.boot||{}).grubTimeout??3),"set default="+Number((c.boot||{}).grubDefault??0),"","menuentry '"+c.name+"' {",
+"set timeout="+Number((c.boot||{}).grubTimeout??3),"set default="+Number((c.boot||{}).grubDefault??0),"set gfxmode="+String((c.qemu||{}).displayMode||"1024x768x32"),"set gfxpayload=keep","","menuentry '"+c.name+"' {",
 "    multiboot2 /boot/kernel.elf"+(((c.boot||{}).kernelCommandLine||"").trim()?" "+String(c.boot.kernelCommandLine).trim():""),"    boot","}",""
 ].join("\n"):[
 "# Kerno scaffold only: this target does not yet have a validated GRUB handoff.",
@@ -1066,7 +1223,10 @@ f["src/serial."+ext]=[
 f["src/pmm."+ext]=[
 "#include <stdint.h>","#include \"kernel/boot.h\"","#include \"kernel/pmm.h\"","#include \"kernel/memory.h\"",
 "#define KERNO_FRAME_SIZE 4096ULL",
-"#define KERNO_PMM_LIMIT (1ULL<<30)",
+"#ifndef KERNO_PMM_LIMIT_MIB",
+"#define KERNO_PMM_LIMIT_MIB "+Number((c.memory||{}).pmmLimitMiB||Math.min((c.memory||{}).guestMiB||512,1024))+"ULL",
+"#endif",
+"#define KERNO_PMM_LIMIT ((uint64_t)KERNO_PMM_LIMIT_MIB*1024ULL*1024ULL)",
 "#define KERNO_FRAME_COUNT (KERNO_PMM_LIMIT/KERNO_FRAME_SIZE)",
 "#define KERNO_BITMAP_BYTES (KERNO_FRAME_COUNT/8ULL)",
 "extern uint8_t __kernel_start;","extern uint8_t __kernel_end;",
@@ -1139,11 +1299,188 @@ f["docs/architecture.md"]=[
 ""
 ].join("\n");
 f["README.md"]="# "+c.name+"\n\nKerno kernel workspace. Review docs/architecture.md and validate the selected boot protocol before using native builds.\n";
+if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="grub"){
+  f["boot/entry.asm"]=f["boot/entry.asm"].replace(
+    "    dw 0\n    dw 0\n    dd 8\nmb2_header_end:",
+    "    dw 5\n    dw 0\n    dd 20\n    dd 1024\n    dd 768\n    dd 32\n    dw 0\n    dw 0\n    dd 8\nmb2_header_end:"
+  );
+  f["include/kernel/framebuffer.h"]=[
+    "#pragma once","#include <stdint.h>",
+    "typedef struct { uint64_t address; uint32_t pitch; uint32_t width; uint32_t height; uint8_t bpp; uint8_t type; } kerno_framebuffer_info_t;",
+    "#ifdef __cplusplus","extern \"C\" {","#endif",
+    "int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output);",
+    "#ifdef __cplusplus","}","#endif",""
+  ].join("\n");
+  f["src/framebuffer.cpp"]=[
+    "#include <stdint.h>","#include <stddef.h>","#include \"kernel/framebuffer.h\"",
+    "typedef struct __attribute__((packed)){uint32_t total_size;uint32_t reserved;} mb2_info_header_t;",
+    "typedef struct __attribute__((packed)){uint32_t type;uint32_t size;} mb2_tag_t;",
+    "typedef struct __attribute__((packed)){uint32_t type;uint32_t size;uint64_t address;uint32_t pitch;uint32_t width;uint32_t height;uint8_t bpp;uint8_t framebuffer_type;uint16_t reserved;} mb2_framebuffer_tag_t;",
+    "extern \"C\" int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output){",
+    "    if(!multiboot2_info||!output)return 0;",
+    "    const uintptr_t info_address=(uintptr_t)multiboot2_info;",
+    "    if(info_address<0x1000u||info_address>=0x40000000u)return 0;",
+    "    const uint8_t* base=(const uint8_t*)multiboot2_info;",
+    "    const mb2_info_header_t* header=(const mb2_info_header_t*)base;",
+    "    if(header->total_size<16u||header->total_size>16777216u||header->total_size>0x40000000u-info_address)return 0;",
+    "    uint32_t offset=8u;",
+    "    while(offset<=header->total_size-8u){",
+    "        const mb2_tag_t* tag=(const mb2_tag_t*)(base+offset);",
+    "        if(tag->size<8u||tag->size>header->total_size-offset)return 0;",
+    "        if(tag->type==0u)break;",
+    "        if(tag->type==8u&&tag->size>=sizeof(mb2_framebuffer_tag_t)){",
+    "            const mb2_framebuffer_tag_t* fb=(const mb2_framebuffer_tag_t*)tag;",
+    "            if(fb->framebuffer_type!=1u||!fb->address||!fb->width||!fb->height)return 0;",
+    "            if(!(fb->bpp==15u||fb->bpp==16u||fb->bpp==24u||fb->bpp==32u))return 0;",
+    "            const uint64_t minimum_pitch=(uint64_t)fb->width*((fb->bpp+7u)/8u);",
+    "            if(minimum_pitch>fb->pitch)return 0;",
+    "            output->address=fb->address;output->pitch=fb->pitch;output->width=fb->width;output->height=fb->height;output->bpp=fb->bpp;output->type=fb->framebuffer_type;",
+    "            return 1;",
+    "        }",
+    "        const uint32_t next=(tag->size+7u)&~7u;",
+    "        if(next<8u||next>header->total_size-offset)return 0;",
+    "        offset+=next;",
+    "    }",
+    "    return 0;",
+    "}",""
+  ].join("\n");
+  f["src/kernel."+ext]=f["src/kernel."+ext].replace(
+    "#include \"kernel/interrupts.h\"",
+    "#include \"kernel/interrupts.h\"\n#include \"kernel/framebuffer.h\""
+  ).replace(
+    "    if (kerno_pmm_initialize(boot_magic, boot_info)) {",
+    "    kerno_framebuffer_info_t framebuffer_info={};\n    if(kerno_framebuffer_discover((const void*)boot_info,&framebuffer_info)){\n        kerno_serial_write(\"KERNO: Multiboot2 framebuffer descriptor discovered; mapping and rendering remain pending.\\\\r\\\\n\");\n    }else{\n        kerno_serial_write(\"KERNO: no supported RGB framebuffer descriptor was supplied.\\\\r\\\\n\");\n    }\n    if (kerno_pmm_initialize(boot_magic, boot_info)) {"
+  );
+  f["docs/framebuffer.md"]=[
+    "# Framebuffer starter profile","",
+    "This template adds a Multiboot2 framebuffer request (1024 × 768 × 32) and a bounds-checked parser for the Multiboot2 framebuffer information tag.",
+    "",
+    "The kernel records the linear RGB framebuffer address, pitch, dimensions and bits per pixel. It does not map a framebuffer aperture, draw pixels, implement a graphics driver, or guarantee firmware/GRUB/QEMU returns the requested mode.",
+    "",
+    "Before writing to the address, implement and validate physical-to-virtual mapping, memory attributes, pitch/format handling, overflow checks and platform ownership rules.",
+    ""
+  ].join("\n");
+}
+if(template==="kernel-minimal"&&c.architecture==="x86_64"){
+  const keep=new Set([
+    "boot/entry.asm","boot/grub.cfg","include/kernel/types.h","include/kernel/boot.h",
+    "include/kernel/serial.h","src/kernel."+ext,"src/serial."+ext,
+    "linker.ld","kerno.project.json","README.md"
+  ]);
+  Object.keys(f).forEach(path=>{if(!keep.has(path))delete f[path];});
+  f["src/kernel."+ext]=[
+    "#include <stdint.h>","#include \"kernel/boot.h\"","#include \"kernel/serial.h\"",
+    "#ifdef __cplusplus","extern \"C\" {","#endif",
+    "void kernel_main(uint32_t boot_magic,uintptr_t boot_info){",
+    "    (void)boot_info;",
+    "    kerno_serial_initialize();",
+    "    kerno_serial_write(\"KERNO minimal kernel entry reached.\\\\r\\\\n\");",
+    "    if(boot_magic!=KERNO_MULTIBOOT2_BOOT_MAGIC){",
+    "        kerno_serial_write(\"KERNO: invalid Multiboot2 boot magic.\\\\r\\\\n\");",
+    "        for(;;){__asm__ volatile(\"hlt\");}",
+    "    }",
+    "    kerno_serial_write(\"KERNO: minimal boot path is alive; additional subsystems are not linked.\\\\r\\\\n\");",
+    "    for(;;){__asm__ volatile(\"hlt\");}",
+    "}",
+    "#ifdef __cplusplus","}","#endif",""
+  ].join("\n");
+  f["README.md"]="# "+c.name+"\n\nMinimal x86_64 kernel starter. This profile keeps the Multiboot2 entry path, serial initialization and a minimal kernel entry. Memory management, interrupt setup, console rendering and drivers are intentionally omitted.\n";
+  f["docs/minimal-profile.md"]=[
+    "# Minimal kernel profile","",
+    "Included: Multiboot2 x86_64 entry, linker script, GRUB menu, COM1 serial setup and kernel entry.",
+    "",
+    "Not included: PMM, IDT, framebuffer parser, VGA text console, heap allocator, scheduler, filesystem or device drivers.",
+    "",
+    "This profile is useful for validating the smallest boot/entry/toolchain loop. Add one subsystem at a time and keep its tests with the implementation."
+  ].join("\n");
+}
 return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
-async function createProject(){const name=$("#projectNameInput").value.trim();if(!validName(name)){notify("Invalid project name","Use letters, numbers, spaces, dots, dashes or underscores.");return;}const c=configFor(name);c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;c.memory.guestMiB=Number($("#guestMemoryInput").value);c.qemu.vcpus=Number($("#cpuCountInput").value);c.qemu.machine=["aarch64","riscv64"].includes(c.architecture)?"virt":"q35";if(!Number.isInteger(c.memory.guestMiB)||c.memory.guestMiB<64||c.memory.guestMiB>32768||!Number.isInteger(c.qemu.vcpus)||c.qemu.vcpus<1||c.qemu.vcpus>32){notify("Invalid resources","RAM must be 64–32768 MiB; vCPU must be 1–32.");return;}state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;state.settings.defaultKernelLanguage=c.kernelLanguage;state.settings.guestMemoryMiB=c.memory.guestMiB;state.settings.qemuVcpus=c.qemu.vcpus;await saveSettings();state.project={id:makeId(),name,config:c,files:scaffold(c,$("#templateSelect").value),template:$("#templateSelect").value,createdAt:Date.now(),updatedAt:Date.now()};await saveProject(true);await openProject();notify("OS workspace created",Object.keys(state.project.files).length+" editable source/config files generated.");}
-function renderTree(){const host=$("#sourceTree");if(!host||!state.project)return;host.innerHTML="";const root={dirs:{},files:[]};Object.keys(state.project.files).sort().forEach(path=>{let n=root;const parts=path.split("/");parts.slice(0,-1).forEach(dir=>{if(!n.dirs[dir])n.dirs[dir]={dirs:{},files:[]};n=n.dirs[dir];});n.files.push({path,name:parts[parts.length-1]});});function draw(parent,node){Object.keys(node.dirs).sort().forEach(name=>{const wrap=document.createElement("div");wrap.className="tree-folder";const head=document.createElement("button");head.className="tree-folder-head";head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';$("span:last-child",head).textContent=name;const content=document.createElement("div");content.className="folder-contents";head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};wrap.append(head,content);draw(content,node.dirs[name]);parent.append(wrap);});node.files.forEach(file=>{const b=document.createElement("button");b.className="tree-file"+(file.path===state.activeFile?" active":"");const ic=fileBadge(file.path);b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);});}draw(host,root);$("#sourceCount").textContent=Object.keys(state.project.files).length+" files";$("#projectStorageSize").textContent=formatBytes(fileSize(state.project));}
+async function createProject(){
+ const name=$("#projectNameInput").value.trim();if(!validName(name)||!validateWizardStep(4))return;
+ const profile=selectedWizardProfile(),c=configFor(name);
+ c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;
+ c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;
+ c.kernelType=$("#kernelTypeSelect").value;c.osPurpose=$("#osPurposeSelect").value;
+ c.scheduler=$("#schedulerSelect").value;c.rootFilesystem=$("#rootFsSelect").value;
+ c.deviceProfile=$("#wizardDeviceProfile").value;
+ c.memory.guestMiB=Number($("#guestMemoryInput").value);
+ c.memory.pmmLimitMiB=Math.min(Number(c.memory.pmmLimitMiB)||c.memory.guestMiB,c.memory.guestMiB);
+ c.qemu.vcpus=Number($("#cpuCountInput").value);c.qemu.machine=profile.machine;
+ if(c.architecture!=="x86_64"||c.firmware!=="bios"||c.bootloader!=="grub")c.buildSupport="scaffold-only";
+ else c.buildSupport="native-iso";
+ state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;
+ state.settings.defaultBootloader=c.bootloader;state.settings.defaultKernelLanguage=c.kernelLanguage;
+ state.settings.defaultKernelType=c.kernelType;state.settings.defaultOsPurpose=c.osPurpose;
+ state.settings.defaultDeviceProfile=c.deviceProfile;state.settings.guestMemoryMiB=c.memory.guestMiB;
+ state.settings.qemuVcpus=c.qemu.vcpus;await saveSettings();
+ const files=scaffold(c,$("#templateSelect").value);
+ files["docs/architecture.md"]=[
+ "# "+name+" · Architecture Blueprint","",
+ "## Target platform","- Device profile: "+c.deviceProfile,
+ "- Architecture: "+c.architecture,"- QEMU machine profile: "+c.qemu.machine,
+ "- Firmware: "+c.firmware,"- Bootloader: "+c.bootloader,
+ "- Build support: "+c.buildSupport,"",
+ "## Kernel design","- Kernel model: "+c.kernelType,
+ "- Primary purpose: "+c.osPurpose,"- Implementation language: "+c.kernelLanguage,
+ "- Scheduler direction: "+c.scheduler,"- Root storage model: "+c.rootFilesystem,"",
+ "## Memory and machine capacity","- Guest RAM: "+c.memory.guestMiB+" MiB",
+ "- PMM address cap: "+c.memory.pmmLimitMiB+" MiB","- vCPU count: "+c.qemu.vcpus,
+ "- CPU model: "+c.qemu.cpuModel,"- Display adapter: "+c.qemu.display,"",
+ "## Implementation status",
+ "The architecture fields above record the selected design. A selected scheduler, filesystem, or kernel model is not considered implemented until source code and tests exist.",
+ "The current native ISO pipeline supports x86_64 + BIOS + GRUB / Multiboot2. Other platform profiles are editable scaffolds.",
+ ].join("\n");
+ if(c.kernelType==="microkernel"){
+  files["ipc/README.md"]="# IPC subsystem\n\nPlanning area for message passing, endpoint identity, message validation, and lifecycle. No IPC runtime is implemented by this scaffold.\n";
+  files["servers/init/README.md"]="# Initial user-space server\n\nDefine process startup, service registration, and failure policy before implementation.\n";
+ }else if(c.kernelType==="hybrid"){
+  files["services/README.md"]="# Kernel service boundaries\n\nDocument which services execute in kernel context and which should remain isolated.\n";
+ }else if(c.kernelType==="exokernel"){
+  files["libos/README.md"]="# Library OS planning\n\nDefine application-level abstractions above the minimal protection and resource-allocation layer.\n";
+  files["capabilities/README.md"]="# Capability model\n\nDocument object ownership, authority checks, revocation and isolation boundaries.\n";
+ }
+ state.project={id:makeId(),name,config:c,files,template:$("#templateSelect").value,createdAt:Date.now(),updatedAt:Date.now()};
+ state.projectDirty=true;state.dirtyVersion++;
+ const saved=await saveProject(true);if(!saved){notify(activeLocale()==="id"?"Proyek belum tersimpan":"Project was not saved",activeLocale()==="id"?"Penyimpanan browser gagal. Periksa ruang penyimpanan lalu coba lagi.":"Browser storage failed. Check available storage, then retry.","error");return;}
+ await openProject();notify(activeLocale()==="id"?"Workspace OS dibuat":"OS workspace created",Object.keys(state.project.files).length+" editable source/config files generated.");
+}
+function renderTree(){
+  const host=$("#sourceTree");if(!host||!state.project)return;
+  host.innerHTML="";
+  const root={dirs:{},files:[]};
+  Object.keys(state.project.files).sort().forEach(path=>{
+    let node=root;const parts=path.split("/");
+    parts.slice(0,-1).forEach(dir=>{if(!node.dirs[dir])node.dirs[dir]={dirs:{},files:[]};node=node.dirs[dir];});
+    node.files.push({path,name:parts[parts.length-1]});
+  });
+  function draw(parent,node,prefix){
+    Object.keys(node.dirs).sort().forEach(name=>{
+      const folderPath=prefix?prefix+"/"+name:name;
+      const wrap=document.createElement("div");wrap.className="tree-folder";wrap.dataset.folderPath=folderPath;
+      const head=document.createElement("button");head.className="tree-folder-head";head.type="button";
+      head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';
+      $("span:last-child",head).textContent=name;
+      const content=document.createElement("div");content.className="folder-contents";
+      head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};
+      wrap.append(head,content);draw(content,node.dirs[name],folderPath);parent.append(wrap);
+    });
+    node.files.forEach(file=>{
+      const b=document.createElement("button");b.type="button";
+      b.className="tree-file"+(file.path===state.activeFile?" active":"");
+      b.dataset.path=file.path;b.draggable=true;
+      const ic=fileBadge(file.path);
+      b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';
+      $("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];
+      $(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);
+    });
+  }
+  draw(host,root,"");
+  decorateProjectTree();
+  $("#sourceCount").textContent=Object.keys(state.project.files).length+" files";
+  $("#projectStorageSize").textContent=formatBytes(fileSize(state.project));
+}
 function renderTabs(){const host=$("#sourceTabs");host.innerHTML="";state.tabs.forEach(path=>{if(!(path in state.project.files))return;const b=document.createElement("button");b.className="source-tab"+(path===state.activeFile?" active":"");const ic=fileBadge(path);b.innerHTML='<span class="file-type-mark"></span><span></span><span class="tab-close">×</span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$("span:nth-child(2)",b).textContent=path.split("/").pop();b.onclick=e=>{if(e.target.classList.contains("tab-close"))closeTab(path);else openFile(path);};host.append(b);});}
 function ensureModel(path){
   if(!window.monaco||!state.project||!(path in state.project.files))return null;
@@ -1152,48 +1489,275 @@ function ensureModel(path){
   const m=window.monaco.editor.getModel(uri)||window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
   m.onDidChangeContent(()=>{
     state.project.files[path]=m.getValue();
-    $("#editorStatus").textContent=editorText("modified");
+    markProjectDirty();
     scheduleQuickDiagnostics(m);
     if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}
   });
   state.models[path]=m;scheduleQuickDiagnostics(m);return m;
 }
-function saveProject(silent){
-  if(!state.project) return Promise.resolve(false);
-  syncEditor();
-  const size=fileSize(state.project);
-  if(size>PROJECT_LIMIT){
-    if(!silent) notify("Workspace exceeds browser project limit","Export files in smaller groups or remove large text artifacts.");
-    return Promise.resolve(false);
-  }
-  state.project.updatedAt=Date.now();
-  return put("projects",state.project).then(()=>{
-    if($("#editorStatus")) $("#editorStatus").textContent=editorText("saved");
-    if($("#editorStatus")) $("#editorStatus").style.color="";
-    if($("#sourceTree")) renderTree();
-    if(!silent) notify("Workspace saved","Project files are stored locally in IndexedDB.");
-    return true;
-  }).catch(error=>{
-    if(!silent) notify("Save failed",error.message||"Export the project to keep a backup.");
-    return false;
-  });
+function markProjectDirty(){
+ if(!state.project)return;
+ state.dirtyVersion=(Number(state.dirtyVersion)||0)+1;
+ state.projectDirty=true;
+ const status=$("#editorStatus");
+ if(status){status.textContent=editorText("modified");status.dataset.dirty="true";}
 }
+function clearProjectDirty(version){
+ if(state.dirtyVersion===version){
+  state.projectDirty=false;
+  const status=$("#editorStatus");
+  if(status){status.dataset.dirty="false";status.textContent=editorText("saved");status.style.color="";}
+ }
+}
+function confirmProjectLeave(){
+ if(!state.project||!state.projectDirty)return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const id=activeLocale()==="id",dialog=document.createElement("dialog");
+  dialog.className="kerno-unsaved-dialog";dialog.setAttribute("aria-labelledby","kernoUnsavedTitle");
+  const wrap=document.createElement("div");wrap.className="kerno-unsaved-body";
+  const eyebrow=document.createElement("span");eyebrow.className="kerno-unsaved-eyebrow";eyebrow.textContent="KERNO / EDITOR";
+  const title=document.createElement("h2");title.id="kernoUnsavedTitle";title.textContent=id?"Perubahan belum disimpan":"Unsaved changes";
+  const detail=document.createElement("p");detail.textContent=id?"Workspace ini memiliki perubahan yang belum tersimpan. Simpan sebelum keluar agar pekerjaan tidak hilang.":"This workspace has edits that have not been saved. Save them before leaving to avoid losing your work.";
+  const actions=document.createElement("div");actions.className="kerno-unsaved-actions";
+  const stay=document.createElement("button");stay.type="button";stay.className="quiet-button";stay.textContent=id?"Tetap di editor":"Stay in editor";
+  const discard=document.createElement("button");discard.type="button";discard.className="danger-button";discard.textContent=id?"Keluar tanpa menyimpan":"Leave without saving";
+  const save=document.createElement("button");save.type="button";save.className="primary-button";save.textContent=id?"Simpan & keluar":"Save & leave";
+  actions.append(stay,discard,save);wrap.append(eyebrow,title,detail,actions);dialog.append(wrap);document.body.append(dialog);
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;try{dialog.close();}catch(_){}dialog.remove();resolve(value);};
+  stay.addEventListener("click",()=>finish(false));
+  discard.addEventListener("click",()=>{state.projectDirty=false;finish(true);});
+  save.addEventListener("click",async()=>{
+   save.disabled=true;save.textContent=id?"Menyimpan…":"Saving…";
+   const ok=await saveProject(false);
+   if(ok)finish(true);
+   else{save.disabled=false;save.textContent=id?"Coba simpan lagi":"Retry save";}
+  });
+  dialog.addEventListener("cancel",event=>{event.preventDefault();finish(false);});
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else{
+   dialog.remove();
+   const leave=window.confirm(id?"Perubahan belum disimpan. Keluar tanpa menyimpan?":"Unsaved changes. Leave without saving?");
+   finish(leave);
+  }
+ });
+}
+function saveProject(silent){
+ if(!state.project)return Promise.resolve(false);
+ syncEditor();
+ const size=fileSize(state.project);
+ if(size>PROJECT_LIMIT){
+  if(!silent)notify("Workspace exceeds browser project limit","Export files in smaller groups or remove large text artifacts.","error");
+  state.projectDirty=true;return Promise.resolve(false);
+ }
+ clearTimeout(state.saveTimer);state.saveTimer=null;
+ state.project.updatedAt=Date.now();
+ const version=state.dirtyVersion;
+ const snapshot=JSON.parse(JSON.stringify(state.project));
+ return put("projects",snapshot).then(()=>{
+  clearProjectDirty(version);
+  if($("#sourceTree"))renderTree();
+  if(!silent)notify(activeLocale()==="id"?"Workspace tersimpan":"Workspace saved",activeLocale()==="id"?"File proyek disimpan di IndexedDB browser.":"Project files are stored locally in browser IndexedDB.");
+  return state.dirtyVersion===version;
+ }).catch(error=>{
+  state.projectDirty=true;
+  if(!silent)notify(activeLocale()==="id"?"Penyimpanan gagal":"Save failed",error.message||"Export the project to keep a backup.","error");
+  return false;
+ });
+}
+const WIZARD_PROFILES={
+ "q35-modern":{architecture:"x86_64",machine:"q35",firmware:"bios",bootloader:"grub",symbol:"Q35",name:{en:"Modern PC · Q35",id:"PC modern · Q35"},description:{en:"PCIe-oriented virtual PC platform for the currently supported BIOS/GRUB x86_64 build path.",id:"Platform PC virtual berorientasi PCIe untuk jalur build x86_64 BIOS/GRUB yang saat ini didukung."},support:"native"},
+ "q35-uefi":{architecture:"x86_64",machine:"q35",firmware:"uefi",bootloader:"uefi-app",symbol:"Q35",name:{en:"Modern PC · Q35 / UEFI",id:"PC modern · Q35 / UEFI"},description:{en:"Q35 machine profile with UEFI selected. The website can record the target, but native UEFI ISO build and boot are not implemented yet.",id:"Profil mesin Q35 dengan UEFI. Kerno dapat mencatat target ini, tetapi build dan boot ISO UEFI native belum diimplementasikan."},support:"scaffold"},
+ "i440fx-legacy":{architecture:"x86_64",machine:"pc",firmware:"bios",bootloader:"grub",symbol:"PC",name:{en:"Legacy PC · i440FX / PIIX",id:"PC legacy · i440FX / PIIX"},description:{en:"Classic QEMU PC machine based on the i440FX/PIIX chipset family. It is a legacy virtual platform, not an exact IBM 5150 clone.",id:"Mesin PC klasik QEMU berbasis keluarga chipset i440FX/PIIX. Ini platform virtual legacy, bukan kloning IBM 5150 secara persis."},support:"native"},
+ "i686-compat":{architecture:"i686",machine:"pc",firmware:"bios",bootloader:"grub",symbol:"32",name:{en:"32-bit PC · i686",id:"PC 32-bit · i686"},description:{en:"32-bit x86 project scaffold. The current native ISO pipeline does not build this target yet.",id:"Scaffold proyek x86 32-bit. Pipeline ISO native Kerno saat ini belum membangun target ini."},support:"scaffold"},
+ "virt-aarch64":{architecture:"aarch64",machine:"virt",firmware:"uefi",bootloader:"uefi-app",symbol:"ARM",name:{en:"ARM virtual platform · AArch64",id:"Platform virtual ARM · AArch64"},description:{en:"QEMU virt machine profile for ARM64-oriented planning. Kerno creates editable files; native cross-build and boot are not enabled yet.",id:"Profil mesin QEMU virt untuk perencanaan ARM64. Kerno membuat file yang dapat diedit; cross-build dan boot native belum tersedia."},support:"scaffold"},
+ "virt-riscv64":{architecture:"riscv64",machine:"virt",firmware:"uefi",bootloader:"uefi-app",symbol:"RV64",name:{en:"RISC-V virtual platform · RV64",id:"Platform virtual RISC-V · RV64"},description:{en:"QEMU virt machine profile for RV64 planning. Architecture-specific firmware, boot and cross-toolchain support remain scaffold work.",id:"Profil mesin QEMU virt untuk perencanaan RV64. Dukungan firmware, boot, dan cross-toolchain khusus arsitektur masih berupa scaffold."},support:"scaffold"}
+};
+function wizardLocale(en,id){return activeLocale()==="id"?id:en;}
+function selectedWizardProfile(){return WIZARD_PROFILES[$("#wizardDeviceProfile")?.value||"q35-modern"]||WIZARD_PROFILES["q35-modern"];}
+function setWizardResourceValues(){
+ const ram=Number($("#guestMemoryInput")?.value||512),cpus=Number($("#cpuCountInput")?.value||2);
+ if($("#guestMemoryRange"))$("#guestMemoryRange").value=String(Math.min(32768,Math.max(64,ram)));
+ if($("#cpuCountRange"))$("#cpuCountRange").value=String(Math.min(32,Math.max(1,cpus)));
+ if($("#guestMemoryOutput"))$("#guestMemoryOutput").textContent=ram+" MiB";
+ if($("#cpuCountOutput"))$("#cpuCountOutput").textContent=cpus+" vCPU";
+ if($("#wizardAsideRam"))$("#wizardAsideRam").textContent=ram+" MiB";
+ if($("#wizardAsideCpu"))$("#wizardAsideCpu").textContent=String(cpus);
+}
+function renderWizardPreview(){
+ const name=$("#projectNameInput")?.value.trim()||"Untitled OS";
+ const config=configFor(name);
+ config.architecture=$("#architectureSelect")?.value||"x86_64";
+ config.firmware=$("#firmwareSelect")?.value||"bios";
+ config.bootloader=$("#bootloaderSelect")?.value||"grub";
+ config.kernelLanguage=$("#kernelLanguageSelect")?.value||"cpp";
+ config.kernelType=$("#kernelTypeSelect")?.value||"monolithic";
+ config.osPurpose=$("#osPurposeSelect")?.value||"general";
+ config.scheduler=$("#schedulerSelect")?.value||"preemptive";
+ config.rootFilesystem=$("#rootFsSelect")?.value||"initramfs";
+ config.memory.guestMiB=Number($("#guestMemoryInput")?.value||512);
+ config.qemu.vcpus=Number($("#cpuCountInput")?.value||2);
+ config.qemu.machine=selectedWizardProfile().machine;
+ let files=scaffold(config,$("#templateSelect")?.value||"kernel-text");
+ files["docs/architecture.md"]="";
+ if(config.kernelType==="microkernel"){
+  files["ipc/README.md"]="";files["servers/init/README.md"]="";
+ }else if(config.kernelType==="hybrid"){
+  files["services/README.md"]="";
+ }else if(config.kernelType==="exokernel"){
+  files["libos/README.md"]="";files["capabilities/README.md"]="";
+ }
+ const root={dirs:{},files:[]};
+ Object.keys(files).sort().forEach(path=>{
+  let node=root;const parts=path.split("/");
+  parts.slice(0,-1).forEach(part=>{if(!node.dirs[part])node.dirs[part]={dirs:{},files:[]};node=node.dirs[part];});
+  node.files.push(parts[parts.length-1]);
+ });
+ const lines=[name+"/"];
+ function draw(node,prefix){
+  const entries=[
+   ...Object.keys(node.dirs).sort().map(key=>({name:key,dir:node.dirs[key]})),
+   ...node.files.sort().map(key=>({name:key,file:true}))
+  ];
+  entries.forEach((entry,index)=>{
+   const last=index===entries.length-1,marker=last?"└── ":"├── ";
+   lines.push(prefix+marker+entry.name+(entry.dir?"/":""));
+   if(entry.dir)draw(entry.dir,prefix+(last?"    ":"│   "));
+  });
+ }
+ draw(root,"");
+ const preview=$("#scaffoldPreview");if(preview)preview.textContent=lines.join("\n");
+}
+function updateWizardDeviceCard(){
+ const profile=selectedWizardProfile(),id=activeLocale()==="id";
+ const name=profile.name[id?"id":"en"],description=profile.description[id?"id":"en"];
+ if($("#wizardDeviceSymbol"))$("#wizardDeviceSymbol").textContent=profile.symbol;
+ if($("#wizardDeviceName"))$("#wizardDeviceName").textContent=name;
+ if($("#wizardDeviceDescription"))$("#wizardDeviceDescription").textContent=description;
+ if($("#wizardDeviceArch"))$("#wizardDeviceArch").textContent=profile.architecture;
+ if($("#wizardDeviceMachine"))$("#wizardDeviceMachine").textContent="QEMU "+profile.machine;
+ if($("#wizardDeviceSupport")){
+  $("#wizardDeviceSupport").className="support-tag "+(profile.support==="native"?"ready":"scaffold");
+  $("#wizardDeviceSupport").textContent=profile.support==="native"?(id?"Target build native":"Native build target"):(id?"Scaffold saja":"Scaffold only");
+ }
+ if($("#wizardAsideDeviceIcon"))$("#wizardAsideDeviceIcon").textContent=profile.symbol;
+ if($("#wizardAsideDeviceName"))$("#wizardAsideDeviceName").textContent=name;
+ if($("#wizardAsideDeviceMeta"))$("#wizardAsideDeviceMeta").textContent=profile.architecture+" · "+($("#firmwareSelect")?.value||profile.firmware).toUpperCase()+" · "+($("#bootloaderSelect")?.value||profile.bootloader).toUpperCase();
+ const architecture=$("#architectureSelect"),firmware=$("#firmwareSelect"),bootloader=$("#bootloaderSelect");
+ const native=!!(architecture&&firmware&&bootloader&&architecture.value==="x86_64"&&firmware.value==="bios"&&bootloader.value==="grub");
+ if($("#wizardDeviceArch"))$("#wizardDeviceArch").textContent=architecture?architecture.value:profile.architecture;
+ if($("#wizardDeviceMachine"))$("#wizardDeviceMachine").textContent="QEMU "+profile.machine;
+ if($("#wizardDeviceSupport")){
+  $("#wizardDeviceSupport").className="support-tag "+(native?"ready":"scaffold");
+  $("#wizardDeviceSupport").textContent=native?(id?"Target build native":"Native build target"):(id?"Scaffold saja":"Scaffold only");
+ }
+}
+function updateWizardCompatibility(){
+ const arch=$("#architectureSelect")?.value||"x86_64",firmware=$("#firmwareSelect")?.value||"bios",boot=$("#bootloaderSelect")?.value||"grub";
+ const native=arch==="x86_64"&&firmware==="bios"&&boot==="grub";
+ const text=native
+  ?wizardLocale("Native ISO build is available for this target. Actual build still requires the paired local toolchain.","Build ISO native tersedia untuk target ini. Proses build tetap memerlukan toolchain lokal yang sudah dipasangkan.")
+  :wizardLocale("Scaffold only. Native ISO build is not enabled for this architecture / firmware / bootloader combination yet.","Hanya scaffold. Build ISO native belum tersedia untuk kombinasi arsitektur, firmware, dan bootloader ini.");
+ const node=$("#wizardBootCompatibility");if(node){node.classList.toggle("native",native);node.classList.toggle("scaffold",!native);$("span",node).textContent=text;}
+ if($("#wizardBuildScope"))$("#wizardBuildScope").textContent=text;
+}
+function renderWizardReview(){
+ const profile=selectedWizardProfile(),id=activeLocale()==="id";
+ const data=[
+  [wizardLocale("Project","Proyek"),$("#projectNameInput").value.trim()||"Untitled OS"],
+  [wizardLocale("Machine profile","Profil mesin"),profile.name[id?"id":"en"]],
+  [wizardLocale("Architecture","Arsitektur"),$("#architectureSelect").value],
+  [wizardLocale("Firmware / boot","Firmware / boot"),$("#firmwareSelect").value.toUpperCase()+" / "+$("#bootloaderSelect").value.toUpperCase()],
+  [wizardLocale("Kernel model","Model kernel"),$("#kernelTypeSelect").value],
+  [wizardLocale("Language / purpose","Bahasa / tujuan"),$("#kernelLanguageSelect").value.toUpperCase()+" / "+$("#osPurposeSelect").value],
+  [wizardLocale("Scheduler / filesystem","Scheduler / filesystem"),$("#schedulerSelect").value+" / "+$("#rootFsSelect").value],
+  [wizardLocale("Guest capacity","Kapasitas guest"),$("#guestMemoryInput").value+" MiB · "+$("#cpuCountInput").value+" vCPU"],
+  [wizardLocale("Starter","Template"),$("#templateSelect").selectedOptions[0]?.textContent||"Kernel"]
+ ];
+ const host=$("#wizardReviewGrid");if(host)host.innerHTML=data.map(([label,value])=>'<div class="wizard-review-item"><span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(value)+'</strong></div>').join("");
+}
+function renderWizardStep(){
+ const step=Math.max(0,Math.min(5,Number(state.wizardStep)||0));state.wizardStep=step;
+ $$("[data-wizard-step-content]").forEach(node=>{node.hidden=Number(node.dataset.wizardStepContent)!==step;});
+ $$("[data-wizard-nav]").forEach(node=>{
+  const index=Number(node.dataset.wizardNav);node.classList.toggle("active",index===step);node.classList.toggle("complete",index<step);
+  node.disabled=index>step;
+ });
+ const titles=[
+  [wizardLocale("Project identity","Identitas proyek"),wizardLocale("Name the OS and choose a source foundation.","Beri nama OS dan pilih fondasi source.")],
+  [wizardLocale("Machine target","Target mesin"),wizardLocale("Choose the virtual platform before the architecture details.","Pilih platform virtual sebelum mengatur detail arsitektur.")],
+  [wizardLocale("Architecture & boot","Arsitektur & boot"),wizardLocale("Match the CPU, firmware and boot protocol.","Cocokkan CPU, firmware, dan protokol boot.")],
+  [wizardLocale("Kernel design","Desain kernel"),wizardLocale("Choose the intended kernel model and system role.","Pilih model kernel dan peran sistem yang direncanakan.")],
+  [wizardLocale("Resource profile","Profil sumber daya"),wizardLocale("Allocate a sensible guest capacity for the host device.","Tentukan kapasitas guest yang sesuai dengan perangkat host.")],
+  [wizardLocale("Review blueprint","Tinjau rancangan"),wizardLocale("Confirm the design before Kerno creates the project files.","Pastikan rancangan sebelum Kerno membuat file proyek.")]
+ ];
+ if($("#wizardStepTitle"))$("#wizardStepTitle").textContent=titles[step][0];
+ if($("#wizardStepDescription"))$("#wizardStepDescription").textContent=titles[step][1];
+ if($("#wizardStepCounter"))$("#wizardStepCounter").textContent=(activeLocale()==="id"?"PEMBUATAN WORKSPACE":"WORKSPACE BUILDER")+" / "+String(step+1).padStart(2,"0")+(activeLocale()==="id"?" DARI 06":" OF 06");
+ if($("#wizardProgressNumber"))$("#wizardProgressNumber").textContent=String(step+1).padStart(2,"0");
+ if($("#wizardProgressFill"))$("#wizardProgressFill").style.width=((step+1)/6*100)+"%";
+ if($("#wizardProgress"))$("#wizardProgress").setAttribute("aria-valuenow",String(step+1));
+ if($("#wizardBackButton"))$("#wizardBackButton").disabled=step===0;
+ if($("#wizardNextButton"))$("#wizardNextButton").hidden=step===5;
+ if($("#createProjectButton"))$("#createProjectButton").hidden=step!==5;
+ if(step===5)renderWizardReview();
+}
+function validateWizardStep(step){
+ const id=activeLocale()==="id";
+ if(step===0){
+  const name=$("#projectNameInput").value.trim();
+  if(!validName(name)){notify(id?"Nama proyek tidak valid":"Invalid project name",id?"Gunakan 1–48 karakter: huruf, angka, spasi, titik, tanda hubung, atau garis bawah.":"Use 1–48 letters, numbers, spaces, dots, dashes or underscores.","error");$("#projectNameInput").focus();return false;}
+ }
+ if(step===2){
+  const arch=$("#architectureSelect").value,firmware=$("#firmwareSelect").value,boot=$("#bootloaderSelect").value;
+  if(arch==="x86_64"&&firmware==="uefi"&&boot==="grub"){notify(id?"Kombinasi boot perlu ditinjau":"Boot combination needs review",id?"Target UEFI x86_64 belum termasuk pipeline native saat ini.":"The x86_64 UEFI combination is not part of the current native pipeline.","error");return false;}
+ }
+ if(step===4){
+  const ram=Number($("#guestMemoryInput").value),cpus=Number($("#cpuCountInput").value);
+  if(!Number.isInteger(ram)||ram<64||ram>32768||ram%64||!Number.isInteger(cpus)||cpus<1||cpus>32){notify(id?"Sumber daya tidak valid":"Invalid resources",id?"RAM harus 64–32768 MiB dengan kelipatan 64; vCPU harus 1–32.":"RAM must be 64–32768 MiB in 64 MiB steps; vCPU must be 1–32.","error");return false;}
+  if(16+0.5+1>=ram){notify(id?"RAM terlalu kecil":"RAM is too small",id?"Sisakan ruang yang cukup untuk rencana heap dan stack kernel.":"Leave enough space for the planned kernel heap and stack.","error");return false;}
+ }
+ return true;
+}
+function goWizardStep(next){
+ const target=Math.max(0,Math.min(5,Number(next)||0));
+ if(target>state.wizardStep&&!validateWizardStep(state.wizardStep))return;
+ state.wizardStep=target;updateWizardDeviceCard();updateWizardCompatibility();setWizardResourceValues();renderWizardPreview();renderWizardStep();
+ if(target===5)renderWizardReview();
+}
+function escapeHTML(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function syncWizardDefaults(){
-  const s=state.settings;
-  $("#projectNameInput").value="My First OS";
-  $("#templateSelect").value=s.defaultTemplate||"kernel-text";
-  $("#architectureSelect").value=s.defaultArchitecture;
-  $("#firmwareSelect").value=s.defaultFirmware;
-  $("#bootloaderSelect").value=s.defaultBootloader;
-  $("#kernelLanguageSelect").value=s.defaultKernelLanguage;
-  $("#guestMemoryInput").value=s.guestMemoryMiB;
-  $("#cpuCountInput").value=s.qemuVcpus;
-  const arch=s.defaultArchitecture;
-  $("#scaffoldPreview").textContent=arch+" target\\n├── boot/\\n│   └── entry.asm\\n├── include/kernel/\\n├── src/\\n│   ├── kernel."+s.defaultKernelLanguage+"\\n│   ├── console."+s.defaultKernelLanguage+"\\n│   └── memory."+s.defaultKernelLanguage+"\\n├── linker.ld\\n└── kerno.project.json";
+ const s=state.settings;
+ $("#projectNameInput").value="My First OS";
+ $("#templateSelect").value=s.defaultTemplate||"kernel-text";
+ $("#architectureSelect").value=s.defaultArchitecture||"x86_64";
+ $("#firmwareSelect").value=s.defaultFirmware||"bios";
+ $("#bootloaderSelect").value=s.defaultBootloader||"grub";
+ $("#kernelLanguageSelect").value=s.defaultKernelLanguage||"cpp";
+ $("#kernelTypeSelect").value=s.defaultKernelType||"monolithic";
+ $("#osPurposeSelect").value=s.defaultOsPurpose||"general";
+ $("#schedulerSelect").value="preemptive";
+ $("#rootFsSelect").value="initramfs";
+ $("#guestMemoryInput").value=s.guestMemoryMiB||512;
+ $("#cpuCountInput").value=s.qemuVcpus||2;
+ const architecture=$("#architectureSelect").value,firmware=$("#firmwareSelect").value,bootloader=$("#bootloaderSelect").value;
+ const savedProfile=WIZARD_PROFILES[s.defaultDeviceProfile];
+ let profile=(savedProfile&&savedProfile.architecture===architecture&&savedProfile.firmware===firmware&&savedProfile.bootloader===bootloader)?s.defaultDeviceProfile:
+  architecture==="aarch64"?"virt-aarch64":
+  architecture==="riscv64"?"virt-riscv64":
+  architecture==="i686"?"i686-compat":
+  architecture==="x86_64"&&firmware==="uefi"?"q35-uefi":
+  "q35-modern";
+ $("#wizardDeviceProfile").value=profile;
+ state.wizardStep=0;
+ updateWizardDeviceCard();
+ setWizardResourceValues();renderWizardPreview();updateWizardCompatibility();renderWizardStep();
 }
 function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
+
+function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
 function renderEditor(){if(!state.project)return;const empty=!state.activeFile||!(state.activeFile in state.project.files);$("#editorEmpty").classList.toggle("hidden",!empty);if(empty){$("#editorBreadcrumb").textContent=activeLocale()==="id"?"Pilih file source":"No source file selected";$("#plainEditor").style.display="none";$("#editorLoading").classList.add("hidden");$("#editorEngineFallback").classList.add("hidden");return;}$("#editorBreadcrumb").textContent=state.activeFile;$("#languageMode").textContent=langLabel(state.activeFile);const model=state.editor&&window.monaco?ensureModel(state.activeFile):null;if(state.editor&&model){if(state.editor.getModel()!==model)state.editor.setModel(model);$("#plainEditor").style.display="none";}else{$("#plainEditor").value=state.project.files[state.activeFile];$("#plainEditor").style.display="block";}}
-function openFile(path){if(!state.project||!(path in state.project.files))return;syncEditor();state.activeFile=path;if(!state.tabs.includes(path))state.tabs.push(path);renderTree();renderTabs();renderEditor();if(state.editor){const model=ensureModel(path);if(model&&state.editor.getModel()!==model)state.editor.setModel(model);}}
+function openFile(path){if(!state.project||!(path in state.project.files))return;syncEditor();state.activeFile=path;if(!state.tabs.includes(path))state.tabs.push(path);renderTree();renderTabs();renderEditor();if(state.editor){const model=ensureModel(path);if(model&&state.editor.getModel()!==model)state.editor.setModel(model);applyEditorSettings();}}
 function closeTab(path){
   if(!state.project||!path)return;
   syncEditor();
@@ -1214,22 +1778,85 @@ function defineLanguages(m){
 m.languages.register({id:"kerno-gas",extensions:[".s",".S"],aliases:["GNU Assembler","GAS"]});
 m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
 [/#.*$/,"comment"],
-[/\.section|\.global|\.globl|\.align|\.type|\.size|\.word|\.quad|\.zero|\.space|\.text|\.data|\.bss/,"keyword"],
-[/\b(mov|add|sub|mul|div|cmp|jmp|call|ret|push|pop|wfi|wfe|mrs|msr|ldr|str|la|li|csrw|csrr)\b/i,"keyword"],
-[/\b(x[0-9]+|a[0-7]|s[0-9]+|t[0-6]|sp|ra|gp|tp|eax|rax|rsp|rbp)\b/i,"variable"],
-[/0x[0-9a-f]+|\b[0-9]+\b/i,"number"],
-[/[a-zA-Z_][\w]*:/,"type"],
-[/".*?"/,"string"]
+[/^\s*%[A-Za-z_][\w.]*/,"macro"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|global|globl|type|size|align|p2align|balign|byte|short|word|long|quad|zero|space|skip|ascii|asciz|string|comm|lcomm|macro|endm|if|endif|include)\b/i,"directive"],
+[/\b(mov|movq|movl|movw|movb|movz|movk|adr|adrp|lea|leaq|add|addq|adds|sub|subq|subs|adc|sbb|mul|muls|imul|madd|msub|udiv|sdiv|div|idiv|cmp|cmpl|cmn|test|and|or|xor|xchg|inc|dec|neg|not|shl|shr|sal|sar|rol|ror|jmp|je|jz|jne|jnz|ja|jae|jb|jbe|jg|jge|jl|jle|jo|jno|js|jns|jp|jnp|jc|jnc|b|bl|br|blr|ret|cbz|cbnz|tbz|tbnz|call|leave|push|pop|pushq|popq|pushf|popf|int|int3|iret|iretq|cli|sti|hlt|nop|pause|wfi|wfe|mrs|msr|ld|ldr|ldp|ldrb|ldrh|ldrsw|sd|str|stp|strb|strh|svc|eret|dsb|dmb|isb|tlbi|fence|fencei|ecall|ebreak|mret|sret|sfence|csrr|csrw|csrrw|csrrs|csrrc|la|li|lui|auipc|addi|addiw|addw|subw|lw|sw|sd|slli|srli|srai|beq|bne|blt|bge|bltu|bgeu|syscall|sysret|sysenter|sysexit|swapgs|cpuid|rdtsc|rdmsr|wrmsr|in|out|inb|outb|rep|movsb|movsq|cld|std|mfence|lfence|sfence|xsave|xrstor|vaddps|vsubps|vmulps|vdivps)\b/i,"instruction"],
+[/\b(%?(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|r8|r9|r10|r11|r12|r13|r14|r15|eax|ebx|ecx|edx|esi|edi|esp|ebp|ax|bx|cx|dx|si|di|sp|bp|al|ah|bl|bh|cl|ch|dl|dh|cs|ds|es|fs|gs|ss|cr[0-8]|dr[0-7]|xmm\d+|ymm\d+|zmm\d+|mm\d+|x\d+|w\d+|v\d+|q\d+|d\d+|a[0-7]|s\d+|t[0-6]|zero|xzr|wzr|ra|gp|tp|fp|lr|pc|rip|eip))\b/i,"register"],
+[/\b(true|false|null)\b/i,"constant"],
+[/0x[0-9a-f]+|\$[0-9a-f]+|[0-9a-f]+h|\b\d+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(){}\[\]:+\-*\/%,$#]/,"operator"],
+[/[A-Za-z_.$][\w.$]*/,"identifier"]
+]}});m.languages.register({id:"kerno-aarch64-gas",aliases:["GNU AS AArch64"]});
+m.languages.setMonarchTokensProvider("kerno-aarch64-gas",{tokenizer:{root:[
+[/\/\/.*$/,"comment"],[/\/\*.*?\*\//,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|global|globl|type|size|align|p2align|balign|byte|word|hword|long|quad|zero|space|ascii|asciz|macro|endm)\b/i,"directive"],
+[/\b(adr|adrp|add|adds|sub|subs|mov|movz|movk|mvn|cmp|cmn|and|ands|orr|eor|bic|lsl|lsr|asr|ror|mul|madd|msub|udiv|sdiv|ldr|ldrb|ldrh|ldrsw|ldp|str|strb|strh|stp|b|bl|br|blr|ret|cbz|cbnz|tbz|tbnz|svc|hvc|smc|eret|wfi|wfe|sev|sevl|mrs|msr|dsb|dmb|isb|tlbi|cset|csel|csinc|csinv|csneg|stxr|ldxr|stlr|ldar)\b/i,"instruction"],
+[/\b(x[0-9]+|w[0-9]+|sp|xzr|wzr|pc|fp|lr|q[0-9]+|d[0-9]+|s[0-9]+|v[0-9]+|p[0-9]+|ffr)\b/i,"register"],
+[/#-?(0x[0-9a-f]+|\d+)|0x[0-9a-f]+|\b\d+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],[/[()[\]{}:+\-*\/%,#$!]/,"operator"],
+[/[A-Za-z_.$][\w.$]*/,"identifier"]
+]}});
+m.languages.register({id:"kerno-riscv-gas",aliases:["GNU AS RISC-V"]});
+m.languages.setMonarchTokensProvider("kerno-riscv-gas",{tokenizer:{root:[
+[/#.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|globl|global|type|size|align|p2align|balign|byte|half|word|dword|quad|zero|space|ascii|asciz|macro|endm|option|attribute)\b/i,"directive"],
+[/\b(la|lla|li|mv|not|neg|negw|seqz|snez|sltz|sgtz|beqz|bnez|blez|bgez|bltz|bgtz|j|jr|ret|call|tail|nop|fence|fence.i|ecall|ebreak|uret|sret|mret|wfi|sfence.vma|csrr|csrw|csrrw|csrrs|csrrc|csrrwi|csrrsi|csrrci|lb|lh|lw|ld|lbu|lhu|lwu|sb|sh|sw|sd|add|addi|addw|addiw|sub|subw|mul|mulh|mulhu|mulhsu|div|divu|rem|remu|and|andi|or|ori|xor|xori|sll|slli|sllw|srl|srli|srlw|sra|srai|sraw|slt|slti|sltu|sltiu|lui|auipc|jal|jalr|beq|bne|blt|bge|bltu|bgeu|amoadd|amoswap|lr|sc|flw|fld|fsw|fsd|fadd|fsub|fmul|fdiv|fmadd|fmsub|fnmsub|fclass|fcvt|fence)\b/i,"instruction"],
+[/\b(x[0-9]+|zero|ra|sp|gp|tp|t[0-6]|s([0-9]|1[01])|a[0-7]|fp|ft([0-9]|1[01])|fa[0-7])\b/i,"register"],
+[/0x[0-9a-f]+|\b\d+\b/i,"number"],[/".*?"|'.*?'/,"string"],
+[/[()[\]{}:+\-*\/%,]/,"operator"],[/[A-Za-z_.$][\w.$]*/,"identifier"]
 ]}});
 m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
 m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
 [/;.*$/,"comment"],
-[/\b(section|global|extern|align|times|bits|default|db|dw|dd|dq|resb|resw|resd|equ)\b/i,"keyword"],
-[/\b(mov|add|sub|mul|div|cmp|jmp|je|jne|call|ret|push|pop|cli|sti|hlt|xor|lea|int|and|or|in|out|test|shl|shr)\b/i,"keyword"],
-[/\b(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|eax|ebx|ecx|edx|ax|bx|cx|dx|al|ah)\b/i,"variable"],
-[/0x[0-9a-f]+|\b\d+\b/i,"number"],
-[/\.[\w.]+/,"type"],
-[/\b[\w]+:/,"type"]
+[/^\s*%[A-Za-z_][\w.]*/,"macro"],
+[/^\s*[A-Za-z_$?.][\w.$?]*:/,"label"],
+[/\b(section|segment|global|globl|extern|align|times|bits|default|cpu|org|db|dw|dd|dq|dt|do|dy|dz|resb|resw|resd|resq|equ|incbin|struc|endstruc|istruc|iend|common)\b/i,"directive"],
+[/\b(mov|movabs|movsx|movsxd|movzx|lea|add|adc|sub|sbb|imul|mul|idiv|div|inc|dec|neg|not|and|or|xor|shl|shr|sal|sar|rol|ror|rcl|rcr|cmp|test|xchg|xadd|lock|jmp|je|jz|jne|jnz|ja|jae|jb|jbe|jg|jge|jl|jle|jo|jno|js|jns|jp|jnp|jc|jnc|call|ret|retn|leave|enter|push|pop|pushf|popf|pushfq|popfq|int|int3|iret|iretd|iretq|cli|sti|hlt|nop|pause|cpuid|rdtsc|rdmsr|wrmsr|invlpg|lgdt|lidt|ltr|sgdt|sidt|sldt|str|cld|std|rep|repe|repne|movsb|movsw|movsd|movsq|stosb|stosw|stosd|stosq|lodsb|lodsw|lodsd|lodsq|in|out|insb|insw|insd|outsb|outsw|outsd|wbinvd|mfence|lfence|sfence|syscall|sysret|sysenter|sysexit|swapgs|rdtscp|xgetbv|xsetbv|vmmcall|vmcall|vmexit|vmrun|vmlaunch|vmresume|fld|fst|fstp|fadd|fsub|fmul|fdiv|finit|fninit|fxsave|fxrstor|emms|mmx|pxor|movdqa|movdqu|movaps|movups|addps|subps|mulps|divps|pand|por|paddb|paddw|paddd|psubb|psubw|psubd|vaddps|vsubps|vmulps|vdivps|vzeroupper|xsave|xrstor|wbinvd|clflush|clflushopt|clwb)\b/i,"instruction"],
+[/\b(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|r8|r9|r10|r11|r12|r13|r14|r15|eax|ebx|ecx|edx|esi|edi|esp|ebp|ax|bx|cx|dx|si|di|sp|bp|al|ah|bl|bh|cl|ch|dl|dh|cs|ds|es|fs|gs|ss|cr[0-8]|dr[0-7]|tr[0-7]|xmm\d+|ymm\d+|zmm\d+|mm\d+|k[0-7]|st\d|rip|eip|ip|eflags|rflags)\b/i,"register"],
+[/\b(0x[0-9a-f]+|[0-9a-f]+h|[01]+b|[0-7]+o|\d+)\b/i,"number"],
+[/\b(true|false|null)\b/i,"constant"],
+[/".*?"|'.*?'/,"string"],
+[/[\[\]()+\-*/,:]/,"operator"],
+[/\.[\w.]+/,"label"],
+[/[A-Za-z_$?][\w.$?]*/,"identifier"]
+]}});
+m.languages.register({id:"kerno-z80",extensions:[".z80"],aliases:["Zilog Z80 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-z80",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\b(org|equ|db|defb|dw|defw|ds|defs|include|section|area|global|globl)\b/i,"directive"],
+[/\b(ld|ldi|ldir|ldd|lddr|ldh|push|pop|ex|exx|add|adc|sub|sbc|and|or|xor|cp|inc|dec|daa|cpl|neg|ccf|scf|rlca|rrca|rla|rra|rlc|rrc|rl|rr|sla|sra|srl|bit|set|res|jp|jr|djnz|call|ret|reti|retn|rst|im|di|ei|halt|nop|in|ini|inir|ind|indr|out|outi|otir|outd|otdr)\b/i,"instruction"],
+[/\b(a|f|b|c|d|e|h|l|af|bc|de|hl|ix|iy|sp|pc|i|r)\b/i,"register"],
+[/0x[0-9a-f]+|\$[0-9a-f]+|[0-9]+h?\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/]/,"operator"]
+]}});
+m.languages.register({id:"kerno-6502",extensions:[".6502"],aliases:["MOS 6502 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-6502",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/^\s*\.[A-Za-z_][\w.]*/,"directive"],
+[/\b(.org|org|byte|word|res|segment|include|import|export|proc|endproc)\b/i,"directive"],
+[/\b(lda|ldx|ldy|sta|stx|sty|tax|tay|txa|tya|tsx|txs|pha|pla|php|plp|adc|sbc|and|ora|eor|asl|lsr|rol|ror|inc|inx|iny|dec|dex|dey|cmp|cpx|cpy|bit|jmp|jsr|rts|rti|bcc|bcs|beq|bne|bmi|bpl|bvc|bvs|clc|sec|cli|sei|cld|sed|clv|nop|brk)\b/i,"instruction"],
+[/\b(a|x|y|sp|pc|p)\b/i,"register"],
+[/\$[0-9a-f]+|%[01]+|#[0-9]+|[0-9]+/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/#]/,"operator"]
+]}});
+m.languages.register({id:"kerno-m68k",extensions:[".m68k"],aliases:["Motorola 68000 Assembly"]});
+m.languages.setMonarchTokensProvider("kerno-m68k",{tokenizer:{root:[
+[/;.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(text|data|bss|globl|global|section|align|word|long|byte|space|equ|set)\b/i,"directive"],
+[/\b(move|movea|moveq|movem|lea|pea|add|adda|addq|sub|suba|subq|mulu|muls|divu|divs|cmp|cmpa|tst|clr|neg|and|or|eor|not|asl|asr|lsl|lsr|rol|ror|btst|bset|bclr|jmp|jsr|rts|rte|rtr|bra|bsr|beq|bne|bgt|bge|blt|ble|bhi|bls|bcc|bcs|bpl|bmi|bvc|bvs|dbra|link|unlk|trap|reset|stop|nop|ori|andi|eori)\b/i,"instruction"],
+[/\b(d[0-7]|a[0-7]|sp|pc|sr|ccr|usp|vbr)\b/i,"register"],
+[/#[0-9]+|\$[0-9a-f]+|\b[0-9]+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[(),:+\-*/#]/,"operator"]
 ]}});
 m.languages.register({id:"kerno-linker",extensions:[".ld"],aliases:["Linker Script"]});
 m.languages.setMonarchTokensProvider("kerno-linker",{tokenizer:{root:[
@@ -1333,14 +1960,74 @@ function runQuickDiagnostics(model){
   stack.slice(-8).reverse().forEach(item=>markers.push({severity:window.monaco.MarkerSeverity.Warning,message:editorText("openingMissing",{token:item.token,expected:pairs[item.token]}),source:"Kerno Diagnostics",startLineNumber:item.line,startColumn:item.column,endLineNumber:item.line,endColumn:item.column+1}));
   const limited=markers.slice(0,24);window.monaco.editor.setModelMarkers(model,"kerno-quick-check",limited);updateQuickDiagnosticSummary(model,limited);
 }
-function defineThemes(m){m.editor.defineTheme("kerno-dark",{base:"vs-dark",inherit:true,rules:[{token:"comment",foreground:"778B9B",fontStyle:"italic"},{token:"keyword",foreground:"C5A4DF"},{token:"string",foreground:"A8D3B3"},{token:"number",foreground:"DDB77B"},{token:"type",foreground:"8CB9ED"},{token:"variable",foreground:"8DC8B2"}],colors:{"editor.background":"#0E141B","editor.foreground":"#E1E9F0","editorLineNumber.foreground":"#526476","editorLineNumber.activeForeground":"#C7D2DC","editor.lineHighlightBackground":"#17212A","editor.selectionBackground":"#3A586F88","editorCursor.foreground":"#A4D4BE","editorIndentGuide.background1":"#263440","editorIndentGuide.activeBackground1":"#557C6B","editorWidget.background":"#1C2833"}});m.editor.defineTheme("kerno-light",{base:"vs",inherit:true,rules:[{token:"comment",foreground:"788A96",fontStyle:"italic"},{token:"keyword",foreground:"8C50A8"},{token:"string",foreground:"357A51"},{token:"number",foreground:"9B641B"},{token:"type",foreground:"2767A5"}],colors:{"editor.background":"#FFFFFF","editor.foreground":"#263540","editorLineNumber.foreground":"#9BA8B2","editorLineNumber.activeForeground":"#526372","editor.lineHighlightBackground":"#F1F6F5","editorCursor.foreground":"#26795E"}});m.editor.defineTheme("kerno-mono",{base:"vs-dark",inherit:true,rules:[{token:"comment",foreground:"A0A0A0",fontStyle:"italic"},{token:"keyword",foreground:"FFFFFF",fontStyle:"bold"},{token:"string",foreground:"D8D8D8"},{token:"number",foreground:"BDBDBD"},{token:"type",foreground:"F0F0F0"},{token:"variable",foreground:"E0E0E0"}],colors:{"editor.background":"#050505","editor.foreground":"#F5F5F5","editorLineNumber.foreground":"#777777","editorLineNumber.activeForeground":"#FFFFFF","editor.lineHighlightBackground":"#171717","editor.selectionBackground":"#55555588","editorCursor.foreground":"#FFFFFF","editorIndentGuide.background1":"#333333","editorIndentGuide.activeBackground1":"#AAAAAA","editorWidget.background":"#111111"}});}
+function editorTokenColor(key,fallback){
+ const value=String(state.settings[key]||fallback);
+ return /^#[0-9a-fA-F]{6}$/.test(value)?value:fallback;
+}
+function defineThemes(m){
+ const colors={
+  comment:editorTokenColor("editorColorComment","#778B9B"),
+  keyword:editorTokenColor("editorColorKeyword","#C5A4DF"),
+  instruction:editorTokenColor("editorColorInstruction","#8FC9B0"),
+  directive:editorTokenColor("editorColorDirective","#D7B879"),
+  register:editorTokenColor("editorColorRegister","#88B8E8"),
+  string:editorTokenColor("editorColorString","#A8D3B3"),
+  number:editorTokenColor("editorColorNumber","#DDB77B"),
+  label:editorTokenColor("editorColorLabel","#E2A0A0"),
+  type:editorTokenColor("editorColorType","#8CB9ED")
+ };
+ const rules=[
+  {token:"comment",foreground:colors.comment,fontStyle:"italic"},
+  {token:"keyword",foreground:colors.keyword,fontStyle:"bold"},
+  {token:"instruction",foreground:colors.instruction,fontStyle:"bold"},
+  {token:"directive",foreground:colors.directive},
+  {token:"macro",foreground:colors.directive,fontStyle:"bold"},
+  {token:"register",foreground:colors.register},
+  {token:"string",foreground:colors.string},
+  {token:"number",foreground:colors.number},
+  {token:"label",foreground:colors.label},
+  {token:"type",foreground:colors.type},
+  {token:"variable",foreground:colors.register},
+  {token:"constant",foreground:colors.number},
+  {token:"operator",foreground:colors.type}
+ ];
+ m.editor.defineTheme("kerno-dark",{base:"vs-dark",inherit:true,rules,colors:{
+  "editor.background":"#0E141B","editor.foreground":"#E1E9F0","editorLineNumber.foreground":"#526476",
+  "editorLineNumber.activeForeground":"#C7D2DC","editor.lineHighlightBackground":"#17212A",
+  "editor.selectionBackground":"#3A586F88","editorCursor.foreground":"#A4D4BE",
+  "editorIndentGuide.background1":"#263440","editorIndentGuide.activeBackground1":"#557C6B",
+  "editorWidget.background":"#1C2833","editorBracketMatch.background":"#35534866",
+  "editorBracketMatch.border":"#79B8A3"
+ }});
+ m.editor.defineTheme("kerno-light",{base:"vs",inherit:true,rules,colors:{
+  "editor.background":"#FFFFFF","editor.foreground":"#263540","editorLineNumber.foreground":"#9BA8B2",
+  "editorLineNumber.activeForeground":"#526372","editor.lineHighlightBackground":"#F1F6F5",
+  "editorCursor.foreground":"#26795E","editor.selectionBackground":"#B7D9CA88",
+  "editorBracketMatch.background":"#D8EAE1","editorBracketMatch.border":"#57947A"
+ }});
+ m.editor.defineTheme("kerno-mono",{base:"vs-dark",inherit:true,rules:[
+  {token:"comment",foreground:"A0A0A0",fontStyle:"italic"},
+  {token:"keyword",foreground:"FFFFFF",fontStyle:"bold"},
+  {token:"instruction",foreground:"F5F5F5",fontStyle:"bold"},
+  {token:"directive",foreground:"D0D0D0"},{token:"macro",foreground:"FFFFFF"},
+  {token:"register",foreground:"DCDCDC"},{token:"string",foreground:"D8D8D8"},
+  {token:"number",foreground:"BDBDBD"},{token:"label",foreground:"F0F0F0"},
+  {token:"type",foreground:"E8E8E8"},{token:"variable",foreground:"E0E0E0"}
+ ],colors:{
+  "editor.background":"#050505","editor.foreground":"#F5F5F5","editorLineNumber.foreground":"#777777",
+  "editorLineNumber.activeForeground":"#FFFFFF","editor.lineHighlightBackground":"#171717",
+  "editor.selectionBackground":"#55555588","editorCursor.foreground":"#FFFFFF",
+  "editorIndentGuide.background1":"#333333","editorIndentGuide.activeBackground1":"#AAAAAA",
+  "editorWidget.background":"#111111"
+ }});
+}
 function monacoOptions(model){return {
   model,theme:state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark",automaticLayout:true,
   quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
   suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
   parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false},
-  fontFamily:(state.settings.editorFontFamily||"DM Mono")+", Consolas, monospace",
-  fontSize:Number(state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(state.settings.editorFontSize)*1.65)),
+  fontFamily:((model&&["kerno-asm","kerno-gas","kerno-aarch64-gas","kerno-riscv-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(model.getLanguageId()))?(state.settings.assemblyFontFamily||"Cascadia Mono"):(state.settings.editorFontFamily||"DM Mono"))+", Consolas, monospace",
+  fontSize:Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize),lineHeight:Math.max(20,Math.round(Number(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId())?state.settings.assemblyFontSize:state.settings.editorFontSize)*1.65)),
   minimap:{enabled:!!state.settings.minimap},padding:{top:17,bottom:20},scrollBeyondLastLine:false,
   renderLineHighlight:"line",renderWhitespace:state.settings.renderWhitespace||"selection",
   cursorBlinking:"smooth",cursorStyle:state.settings.cursorStyle||"line",
@@ -1386,40 +2073,168 @@ async function initMonaco(){
   }finally{$("#editorLoading").classList.add("hidden");}
 }
 function applyEditorSettings(){
-  const options={
-    fontFamily:(state.settings.editorFontFamily||"DM Mono")+", Consolas, monospace",
-    fontSize:Number(state.settings.editorFontSize),
-    lineHeight:Math.max(20,Math.round(Number(state.settings.editorFontSize)*1.65)),
-    tabSize:Number(state.settings.tabSize),wordWrap:state.settings.wordWrap,
-    lineNumbers:state.settings.lineNumbers?"on":"off",
-    minimap:{enabled:!!state.settings.minimap},
-    cursorStyle:state.settings.cursorStyle||"line",
-    smoothScrolling:!!state.settings.smoothScrolling,
-    renderWhitespace:state.settings.renderWhitespace||"selection",
-    bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
-    quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
-    suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
-    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
-  };
-  [state.editor,state.splitEditor].forEach(e=>{if(e)e.updateOptions(options);});
-  if(window.monaco)window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");
+ if(window.monaco){defineThemes(window.monaco);window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");}
+ const base={
+  tabSize:Number(state.settings.tabSize),wordWrap:state.settings.wordWrap,
+  lineNumbers:state.settings.lineNumbers?"on":"off",
+  minimap:{enabled:!!state.settings.minimap},cursorStyle:state.settings.cursorStyle||"line",
+  smoothScrolling:!!state.settings.smoothScrolling,renderWhitespace:state.settings.renderWhitespace||"selection",
+  bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
+  quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
+  suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
+  parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",
+  autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",
+  autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",
+  suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},
+  unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
+ };
+ [state.editor,state.splitEditor].forEach(editor=>{
+  if(!editor)return;
+  const model=editor.getModel(),assembly=!!(model&&["kerno-asm","kerno-gas"].includes(model.getLanguageId()));
+  const size=Number(assembly?state.settings.assemblyFontSize:state.settings.editorFontSize)||14;
+  const family=assembly?state.settings.assemblyFontFamily:state.settings.editorFontFamily;
+  editor.updateOptions(Object.assign({},base,{fontFamily:(family||"DM Mono")+", Consolas, monospace",fontSize:size,lineHeight:Math.max(20,Math.round(size*1.65))}));
+ });
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(){state.projectDirty=false;show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
-async function createSourceFile(){
-  if(!state.project)return;
-  const entered=await promptInApp("Enter a relative path for the new source file.","src/new_module.cpp","Create source file");
-  if(!entered)return;
-  const path=normalizePath(entered);
-  if(!path||! /^[A-Za-z0-9_.\/-]+$/.test(path)||path.endsWith("/")||state.project.files[path]!==undefined){
-    notify("Invalid source path","Use a new relative path such as src/interrupts.cpp.","error");return;
-  }
+function sourceTemplate(path){
   const ext=path.split(".").pop().toLowerCase();
-  state.project.files[path]=["asm","s","inc"].includes(ext)?"; New NASM source\nBITS 32\nSECTION .text\n":["c","cpp","h","hpp"].includes(ext)?"#include <stdint.h>\n\n// New kernel module\n":"";
-  state.tabs.push(path);openFile(path);await saveProject(true);notify("Source file created",path);
+  if(["asm","s","inc"].includes(ext))return "; New assembly source\nBITS 64\nSECTION .text\n";
+  if(ext==="c")return "#include <stdint.h>\n\n/* New freestanding kernel source */\n";
+  if(["cpp","cc","cxx"].includes(ext))return "#include <stdint.h>\n\n// New freestanding kernel source\n";
+  if(["h","hpp"].includes(ext))return "#pragma once\n\n";
+  if(ext==="ld")return "/* Linker script scaffold — review memory layout before building. */\n";
+  if(ext==="cfg")return "# Kerno configuration file\n";
+  return "";
 }
+function availableProjectPath(path){
+  if(state.project.files[path]===undefined)return path;
+  const slash=path.lastIndexOf("/"),dir=slash>=0?path.slice(0,slash+1):"",name=slash>=0?path.slice(slash+1):path;
+  const dot=name.lastIndexOf("."),stem=dot>0?name.slice(0,dot):name,ext=dot>0?name.slice(dot):"";
+  let n=2,candidate="";
+  do{candidate=dir+stem+"-"+n+ext;n++;}while(state.project.files[candidate]!==undefined&&n<10000);
+  return candidate;
+}
+function beginInlineFileCreation(folder){
+  if(!state.project)return;
+  const targetFolder=normalizePath(folder||"");
+  const host=targetFolder
+    ?Array.from($$(".tree-folder")).find(node=>node.dataset.folderPath===targetFolder)?.querySelector(".folder-contents")
+    :$("#sourceTree");
+  if(!host){notify("Folder not found","Refresh the project tree and try again.");return;}
+  const existing=$(".tree-inline-file-entry",host);
+  if(existing){$("input",existing)?.focus();return;}
+  const row=document.createElement("div");row.className="tree-inline-file-entry";
+  const icon=document.createElement("span");icon.className="file-type-mark file-type-cpp";icon.textContent="C+";
+  const input=document.createElement("input");input.type="text";input.className="tree-inline-file-input";
+  input.placeholder="untitled.cpp";input.setAttribute("aria-label","Nama file baru");input.autocomplete="off";
+  const help=document.createElement("small");help.textContent="Enter untuk membuat · Esc batal";
+  row.append(icon,input,help);host.prepend(row);input.focus();
+  let finished=false;
+  const finish=async(commit)=>{
+    if(finished)return;finished=true;
+    if(!commit){row.remove();return;}
+    let leaf=input.value.trim()||"untitled.cpp";
+    leaf=leaf.replace(/\\/g,"/").split("/").pop().replace(/[^A-Za-z0-9_.-]/g,"-").replace(/^\.+/,"");
+    if(!leaf)leaf="untitled.cpp";
+    if(!leaf.includes("."))leaf+=".cpp";
+    let path=normalizePath((targetFolder?targetFolder+"/":"")+leaf);
+    if(!path||path.endsWith("/")||binaryPath(path)){
+      row.remove();notify("Nama file tidak valid","Gunakan nama file teks seperti kernel.cpp atau memory.hpp.","error");return;
+    }
+    path=availableProjectPath(path);
+    state.project.files[path]=sourceTemplate(path);
+    state.tabs.push(path);state.activeFile=path;row.remove();
+    renderTree();renderTabs();openFile(path);await saveProject(true);
+    notify("File dibuat",path);
+  };
+  input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();finish(true);}
+    if(event.key==="Escape"){event.preventDefault();finish(false);}
+  });
+  input.addEventListener("blur",()=>finish(true));
+}
+async function createSourceFile(){
+  const folder=state.activeFile&&state.activeFile.includes("/")
+    ?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src";
+  beginInlineFileCreation(folder);
+}
+function decorateProjectTree(){
+  const host=$("#sourceTree");if(!host||!state.project)return;
+  host.querySelectorAll(".tree-folder").forEach(node=>{
+    const head=$(".tree-folder-head",node),name=$("span:last-child",head)?.textContent.trim();
+    if(!name)return;
+    const parent=node.parentElement?.closest(".tree-folder");
+    const path=(parent?.dataset.folderPath?parent.dataset.folderPath+"/":"")+name;
+    node.dataset.folderPath=path;head.dataset.folderPath=path;
+    $(".folder-contents",node)?.setAttribute("data-folder-path",path);
+    if(!$(".tree-folder-add",head)){
+      const add=document.createElement("button");add.type="button";add.className="tree-folder-add";
+      add.title="Buat file di "+path;add.setAttribute("aria-label","Buat file di "+path);add.textContent="+";
+      add.addEventListener("click",event=>{event.stopPropagation();beginInlineFileCreation(path);});
+      head.append(add);
+    }
+  });
+  if(!$("#treeRootCreateFile")){
+    const add=document.createElement("button");add.id="treeRootCreateFile";add.type="button";
+    add.className="tree-root-create";add.textContent="＋ File baru";
+    add.addEventListener("click",()=>beginInlineFileCreation(""));host.prepend(add);
+  }
+}
+async function moveProjectFile(sourcePath,targetFolder){
+  if(!state.project)return;
+  const source=normalizePath(sourcePath),folder=normalizePath(targetFolder||"");
+  if(!source||state.project.files[source]===undefined)return;
+  const leaf=source.slice(source.lastIndexOf("/")+1);
+  const destination=normalizePath((folder?folder+"/":"")+leaf);
+  if(!destination||destination===source)return;
+  if(state.project.files[destination]!==undefined){notify("File tidak dipindahkan","File dengan nama yang sama sudah ada di folder tujuan.","error");return;}
+  const critical=/^(boot|include\/kernel|src\/memory|src\/interrupts)(\/|$)/.test(source)||
+    ["linker.ld","boot/entry.asm","boot/grub.cfg"].includes(source);
+  if(critical){
+    const accepted=await confirmInApp(
+      "File ini berada di jalur inti OS. Memindahkannya dapat memutus entry point, linker, bootloader, memory manager, atau interrupt setup. Kerno memperbarui tab editor, tetapi tidak otomatis menulis ulang seluruh referensi source code.",
+      "Pindahkan file inti?"
+    );
+    if(!accepted)return;
+  }
+  syncEditor();
+  const model=state.models[source];
+  if(model){state.project.files[source]=model.getValue();model.dispose();delete state.models[source];}
+  state.project.files[destination]=state.project.files[source];delete state.project.files[source];
+  state.tabs=state.tabs.map(path=>path===source?destination:path);
+  if(state.activeFile===source)state.activeFile=destination;
+  if(state.splitFile===source)state.splitFile=destination;
+  renderTree();renderTabs();renderEditor();
+  if(state.editor&&state.activeFile)state.editor.setModel(ensureModel(state.activeFile));
+  if(state.splitEditor&&state.splitFile)state.splitEditor.setModel(ensureModel(state.splitFile));
+  await saveProject(true);notify("File dipindahkan",source+" → "+destination);
+}
+function attachProjectTreeInteractions(){
+  const host=$("#sourceTree");if(!host||host.dataset.kernoDnD==="1")return;
+  host.dataset.kernoDnD="1";
+  host.addEventListener("dragstart",event=>{
+    const file=event.target.closest(".tree-file[data-path]");if(!file)return;
+    event.dataTransfer.setData("application/x-kerno-file",file.dataset.path);
+    event.dataTransfer.effectAllowed="move";file.classList.add("is-dragging");
+  });
+  host.addEventListener("dragend",event=>event.target.closest(".tree-file")?.classList.remove("is-dragging"));
+  host.addEventListener("dragover",event=>{
+    const folder=event.target.closest("[data-folder-path]");if(!folder)return;
+    event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
+  });
+  host.addEventListener("dragleave",event=>event.target.closest("[data-folder-path]")?.classList.remove("drop-target"));
+  host.addEventListener("drop",event=>{
+    const folder=event.target.closest("[data-folder-path]");if(!folder)return;
+    event.preventDefault();folder.classList.remove("drop-target");
+    const source=event.dataTransfer.getData("application/x-kerno-file");
+    if(source)moveProjectFile(source,folder.dataset.folderPath||"");
+  });
+}
+
 function binaryPath(p){return /\.(iso|elf|bin|o|a|so|dll|exe|png|jpe?g|gif|webp|ico|pdf|mp3|mp4|woff2?|ttf)$/i.test(p);}
 async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
 async function importMany(list,strip){const files=Array.from(list||[]);let n=0,skip=0,total=fileSize(state.project);const root=files.length&&files.every(f=>f.webkitRelativePath)&&files.map(f=>f.webkitRelativePath.split("/")[0]).every(x=>x===files[0].webkitRelativePath.split("/")[0])?files[0].webkitRelativePath.split("/")[0]:"";for(const f of files){try{if(/\.(zip|kerno)$/i.test(f.name)){const r=await importZip(f);n+=r.n;skip+=r.skip;continue;}let p=f.webkitRelativePath||f.name;if(strip&&root)p=p.split("/").slice(1).join("/");p=normalizePath(p);if(!p||binaryPath(p)||f.size>FILE_LIMIT||total+f.size>PROJECT_LIMIT){skip++;continue;}state.project.files[p]=await f.text();total+=f.size;n++;}catch(_){skip++;}}if(n){const next=Object.keys(state.project.files).find(x=>!state.tabs.includes(x));if(next)openFile(next);renderTree();renderTabs();await saveProject(true);}notify(n+" file(s) imported",skip?skip+" item(s) skipped due to type/path/size limits.":"Project updated.");}
@@ -1469,7 +2284,7 @@ async function renderSettings(category){
   const qemuMachines=["aarch64","riscv64"].includes(selectedArchitecture)
     ?[["virt","virt · generic ARM/RISC-V"]]
     :[["q35","q35 · modern PC"],["pc","pc · legacy PC"]];
-  const displayItems=[["std","Standard VGA"],["virtio","Virtio GPU"],["none","Headless / serial only"]];
+  const displayItems=[["std","Standard VGA"],["virtio","Virtio VGA / GPU"],["qxl","QXL adapter"],["cirrus","Cirrus Logic VGA"],["none","Headless / serial only"]];
   const accelerationItems=[["auto","Automatic"],["kvm","KVM · Linux"],["whpx","WHPX · Windows"],["tcg","TCG · software"]];
   const languageItems=[["auto",activeLocale()==="id"?"Deteksi otomatis":"Detect automatically"],["id","Bahasa Indonesia"],["en","English"]];
   let html="";
@@ -1510,13 +2325,28 @@ async function renderSettings(category){
 
   if(category==="editor"){
     html=group("Typography and layout",
-      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
+      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["JetBrains Mono","JetBrains Mono"],["Courier New","Courier New"]]))+
       row("Editor font size","Changes the source editor and split editor.",input("editorFontSize","number",10,24,1))+
       row("Tab width","Spaces inserted by the Tab key.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
       row("Word wrap","Wrap long source lines without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
       row("Line numbers","Show line numbers in the source editor.",check("lineNumbers"))+
       row("Minimap","Show a compact overview of the open source file.",check("minimap"))
     );
+    html+=group("Assembly workspace",
+      row("Assembly font family","A separate monospaced face for NASM and GNU AS source.",select("assemblyFontFamily",[["Cascadia Mono","Cascadia Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["JetBrains Mono","JetBrains Mono"],["DM Mono","DM Mono"],["Courier New","Courier New"]]))+
+      row("Assembly font size","Applied only when an Assembly model is active.",input("assemblyFontSize","number",10,24,1))
+    );
+    html+=group("Syntax highlighting palette",
+      row("Comments",'<span class="syntax-color-sample">; comment · // note</span>',input("editorColorComment","color"))+
+      row("Keywords",'<span class="syntax-color-sample">section · global · mov</span>',input("editorColorKeyword","color"))+
+      row("Instructions",'<span class="syntax-color-sample">mov · call · ret · hlt</span>',input("editorColorInstruction","color"))+
+      row("Directives",'<span class="syntax-color-sample">BITS · SECTION · %define</span>',input("editorColorDirective","color"))+
+      row("Registers",'<span class="syntax-color-sample">rax · cr3 · xmm0</span>',input("editorColorRegister","color"))+
+      row("Strings",'<span class="syntax-color-sample">"serial ready"</span>',input("editorColorString","color"))+
+      row("Numbers",'<span class="syntax-color-sample">0xB8000 · 4096</span>',input("editorColorNumber","color"))+
+      row("Labels",'<span class="syntax-color-sample">_start: · .halt:</span>',input("editorColorLabel","color"))+
+      row("Types",'<span class="syntax-color-sample">uint64_t · descriptor · struct</span>',input("editorColorType","color"))
+    ,"Custom colors are applied to Dark and Light editor themes. Black & White keeps a strict grayscale palette.");
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
       row("Smooth scrolling","Interpolate scrolling in the source editor.",check("smoothScrolling"))+
@@ -1556,7 +2386,8 @@ async function renderSettings(category){
     const baseKey=activeOrDefault("projectKernelBase","kernelBase");
     html=group(state.project?"Current project memory plan":"Default memory plan",
       row("Guest RAM (MiB)","Memory assigned to the QEMU guest, not physical host memory.",input(ramKey,"number",64,32768,64))+
-      row("Kernel heap budget (MiB)","Planning budget for future dynamic allocation.",input(heapKey,"number",1,8192,1))+
+      row("PMM address cap (MiB)","Upper address limit used by the physical-frame bitmap allocator.",input(activeOrDefault("projectPmmLimitMiB","pmmLimitMiB"),"number",64,32768,64))+
+      row("Kernel heap budget (MiB)","Planning budget only; runtime heap allocator is not yet active.",input(heapKey,"number",1,8192,1))+
       row("Initial stack budget (KiB)","Budget for early boot stacks.",input(stackKey,"number",64,1048576,64))+
       row("Page size target","Target granularity for paging configuration.",select(pageKey,[["4KiB","4 KiB"],["2MiB","2 MiB"],["1GiB","1 GiB"]]))+
       row("Kernel link base","Hexadecimal physical/virtual link base.",input(baseKey,"text",undefined,undefined,undefined,"0x00100000"))
@@ -1574,7 +2405,9 @@ async function renderSettings(category){
       row("QEMU executable","Native QEMU binary resolved by the local service.",input(key("projectQemuBinary","qemuBinary"),"text"))+
       row("Machine model","Virtual motherboard or platform.",select(key("projectQemuMachine","qemuMachine"),qemuMachines))+
       row("CPU model","Virtual CPU feature model.",select(key("projectQemuCpuModel","qemuCpuModel"),[["max","max · expose supported features"],["qemu64","qemu64 · compatibility"],["Nehalem","Nehalem · legacy x86-64"]]))+
-      row("Display adapter","Guest display device.",select(key("projectQemuDisplay","qemuDisplay"),displayItems))+
+      row("Display adapter","Guest virtual GPU, separate from physical display reference models.",select(key("projectQemuDisplay","qemuDisplay"),displayItems))+
+      row("Initial GRUB display mode","Requested initial framebuffer mode; guest support is still required.",select(key("projectQemuDisplayMode","qemuDisplayMode"),[["800x600x32","800 × 600"],["1024x768x32","1024 × 768"],["1280x720x32","1280 × 720"],["1366x768x32","1366 × 768"],["1600x900x32","1600 × 900"],["1920x1080x32","1920 × 1080"],["2560x1440x32","2560 × 1440"]]))+
+      row("USB absolute pointer","Improves pointer mapping through VNC.",check(key("projectQemuUsbTablet","qemuUsbTablet")))+
       row("Virtual CPUs","Number of guest processor cores.",input(key("projectQemuVcpus","qemuVcpus"),"number",1,32,1))+
       row("VNC port","Loopback VNC display port.",input(key("projectQemuVncPort","qemuVncPort"),"number",5900,5999,1))+
       row("Acceleration","Host acceleration backend.",select(key("projectQemuAcceleration","qemuAcceleration"),accelerationItems))+
@@ -1905,6 +2738,7 @@ async function renderSettings(category){
     for(const [english,indonesian] of Object.entries(dictionary))html=html.split(english).join(indonesian);
   }
   host.innerHTML=html;
+  localizeSettingsFields();
   host.onchange=settingChanged;
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
@@ -1918,7 +2752,7 @@ async function renderSettings(category){
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
 function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
-  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
+  if(["editorFontSize","editorFontFamily","assemblyFontFamily","assemblyFontSize","editorColorComment","editorColorKeyword","editorColorInstruction","editorColorDirective","editorColorRegister","editorColorString","editorColorNumber","editorColorLabel","editorColorType","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
   if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
   if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
 function validateSettings(){
@@ -1949,8 +2783,12 @@ function validateSettings(){
   };
 
   requireInteger("editorFontSize",10,24);
+  requireInteger("assemblyFontSize",10,24);
+  for(const key of ["editorColorComment","editorColorKeyword","editorColorInstruction","editorColorDirective","editorColorRegister","editorColorString","editorColorNumber","editorColorLabel","editorColorType"]){if(!/^#[0-9a-fA-F]{6}$/.test(String(s[key]||"")))throw Error(key+" must be a six-digit hexadecimal color.");}
   requireInteger("autoSaveDelayMs",250,5000,50);
   requireInteger("guestMemoryMiB",64,32768,64);
+  requireInteger("pmmLimitMiB",64,32768,64);
+  if(Number(s.pmmLimitMiB)>Number(s.guestMemoryMiB))throw Error("PMM address cap must not exceed guest RAM.");
   requireInteger("heapReserveMiB",1,8192);
   requireInteger("stackReserveKiB",64,1048576,64);
   requireInteger("qemuVcpus",1,32);
@@ -1968,7 +2806,8 @@ function validateSettings(){
   requireEnum("optimization",["debug","size","speed"]);
   requireEnum("qemuMachine",["q35","pc","virt"]);
   requireEnum("qemuCpuModel",["max","qemu64","Nehalem"]);
-  requireEnum("qemuDisplay",["std","virtio","none"]);
+  requireEnum("qemuDisplay",["std","virtio","qxl","cirrus","none"]);
+  requireEnum("qemuDisplayMode",["800x600x32","1024x768x32","1280x720x32","1366x768x32","1600x900x32","1920x1080x32","2560x1440x32"]);
   requireEnum("qemuAcceleration",["auto","kvm","whpx","tcg"]);
   requireEnum("qemuNetwork",["none","user"]);
   requireEnum("serialBackend",["file","null"]);
@@ -1992,6 +2831,8 @@ function validateSettings(){
     requireInteger("projectGrubTimeout",0,30);
     requireInteger("projectGrubDefault",0,20);
     requireMemory("projectGuestMemoryMiB","projectHeapReserveMiB","projectStackReserveKiB","Current project");
+    requireInteger("projectPmmLimitMiB",64,32768,64);
+    if(Number(s.projectPmmLimitMiB)>Number(s.projectGuestMemoryMiB))throw Error("Project PMM cap must not exceed guest RAM.");
     requireHex("projectKernelBase");
     requireCommandLine("projectKernelCommandLine");
     requireEnum("projectArchitecture",["x86_64","i686","aarch64","riscv64"]);
@@ -2001,7 +2842,8 @@ function validateSettings(){
     requireEnum("projectOptimization",["debug","size","speed"]);
     requireEnum("projectQemuMachine",["q35","pc","virt"]);
     requireEnum("projectQemuCpuModel",["max","qemu64","Nehalem"]);
-    requireEnum("projectQemuDisplay",["std","virtio","none"]);
+    requireEnum("projectQemuDisplay",["std","virtio","qxl","cirrus","none"]);
+    requireEnum("projectQemuDisplayMode",["800x600x32","1024x768x32","1280x720x32","1366x768x32","1600x900x32","1920x1080x32","2560x1440x32"]);
     requireEnum("projectQemuAcceleration",["auto","kvm","whpx","tcg"]);
     requireEnum("projectQemuNetwork",["none","user"]);
   }
@@ -2024,12 +2866,15 @@ async function applySettings(){
       heapReserveMiB:Number(state.settings.projectHeapReserveMiB),
       stackReserveKiB:Number(state.settings.projectStackReserveKiB),
       pageSize:state.settings.projectPageSize,
+      pmmLimitMiB:Number(state.settings.projectPmmLimitMiB),
       kernelBase:state.settings.projectKernelBase
     });
     config.qemu=Object.assign({},config.qemu||{},{
       binary:state.settings.projectQemuBinary,
       machine:state.settings.projectQemuMachine,
       display:state.settings.projectQemuDisplay,
+      displayMode:state.settings.projectQemuDisplayMode,
+      usbTablet:!!state.settings.projectQemuUsbTablet,
       vcpus:Number(state.settings.projectQemuVcpus),
       vncPort:Number(state.settings.projectQemuVncPort),
       acceleration:state.settings.projectQemuAcceleration,
@@ -2132,14 +2977,12 @@ async function exportAll(){const projects=await all("projects");if(!projects.len
 async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 function renderMachine(){
   if(!state.project)return;
-  const config=state.project.config;
-  const qemu=config.qemu||{};
-  const diagnostics=config.diagnostics||{};
+  const config=state.project.config,qemu=config.qemu||{},diagnostics=config.diagnostics||{};
   $("#machineArchitecture").textContent=config.architecture||"unknown";
   $("#machineType").textContent=qemu.machine||"q35";
   $("#machineMemory").textContent=((config.memory||{}).guestMiB||512)+" MiB";
   $("#machineCpus").textContent=qemu.vcpus||2;
-  $("#machineDisplaySpec").textContent=qemu.display==="std"?"Standard VGA":qemu.display==="virtio"?"Virtio GPU":"Headless";
+  $("#machineDisplaySpec").textContent=({std:"Standard VGA",virtio:"Virtio VGA / GPU",qxl:"QXL",cirrus:"Cirrus VGA",none:"Headless"})[qemu.display||"std"]+" · "+(qemu.displayMode||"1024x768x32");
   $("#machineCpuModel").textContent=qemu.cpuModel||"max";
   $("#machineAcceleration").textContent=({auto:"Automatic",kvm:"KVM",whpx:"WHPX",tcg:"Software TCG"})[qemu.acceleration||"auto"];
   $("#machineNetwork").textContent=qemu.network==="user"?"User-mode NAT":"Disabled";
@@ -2147,7 +2990,7 @@ function renderMachine(){
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
-function switchWorkspace(name){["source","machine","build"].forEach(x=>$("#"+x+"Workspace").classList.toggle("hidden",x!==name));$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
+function switchWorkspace(name){["source","machine","architecture","build"].forEach(x=>{const el=$("#"+x+"Workspace");if(el)el.classList.toggle("hidden",x!==name);});$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="architecture"&&window.KernoStudio)window.KernoStudio.render();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
 function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
 function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
 async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
@@ -2181,6 +3024,7 @@ async function pollQemuStatus(){
     }else{
       stopQemuPolling();
       if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+      updateQemuDisplayStatus("QEMU display disconnected");
       state.currentDisplayUrl="";
       state.lastSerialOutput="";
       state.qemuStartedAt=0;
@@ -2195,6 +3039,7 @@ async function pollQemuStatus(){
   }catch(error){
     stopQemuPolling();
     setServiceStatus(false,"Local service disconnected");
+    updateQemuDisplayStatus("QEMU display disconnected");
     $("#machineControlNote").textContent=error.message;
     $("#startQemuButton").disabled=true;
     $("#stopQemuButton").disabled=true;
@@ -2217,34 +3062,51 @@ async function connectService(){
     }catch(error){notify("Could not read emulator status",error.message);}
   }
 }
-function showDisplay(value){
-  let url;
-  try{url=new URL(value);}catch(_){notify("Invalid emulator display URL");return;}
-  const host=url.hostname.replace(/^\[|\]$/g,"");
-  if(!["localhost","127.0.0.1","::1"].includes(host)||!["ws:","wss:","http:","https:"].includes(url.protocol)){
-    notify("Display URL rejected","The QEMU display must use a loopback address.");return;
-  }
-  if(state.currentDisplayUrl===url.href)return;
-  if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
-  state.currentDisplayUrl=url.href;
-  const viewport=$("#machineViewport");
-  viewport.innerHTML="";
-  if(url.protocol==="ws:"||url.protocol==="wss:"){
-    if(!window.KernoNoVNC){
-      const error=document.createElement("p");
-      error.className="viewport-error";
-      error.textContent="noVNC client is not loaded. Check the CDN connection and reload Kerno.";
-      viewport.append(error);return;
-    }
-    try{window.KernoNoVNC.connect(viewport,url.href,status=>{$("#qemuStatusText").textContent=status;});}
-    catch(error){notify("Could not attach QEMU display",error.message);}
-    return;
-  }
-  const frame=document.createElement("iframe");
-  frame.src=url.href;frame.title="QEMU guest display";
-  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
-  viewport.append(frame);
+function updateQemuDisplayStatus(status){
+ const node=$("#qemuDisplayText");if(!node)return;
+ const translations={
+  "QEMU display connected":activeLocale()==="id"?"VNC tersambung":"VNC connected",
+  "QEMU display disconnected":activeLocale()==="id"?"VNC terputus":"VNC disconnected",
+  "QEMU VNC credentials required":activeLocale()==="id"?"Kredensial VNC diperlukan":"VNC credentials required",
+  "QEMU display connection failed":activeLocale()==="id"?"Koneksi VNC gagal":"VNC connection failed"
+ };
+ node.textContent=translations[status]||status;
 }
+function showDisplay(value,force){
+ let url;
+ try{url=new URL(value);}catch(_){updateQemuDisplayStatus("QEMU display connection failed");notify(activeLocale()==="id"?"URL tampilan emulator tidak valid":"Invalid emulator display URL");return false;}
+ const host=url.hostname.replace(/^\[|\]$/g,"");
+ if(!["localhost","127.0.0.1","::1"].includes(host)||!["ws:","wss:","http:","https:"].includes(url.protocol)){
+  updateQemuDisplayStatus("QEMU display connection failed");
+  notify(activeLocale()==="id"?"URL tampilan ditolak":"Display URL rejected",activeLocale()==="id"?"Tampilan QEMU harus menggunakan alamat loopback.":"The QEMU display must use a loopback address.","error");
+  return false;
+ }
+ if(state.currentDisplayUrl===url.href&&!force)return true;
+ if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+ state.currentDisplayUrl=url.href;
+ const viewport=$("#machineViewport");viewport.replaceChildren();
+ if(url.protocol==="ws:"||url.protocol==="wss:"){
+  if(!window.KernoNoVNC){
+   const error=document.createElement("p");error.className="viewport-error";
+   error.textContent=activeLocale()==="id"?"Modul noVNC belum siap. Kerno akan mencoba menghubungkan kembali saat modul selesai dimuat.":"The noVNC module is not ready. Kerno will retry when the module finishes loading.";
+   viewport.append(error);updateQemuDisplayStatus(activeLocale()==="id"?"Menunggu modul noVNC":"Waiting for noVNC module");return false;
+  }
+  try{
+   window.KernoNoVNC.connect(viewport,url.href,status=>updateQemuDisplayStatus(status));
+   updateQemuDisplayStatus(activeLocale()==="id"?"Menghubungkan VNC…":"Connecting VNC…");
+   return true;
+  }catch(error){
+   updateQemuDisplayStatus("QEMU display connection failed");
+   notify(activeLocale()==="id"?"Tidak dapat menyambungkan layar QEMU":"Could not attach QEMU display",error.message,"error");
+   return false;
+  }
+ }
+ const frame=document.createElement("iframe");frame.src=url.href;frame.title="QEMU guest display";
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin");viewport.append(frame);
+ updateQemuDisplayStatus("QEMU display connected");
+ return true;
+}
+
 async function startQemu(){
   if(!state.project)return;
   if(!state.localConnected&&!await testService())return;
@@ -2277,6 +3139,7 @@ async function stopQemu(){
     if(result.status&&result.status!=="stopped")throw Error(result.message||"The service did not confirm process termination.");
     stopQemuPolling();
     if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
+    updateQemuDisplayStatus("QEMU display disconnected");
     state.currentDisplayUrl="";
     state.lastSerialOutput="";
     state.kernelEntryConfirmed=false;
@@ -2577,17 +3440,46 @@ $("#tutorialContents").addEventListener("click",event=>{
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
 $("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>$("#loadProjectInput").click();$("#welcomeLoadFolder").onclick=()=>$("#projectFolderInput").click();$("#welcomeConfigure").onclick=()=>openSettings("welcome");$("#welcomeSettingsButton").onclick=()=>openSettings("welcome");
-$("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#createProjectButton").onclick=createProject;
+$("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
+$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
+$("#createProjectButton").onclick=createProject;
+$("#wizardNextButton").onclick=()=>goWizardStep(state.wizardStep+1);
+$("#wizardBackButton").onclick=()=>goWizardStep(state.wizardStep-1);
+$("#wizardStepper").addEventListener("click",event=>{const step=event.target.closest("[data-wizard-nav]");if(step)goWizardStep(Number(step.dataset.wizardNav));});
+$("#wizardDeviceProfile").onchange=()=>{const profile=selectedWizardProfile();$("#architectureSelect").value=profile.architecture;$("#firmwareSelect").value=profile.firmware;$("#bootloaderSelect").value=profile.bootloader;updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();};
+$("#architectureSelect").onchange=()=>{
+ const arch=$("#architectureSelect").value,profile=arch==="aarch64"?"virt-aarch64":arch==="riscv64"?"virt-riscv64":arch==="i686"?"i686-compat":$("#firmwareSelect").value==="uefi"?"q35-uefi":"q35-modern";
+ $("#wizardDeviceProfile").value=profile;
+ const p=selectedWizardProfile();$("#firmwareSelect").value=p.firmware;$("#bootloaderSelect").value=p.bootloader;
+ updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();
+};
+["firmwareSelect","bootloaderSelect","kernelTypeSelect","kernelLanguageSelect","osPurposeSelect","schedulerSelect","rootFsSelect","templateSelect","projectNameInput"].forEach(id=>{
+ const el=$("#"+id);if(el){
+  const refresh=()=>{
+   if((id==="firmwareSelect"||id==="bootloaderSelect")&&$("#architectureSelect").value==="x86_64"){
+    const wantsUefi=$("#firmwareSelect").value==="uefi"||$("#bootloaderSelect").value==="uefi-app";
+    $("#wizardDeviceProfile").value=wantsUefi?"q35-uefi":"q35-modern";
+   }
+   updateWizardDeviceCard();updateWizardCompatibility();renderWizardPreview();renderWizardReview();
+  };
+  el.addEventListener("input",refresh);el.addEventListener("change",refresh);
+ }
+});
+$("#guestMemoryRange").oninput=()=>{$("#guestMemoryInput").value=$("#guestMemoryRange").value;setWizardResourceValues();renderWizardReview();};
+$("#cpuCountRange").oninput=()=>{$("#cpuCountInput").value=$("#cpuCountRange").value;setWizardResourceValues();renderWizardReview();};
+$("#guestMemoryInput").oninput=()=>{setWizardResourceValues();renderWizardReview();};
+$("#cpuCountInput").oninput=()=>{setWizardResourceValues();renderWizardReview();};
+
 $("#backFromSettings").onclick=()=>show(state.settingsReturn);$("#saveSettingsButton").onclick=applySettings;
 $("#clearRecentButton").onclick=async()=>{if(state.settings.confirmDestructive&&!await confirmInApp("Saved projects will remain available in browser storage.","Clear recent project list?"))return;await put("meta",{key:"hiddenRecent",value:state.recent.map(p=>p.id)});await refreshRecent();};
 $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await loadArchive(f);}catch(err){state.project=null;show("welcome");notify("Project load failed",err.message);}};
 $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;disposeEditors();state.activeFile=null;state.tabs=[];$("#plainEditor").style.display="none";const name=files[0].webkitRelativePath.split("/")[0]||"Imported OS";state.project={id:makeId(),name,config:configFor(name),files:{},createdAt:Date.now(),updatedAt:Date.now()};await importMany(files,true);if(Object.keys(state.project.files).length){await saveProject(true);await openProject();}else{state.project=null;notify("No supported source files found");}};
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
-$("#addSourceFileButton").onclick=createSourceFile;$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=createSourceFile;
+$("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&state.activeFile.includes("/")?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src");$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=()=>beginInlineFileCreation("src");
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
-$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
-$("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
-$("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
+$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{if(!await confirmProjectLeave())return;disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];state.projectDirty=false;show("welcome");};
+$("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor){state.splitEditor.setModel(ensureModel(state.splitFile));applyEditorSettings();}};
+$("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;markProjectDirty();if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
 $("#connectLocalServiceButton").onclick=connectService;$("#startQemuButton").onclick=startQemu;$("#stopQemuButton").onclick=stopQemu;$("#clearSerialButton").onclick=()=>$("#serialOutput").textContent="";
@@ -2631,6 +3523,55 @@ function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.sele
 async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",name:p.name,config:p.config,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every Kerno project stored in this browser.","Delete all projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await all("projects")).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
+window.KernoWorkspaceAPI=Object.freeze({
+  getProject:function(){return state.project?JSON.parse(JSON.stringify(state.project)):null;},
+  getSettings:function(){const s=state.settings;return {locale:s.locale,localServiceUrl:s.localServiceUrl,localServiceToken:s.localServiceToken,assembler:s.assembler,crossCompiler:s.crossCompiler,cCompiler:s.cCompiler,linker:s.linker,isoBuilder:s.isoBuilder,objcopy:s.objcopy,readelf:s.readelf,qemuBinary:s.qemuBinary,defaultArchitecture:s.defaultArchitecture,defaultFirmware:s.defaultFirmware,defaultBootloader:s.defaultBootloader,defaultKernelLanguage:s.defaultKernelLanguage,optimization:s.optimization,guestMemoryMiB:s.guestMemoryMiB,pmmLimitMiB:s.pmmLimitMiB,heapReserveMiB:s.heapReserveMiB,stackReserveKiB:s.stackReserveKiB,kernelBase:s.kernelBase,qemuMachine:s.qemuMachine,qemuCpuModel:s.qemuCpuModel,qemuVcpus:s.qemuVcpus,qemuDisplay:s.qemuDisplay,qemuDisplayMode:s.qemuDisplayMode,qemuUsbTablet:s.qemuUsbTablet,qemuVncPort:s.qemuVncPort,qemuAcceleration:s.qemuAcceleration,qemuNetwork:s.qemuNetwork};},
+  renameProject:async function(name){if(!state.project)return false;const value=String(name||"").trim();if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(value))return false;state.project.name=value;updateProjectHeader();await saveProject(true);await refreshRecent();return true;},
+  createFile:async function(path,content,options){if(!state.project)return false;const p=normalizePath(path);if(!p||! /^[A-Za-z0-9_.\/-]+$/.test(p)||p.endsWith("/")||state.project.files[p]!==undefined)return false;const ext=p.split(".").pop().toLowerCase();let body=typeof content==="string"?content:["asm","s","inc"].includes(ext)?"; New assembly source\nBITS 64\nSECTION .text\n":["c","cpp","h","hpp"].includes(ext)?"#include <stdint.h>\n\n// New kernel module\n":"";if(new Blob([body]).size>FILE_LIMIT)return false;state.project.files[p]=body;if(!options||options.open!==false){if(!state.tabs.includes(p))state.tabs.push(p);openFile(p);}renderTree();renderTabs();await saveProject(true);return true;},
+  moveFile:async function(oldPath,newPath){if(!state.project)return false;const from=normalizePath(oldPath),to=normalizePath(newPath);if(!from||!to||!(from in state.project.files)||state.project.files[to]!==undefined||! /^[A-Za-z0-9_.\/-]+$/.test(to)||to.endsWith("/"))return false;syncEditor();const wasActive=state.activeFile===from,oldContent=state.project.files[from];disposeEditors();delete state.project.files[from];state.project.files[to]=oldContent;state.tabs=state.tabs.map(x=>x===from?to:x);if(state.activeFile===from)state.activeFile=to;if(state.splitFile===from)state.splitFile=to;renderTree();renderTabs();if(wasActive)openFile(to);else{renderEditor();initMonaco();}await saveProject(true);return true;},
+  updateProjectConfig:async function(patch){
+    if(!state.project||!patch||typeof patch!=="object")return false;
+    const cfg=state.project.config;
+    ["memory","qemu","boot","diagnostics"].forEach(k=>{if(patch[k]&&typeof patch[k]==="object")cfg[k]=Object.assign({},cfg[k]||{},patch[k]);});
+    Object.keys(patch).forEach(k=>{if(!["memory","qemu","boot","diagnostics"].includes(k))cfg[k]=patch[k];});
+    const memoryKeys={guestMiB:"projectGuestMemoryMiB",pmmLimitMiB:"projectPmmLimitMiB",heapReserveMiB:"projectHeapReserveMiB",stackReserveKiB:"projectStackReserveKiB",pageSize:"projectPageSize",kernelBase:"projectKernelBase"};
+    const qemuKeys={binary:"projectQemuBinary",machine:"projectQemuMachine",display:"projectQemuDisplay",displayMode:"projectQemuDisplayMode",usbTablet:"projectQemuUsbTablet",vcpus:"projectQemuVcpus",vncPort:"projectQemuVncPort",acceleration:"projectQemuAcceleration",cpuModel:"projectQemuCpuModel",network:"projectQemuNetwork"};
+    Object.entries(patch.memory||{}).forEach(([key,value])=>{if(memoryKeys[key])state.settings[memoryKeys[key]]=value;});
+    Object.entries(patch.qemu||{}).forEach(([key,value])=>{if(qemuKeys[key])state.settings[qemuKeys[key]]=value;});
+    if(Object.prototype.hasOwnProperty.call(patch,"architecture"))state.settings.projectArchitecture=patch.architecture;
+    if(Object.prototype.hasOwnProperty.call(patch,"firmware"))state.settings.projectFirmware=patch.firmware;
+    if(Object.prototype.hasOwnProperty.call(patch,"bootloader"))state.settings.projectBootloader=patch.bootloader;
+    if(Object.prototype.hasOwnProperty.call(patch,"kernelLanguage"))state.settings.projectKernelLanguage=patch.kernelLanguage;
+    if(cfg.qemu&&cfg.qemu.displayMode&&cfg.bootloader==="grub"&&state.project.files["boot/grub.cfg"]){
+      const lines=state.project.files["boot/grub.cfg"].split(/\r?\n/);let gm=false,gp=false;
+      const updated=lines.map(line=>{
+        if(line.trim().startsWith("set gfxmode=")){gm=true;return "set gfxmode="+cfg.qemu.displayMode;}
+        if(line.trim().startsWith("set gfxpayload=")){gp=true;return "set gfxpayload=keep";}
+        return line;
+      });
+      if(!gm)updated.unshift("set gfxmode="+cfg.qemu.displayMode);
+      if(!gp)updated.unshift("set gfxpayload=keep");
+      state.project.files["boot/grub.cfg"]=updated.join("\n");
+    }
+    updateProjectHeader();renderMachine();renderBuild();renderTree();
+    await saveSettings();await saveProject(true);return true;
+  },
+  updateDefaults:async function(patch){
+    if(!patch||typeof patch!=="object")return false;
+    const allowed=["defaultArchitecture","defaultFirmware","defaultBootloader","defaultKernelLanguage","guestMemoryMiB","pmmLimitMiB","heapReserveMiB","stackReserveKiB","kernelBase","qemuMachine","qemuCpuModel","qemuDisplay","qemuDisplayMode","qemuUsbTablet","qemuVcpus","qemuVncPort","qemuAcceleration","qemuNetwork","optimization"];
+    Object.keys(patch).forEach(k=>{if(allowed.includes(k))state.settings[k]=patch[k];});
+    if(Number(state.settings.pmmLimitMiB)>Number(state.settings.guestMemoryMiB))throw Error("PMM address cap cannot exceed default guest RAM.");
+    await saveSettings();return true;
+  },
+  scanDeveloperTools:async function(){KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);return KernoLocalService.toolchain(state.settings);}
+});
+
+window.addEventListener("beforeunload",event=>{
+ if(state.project&&state.projectDirty){event.preventDefault();event.returnValue="";}
+});
+window.addEventListener("kerno-novnc-ready",()=>{
+ if(state.currentDisplayUrl&&state.qemuStartedAt&&window.KernoNoVNC)showDisplay(state.currentDisplayUrl,true);
+});
 async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();
