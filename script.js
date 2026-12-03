@@ -2766,14 +2766,14 @@ async function connectService(){
     }catch(error){notify("Could not read emulator status",error.message);}
   }
 }
-function showDisplay(value){
+function showDisplay(value,force){
   let url;
   try{url=new URL(value);}catch(_){notify("Invalid emulator display URL");return;}
   const host=url.hostname.replace(/^\[|\]$/g,"");
   if(!["localhost","127.0.0.1","::1"].includes(host)||!["ws:","wss:","http:","https:"].includes(url.protocol)){
     notify("Display URL rejected","The QEMU display must use a loopback address.");return;
   }
-  if(state.currentDisplayUrl===url.href)return;
+  if(state.currentDisplayUrl===url.href&&!force)return;
   if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
   state.currentDisplayUrl=url.href;
   const viewport=$("#machineViewport");
@@ -3245,6 +3245,9 @@ window.KernoWorkspaceAPI=Object.freeze({
 
 window.addEventListener("beforeunload",event=>{
  if(state.project&&state.projectDirty){event.preventDefault();event.returnValue="";}
+});
+window.addEventListener("kerno-novnc-ready",()=>{
+ if(state.currentDisplayUrl&&state.qemuStartedAt&&window.KernoNoVNC)showDisplay(state.currentDisplayUrl,true);
 });
 async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
