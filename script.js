@@ -3435,7 +3435,7 @@ function updateHeroBootDetail(button){
   const selected=button||$("#heroBanner .hero-boot-node.is-active")||$("#heroBanner .hero-boot-node[aria-pressed='true']");
   const detail=$("#heroBootDetail");
   if(!selected||!detail)return;
-  const key=activeLocale()==="id"?"heroBootDetailId":"heroBootDetailEn";
+  const key=activeLocale()==="id"?"heroBootDetailIdText":"heroBootDetailEn";
   detail.textContent=selected.dataset[key]||selected.dataset.heroBootDetailEn||detail.textContent;
 }
 function bindEvents(){
