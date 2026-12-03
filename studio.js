@@ -2,7 +2,7 @@
 "use strict";
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const API=()=>window.KernoWorkspaceAPI;
-let activeTab="overview", deviceFilter="all", deviceQuery="", toolFilter="all", toolQuery="", selectedArch="x86_64", selectedDevice="", toolReport=null;
+let activeTab="overview", deviceFilter="all", deviceQuery="", toolFilter="all", toolQuery="", workflowQuery="", workflowCategory="all", workflowPage=0, selectedArch="x86_64", selectedDevice="", toolReport=null;
 const DEVICE=[
 {id:"dell-u2723qe",kind:"monitor",form:"modern",brand:"DELL",name:"UltraSharp U2723QE",size:"27 inci",panel:"IPS Black · LED-backlit LCD",resolution:"3840 × 2160 4K",refresh:"60 Hz",brightness:"400 cd/m²",ratio:"16:9",detail:"Kontras 2.000:1, hub USB-C dan Power Delivery 90 W.",image:"https://images.tokopedia.net/img/cache/900/VqbcmM/2023/6/10/de7e48ba-bcc6-4ee4-8760-e03d4df75b16.jpg",url:"https://www.dell.com/en-us/shop/dell-ultrasharp-27-4k-usb-c-hub-monitor-u2723qe/apd/210-bdpf/",source:"Dell"},
 {id:"samsung-g93sd",kind:"monitor",form:"modern",brand:"SAMSUNG",name:"Odyssey OLED G9 G93SD",size:"49 inci",panel:"OLED · 1800R curved",resolution:"5120 × 1440 DQHD",refresh:"240 Hz",brightness:"250 cd/m² typical",ratio:"32:9",detail:"0,03 ms GTG; area aktif 1.196,7 × 339,2 mm; OLED Glare Free. Monitor super-ultrawide 32:9.",image:"https://images.samsung.com/is/image/samsung/p6pim/be_fr/ls49dg934suxen/gallery/be-fr-odyssey-oled-g9-g93sd-ls49dg934suxen-542849903",url:"https://www.samsung.com/id/monitors/gaming/odyssey-oled-g9-g93sd-49-inch-oled-dual-qhd-ls49dg930sexxd/",source:"Samsung"},
@@ -104,6 +104,94 @@ const DOCS=[
 ["UEFI Runtime Services","Firmware services after ExitBootServices","https://uefi.org/specs/UEFI/2.10/08_Services_Runtime_Services.html"],
 ["OSDev Wiki","OS architecture and boot chain community reference","https://wiki.osdev.org/"]
 ];
+const WORKFLOW_DOMAINS=[
+["boot-chain","Boot chain","Boot & firmware","Map reset, firmware, bootloader, kernel entry and handoff responsibilities.","https://wiki.osdev.org/Boot_Sequence"],
+["multiboot2","Multiboot2","Boot & firmware","Define the Multiboot2 header, information tags, alignment, entry contract and GRUB handoff.","https://www.gnu.org/software/grub/manual/multiboot2/multiboot.html"],
+["uefi","UEFI","Boot & firmware","Plan EFI applications, image loading, memory map, boot services and ExitBootServices ordering.","https://uefi.org/specifications"],
+["bios","Legacy BIOS","Boot & firmware","Document legacy reset flow, real mode, firmware services, MBR and protected-mode transition boundaries.","https://wiki.osdev.org/BIOS"],
+["x86-64","x86-64 architecture","CPU & ISA","Define long-mode entry assumptions, canonical addresses, control registers and ABI constraints.","https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html"],
+["i686","i686 architecture","CPU & ISA","Document 32-bit protected-mode execution, segmentation assumptions and 32-bit calling conventions.","https://wiki.osdev.org/Protected_Mode"],
+["aarch64","AArch64 architecture","CPU & ISA","Plan exception levels, register state, address translation and the platform boot contract.","https://developer.arm.com/documentation"],
+["riscv64","RISC-V 64","CPU & ISA","Define privilege modes, CSRs, page translation mode and platform firmware handoff.","https://riscv.org/technical/specifications/"],
+["cpu-features","CPU feature detection","CPU & ISA","Specify instruction discovery, capability flags, fallback policy and feature-dependent code paths.","https://wiki.osdev.org/CPUID"],
+["gdt","Global Descriptor Table","Interrupts & privilege","Document segment descriptors, code/data selectors, TSS descriptors and CPU load sequence.","https://wiki.osdev.org/Global_Descriptor_Table"],
+["idt","Interrupt Descriptor Table","Interrupts & privilege","Define vector ownership, gate types, privilege transitions, error-code handling and exception stubs.","https://wiki.osdev.org/Interrupt_Descriptor_Table"],
+["pic","8259 PIC","Interrupts & privilege","Plan legacy interrupt remapping, masking, end-of-interrupt handling and compatibility behavior.","https://wiki.osdev.org/8259_PIC"],
+["apic","Local and I/O APIC","Interrupts & privilege","Map interrupt routing, local APIC timer, I/O APIC inputs, vector allocation and processor affinity.","https://wiki.osdev.org/APIC"],
+["timers","Clock and timers","Interrupts & privilege","Choose PIT, HPET, APIC timer or TSC roles; define monotonic time and calibration tests.","https://wiki.osdev.org/Timers"],
+["smp","Symmetric multiprocessing","CPU & scheduling","Design processor discovery, startup sequencing, per-CPU state and shared-memory synchronization.","https://wiki.osdev.org/Symmetric_Multiprocessing"],
+["context-switch","Context switching","CPU & scheduling","Specify saved register state, stack ownership, address-space switch and resumption invariants.","https://wiki.osdev.org/Context_Switching"],
+["syscall-abi","System call ABI","Kernel core","Define syscall numbers, argument registers, return conventions, validation and compatibility rules.","https://wiki.osdev.org/System_Calls"],
+["privilege-levels","Privilege levels","Interrupts & privilege","Describe user/kernel boundaries, ring transitions, stack switching and fault isolation.","https://wiki.osdev.org/Privilege_Ring"],
+["pmm","Physical Memory Manager","Memory management","Plan the physical frame allocator, usable memory map, reserved regions, bitmap and allocation invariants.","https://docs.kernel.org/core-api/mm-api.html"],
+["page-tables","Page tables","Memory management","Design paging levels, page sizes, permissions, address-space ownership and mapping lifecycle.","https://wiki.osdev.org/Paging"],
+["virtual-memory","Virtual memory","Memory management","Define address spaces, virtual regions, faults, mapping lifetime and kernel/user separation.","https://docs.kernel.org/mm/"],
+["heap","Kernel heap","Memory management","Plan dynamic allocation API, alignment, fragmentation policy, ownership and failure behavior.","https://docs.kernel.org/core-api/memory-allocation.html"],
+["slab","Slab and object allocators","Memory management","Design object caches, size classes, per-CPU caches, poisoning and allocator diagnostics.","https://docs.kernel.org/mm/slab.html"],
+["numa","NUMA topology","Memory management","Model nodes, CPU locality, memory distance and allocation fallback policy.","https://docs.kernel.org/mm/numa.html"],
+["dma","DMA mapping","Memory & I/O","Specify device-visible addresses, mapping lifetime, direction, alignment and cache synchronization.","https://docs.kernel.org/core-api/dma-api.html"],
+["iommu","IOMMU","Memory & I/O","Plan device DMA isolation, IOVA spaces, mapping permissions and fault reporting.","https://docs.kernel.org/driver-api/vfio.html"],
+["cache-coherency","Cache coherency","Memory & I/O","Document cache line ownership, DMA synchronization and architecture-specific memory ordering.","https://docs.kernel.org/core-api/wrappers/memory-barriers.html"],
+["pci-pcie","PCI and PCIe","Buses & devices","Map enumeration, configuration space, BAR sizing, capabilities, interrupts and driver binding.","https://wiki.osdev.org/PCI"],
+["acpi","ACPI tables","Buses & devices","Plan RSDP discovery, RSDT/XSDT traversal, checksums, MADT, FADT and table lifetime.","https://uefi.org/specifications"],
+["device-tree","Device Tree","Buses & devices","Define compatible strings, address/size cells, interrupt properties and driver matching.","https://devicetree.org/specifications/"],
+["usb","USB host controllers","Buses & devices","Plan xHCI/EHCI controller discovery, transfer rings, endpoint state and enumeration flow.","https://www.usb.org/documents"],
+["hid","Human Interface Devices","Buses & devices","Specify HID report descriptors, usages, input events, key mapping and pointer semantics.","https://www.usb.org/hid"],
+["ps2","PS/2 keyboard and mouse","Buses & devices","Document controller initialization, scan-code sets, IRQ routing and input decoding.","https://wiki.osdev.org/PS/2_Keyboard"],
+["uart","UART and serial","Display & I/O","Define baud rate, FIFO, line status, polling/IRQ mode and debug output contract.","https://wiki.osdev.org/Serial_Ports"],
+["framebuffer","Framebuffer console","Display & graphics","Plan framebuffer discovery, pixel format, pitch, clipping, glyph rendering and mode ownership.","https://wiki.osdev.org/Printing_To_Screen"],
+["gpu","GPU and display adapters","Display & graphics","Compare VGA, Virtio GPU and QXL adapter contracts; separate physical monitor specs from guest GPU devices.","https://www.qemu.org/docs/master/system/devices/virtio/virtio-gpu.html"],
+["virtio","Virtio transport","Buses & devices","Document feature negotiation, device status, virtqueues, descriptors and notification ordering.","https://docs.oasis-open.org/virtio/virtio/"],
+["block-layer","Block I/O layer","Storage & filesystems","Define block device discovery, request queues, sector addressing, completion and error semantics.","https://docs.kernel.org/block/index.html"],
+["nvme","NVMe storage","Storage & filesystems","Plan PCI discovery, admin queue setup, I/O queues, namespaces and command completion.","https://nvmexpress.org/specifications/"],
+["sata-ahci","SATA and AHCI","Storage & filesystems","Document AHCI controller discovery, port state, command lists, DMA and timeout recovery.","https://www.intel.com/content/www/us/en/io/serial-ata/serial-ata.html"],
+["vfs","Virtual File System","Storage & filesystems","Design vnode/inode, dentries, mounts, file operations and filesystem registration.","https://docs.kernel.org/filesystems/vfs.html"],
+["ramfs","RAM filesystem","Storage & filesystems","Plan in-memory inode allocation, directory lookup, read/write semantics and lifetime management.","https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html"],
+["fat32","FAT32 filesystem","Storage & filesystems","Specify BPB parsing, cluster chains, FAT traversal, directory entries and corruption checks.","https://wiki.osdev.org/FAT"],
+["ext2","Ext2 filesystem","Storage & filesystems","Map superblocks, group descriptors, inode tables, block addressing and directory entries.","https://www.kernel.org/doc/html/latest/filesystems/ext2.html"],
+["page-cache","Page cache","Storage & filesystems","Define cache indexing, dirty pages, writeback, invalidation and coherency with block I/O.","https://docs.kernel.org/mm/page_cache.html"],
+["storage-integrity","Storage integrity","Storage & filesystems","Plan checksums, journaling/ordering assumptions, error recovery and crash consistency.","https://docs.kernel.org/filesystems/"],
+["ethernet","Ethernet MAC","Networking","Specify frame buffers, MAC address, link state, receive/transmit rings and packet ownership.","https://docs.kernel.org/networking/"],
+["tcp-ip","TCP/IP stack","Networking","Design packet parsing, routing, ARP/ND, UDP/TCP state and socket-facing interfaces.","https://www.rfc-editor.org/"],
+["network-drivers","Network drivers","Networking","Plan descriptor rings, interrupt moderation, offloads, packet lifetimes and reset behavior.","https://docs.kernel.org/networking/netdevices.html"],
+["scheduler","Scheduler","CPU & scheduling","Define task states, run queues, preemption, time slices, priorities and fairness invariants.","https://docs.kernel.org/scheduler/"],
+["ipc","Inter-process communication","Kernel core","Compare pipes, message queues, shared memory, signals and synchronization semantics.","https://wiki.osdev.org/IPC"],
+["locks","Locks and atomics","Kernel core","Choose spinlocks, mutexes, atomics, lock ordering and interrupt-context rules.","https://docs.kernel.org/locking/"],
+["elf-loader","ELF loader","Kernel core","Specify ELF validation, segments, relocation policy, entry point and user address-space mapping.","https://refspecs.linuxfoundation.org/elf/elf.pdf"],
+["module-loader","Kernel modules","Kernel core","Plan module format, symbols, relocation, dependency resolution and unload safety.","https://docs.kernel.org/kbuild/modules.html"],
+["security","Kernel security model","Security & reliability","Define trust boundaries, attack surface, validation, isolation and safe failure behavior.","https://docs.kernel.org/security/"],
+["capabilities","Capabilities and permissions","Security & reliability","Model authority, credential checks, object permissions and least-privilege transitions.","https://docs.kernel.org/security/"],
+["kernel-logging","Kernel logging","Debug & observability","Define log levels, serial/console sinks, ring buffer behavior and early-boot diagnostics.","https://docs.kernel.org/core-api/printk-basics.html"],
+["panic-dump","Panic and crash dumps","Debug & observability","Plan panic path, bounded diagnostics, register capture, dump format and recovery policy.","https://docs.kernel.org/admin-guide/kdump/"],
+["kconfig","Kconfig","Build & configuration","Organize config symbols, dependencies, defaults, choice groups and architecture-specific options.","https://docs.kernel.org/kbuild/kconfig-language.html"],
+["kbuild","Kbuild","Build & configuration","Define object aggregation, composite objects, external modules and generated dependency files.","https://docs.kernel.org/kbuild/"],
+["linker-abi","Linker script and ABI","Build & configuration","Specify section placement, symbols, alignment, relocation model, entry point and binary interface.","https://sourceware.org/binutils/docs/ld/Scripts.html"],
+["compiler-flags","Compiler and ABI flags","Build & configuration","Choose freestanding flags, code model, stack protector policy, exceptions, RTTI and debug metadata.","https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html"],
+["gdb-qemu","GDB and QEMU debugging","Debug & testing","Plan remote debugging, breakpoints, symbols, reset behavior and reproducible guest states.","https://www.qemu.org/docs/master/system/gdb.html"],
+["ci-test-matrix","CI and test matrix","Debug & testing","Define syntax checks, unit tests, boot tests, architecture gates, artifacts and regression criteria.","https://docs.kernel.org/dev-tools/kunit/index.html"]
+];
+const WORKFLOW_ACTIONS=[
+["architecture-map","Architecture map","Create a component map, boundaries, dependencies and responsibility table."],
+["interface-contract","Interface contract","Specify public functions, structures, ownership, error codes and caller/callee rules."],
+["data-structures","Data structure design","Describe structures, field meaning, alignment, lifetime and invariants."],
+["state-machine","State machine","Define states, transitions, events, invalid transitions and recovery paths."],
+["init-sequence","Initialization sequence","Order initialization phases, prerequisites, rollback behavior and readiness conditions."],
+["implementation-plan","Implementation plan","Break the subsystem into small implementation milestones and explicit dependencies."],
+["header-skeleton","Header/API checklist","Generate a header design checklist for names, types, includes, ABI and documentation."],
+["source-skeleton","Source-file checklist","Generate a source implementation checklist with functions, invariants and unresolved TODOs."],
+["invariants","Invariant checklist","List assumptions that must remain true before, during and after operations."],
+["verification","Verification checklist","Define static checks, build gates, runtime observations and pass/fail evidence."],
+["debug-plan","Debugging plan","Plan logs, trace points, breakpoints, failure reproduction and isolation steps."],
+["test-matrix","Test matrix","Create normal, boundary, invalid-input, regression and failure-recovery cases."],
+["resource-budget","Resource budget","Estimate memory, CPU time, stack, queues, metadata and upper bounds."],
+["threat-review","Safety and threat review","Document trust boundaries, malformed input risks, privilege, isolation and defensive validation."],
+["performance-plan","Performance profile plan","Define measurements, workloads, counters, baselines and bottleneck hypotheses."],
+["documentation","Developer documentation","Create a contributor-facing reference with purpose, interfaces, lifecycle and limitations."]
+];
+const WORKFLOW_TOTAL=WORKFLOW_DOMAINS.length*WORKFLOW_ACTIONS.length;
+const ENGINEERING_WORKFLOWS=WORKFLOW_DOMAINS.flatMap(domain=>WORKFLOW_ACTIONS.map(action=>({
+ key:domain[0]+":"+action[0],domain,action,title:action[1]+" · "+domain[1]
+})));
 const SUBSYSTEMS=[
 ["Physical Memory Manager","Memory","implemented","Bitmap frame allocator: 4 KiB frames, Multiboot2 map, reserved kernel and adjustable PMM cap."],
 ["COM1 serial","Drivers","implemented","Early serial output for QEMU diagnostics."],
@@ -205,9 +293,88 @@ function renderStorage(host){
  host.innerHTML='<div class="studio-grid"><article class="studio-card half"><h3>Storage architecture</h3><p>Select a starter layer. No filesystem or block driver is claimed as runtime-ready in the current kernel.</p><div class="studio-driver-list">'+[["none","No filesystem","Continue kernel bring-up without filesystem."],["vfs","VFS interface","Inode/file/mount operation contract."],["ramfs","RAMFS scaffold","In-memory directory and node starter."],["fat","FAT32 scaffold","Needs block I/O and FAT chain traversal."],["ext2","Ext2 scaffold","Needs block I/O, superblock and inode reader."]].map((x,i)=>'<label class="studio-driver-row"><input type="radio" name="studioStorage" value="'+x[0]+'" '+(i===0?"checked":"")+'><span><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span></label>').join("")+'</div><div class="studio-actions"><button class="studio-btn primary" data-studio-action="generate-storage">Create storage starter</button></div></article><article class="studio-card half"><h3>Storage data flow</h3><div class="studio-pipeline" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="studio-pipeline-step"><b>01</b><strong>Block device</strong><small>Sector I/O, queues, completion.</small></div><div class="studio-pipeline-step"><b>02</b><strong>Filesystem</strong><small>On-disk metadata and directories.</small></div><div class="studio-pipeline-step"><b>03</b><strong>VFS</strong><small>Mount, inode, dentry, operations.</small></div><div class="studio-pipeline-step"><b>04</b><strong>Page cache</strong><small>Cache, writeback and consistency.</small></div></div><div class="studio-note">The boot ISO is not a general-purpose writable filesystem. A guest disk driver and filesystem implementation are separate kernel tasks.</div></article><article class="studio-card wide"><h3>Subsystem status</h3><div class="studio-subsystem-grid">'+SUBSYSTEMS.filter(s=>["Storage","Memory"].includes(s[1])).map(s=>'<article class="studio-subsystem"><div class="studio-device-brand"><h4>'+esc(s[0])+'</h4>'+tag(s[2])+'</div><p>'+esc(s[3])+'</p></article>').join("")+'</div></article></div>';
 }
 function renderToolbox(host){
- const categories=["all",...new Set(TOOLS.map(t=>t[0]))],filtered=TOOLS.filter(t=>(toolFilter==="all"||t[0]===toolFilter)&&(t[1]+" "+t[2]+" "+t[0]).toLowerCase().includes(toolQuery.toLowerCase()));
- host.innerHTML='<article class="studio-card wide"><h3>OS Developer Toolbox</h3><p>Curated catalogue of compilers, assemblers, linkers, emulators, debugging, testing, memory, driver and storage references. External tools are not installed or executed automatically.</p><div class="studio-catalog-tools"><input id="studioToolSearch" class="studio-search" type="search" placeholder="Search tools…" value="'+esc(toolQuery)+'"><label class="studio-filter">Category <select id="studioToolFilter">'+categories.map(c=>'<option value="'+esc(c)+'" '+(c===toolFilter?"selected":"")+'>'+(c==="all"?"All categories":esc(c))+'</option>').join("")+'</select></label><button class="studio-btn" data-studio-action="scan-tools">Scan host tools</button><span class="studio-results-count">'+filtered.length+' / '+TOOLS.length+' entries</span></div><div class="studio-tool-list">'+filtered.map(t=>{const state=toolReport&&toolReport[t[1]];return '<article class="studio-tool"><div class="studio-tool-head"><strong>'+esc(t[1])+'</strong><span class="studio-tool-state">'+(state?(state.available?"FOUND":"MISSING"):"REFERENCE")+'</span></div><small>'+esc(t[0])+' · '+esc(t[2])+'</small><a href="'+t[3]+'" target="_blank" rel="noopener noreferrer">Official documentation ↗</a></article>';}).join("")+'</div><div class="studio-note">Katalog saat ini memiliki '+TOOLS.length+' entri terkurasi. Ini bukan klaim 1.000 executable siap dipakai; scan hanya melaporkan program yang benar-benar terdeteksi pada PATH host.</div></article><article class="studio-card wide"><h3>Core OS development documents</h3><div class="studio-doc-links">'+DOCS.map(d=>'<a class="studio-doc-link" href="'+d[2]+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(d[0])+'</strong><small>'+esc(d[1])+'</small></a>').join("")+'</div></article>';
+ const categories=["all",...new Set(TOOLS.map(t=>t[0]))];
+ const filtered=TOOLS.filter(t=>(toolFilter==="all"||t[0]===toolFilter)&&(t[1]+" "+t[2]+" "+t[0]).toLowerCase().includes(toolQuery.toLowerCase()));
+ const workflowAreas=["all",...new Set(WORKFLOW_DOMAINS.map(d=>d[2]))];
+ const workflows=ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase()));
+ const pageCount=Math.max(1,Math.ceil(workflows.length/24)),page=Math.min(workflowPage,pageCount-1),visible=workflows.slice(page*24,(page+1)*24);
+ const toolProbeKey={
+  "GCC / cross-GCC":"crossCompiler","Clang / LLVM":"clang","GNU Make":"make","NASM":"assembler",
+  "GNU as":"assembler","GNU ld":"linker","LLD":"lld","objcopy":"objcopy","readelf":"readelf",
+  "GNU GRUB":"isoBuilder","xorriso":"xorriso","QEMU System":"qemu","QEMU disk image":"qemuImg"
+ };
+ host.innerHTML=
+ '<article class="studio-card wide"><h3>OS Developer Toolbox</h3><p>Referensi terkurasi untuk compiler, assembler, linker, emulator, debugger, analisis statis, memori, driver, storage dan jaringan. Tautan dokumentasi mengarah ke proyek atau dokumentasi resminya; pemindaian hanya menilai executable yang benar-benar diperiksa Local Service.</p><div class="studio-catalog-tools"><input id="studioToolSearch" class="studio-search" type="search" placeholder="Cari nama tool, fungsi, atau kategori…" value="'+esc(toolQuery)+'"><label class="studio-filter">Kategori <select id="studioToolFilter">'+categories.map(c=>'<option value="'+esc(c)+'" '+(c===toolFilter?"selected":"")+'>'+(c==="all"?"Semua kategori":esc(c))+'</option>').join("")+'</select></label><button class="studio-btn" data-studio-action="scan-tools">Scan tool host</button><span class="studio-results-count">'+filtered.length+' / '+TOOLS.length+' referensi</span></div><div class="studio-tool-list">'+filtered.map(t=>{const key=toolProbeKey[t[1]],probe=key&&toolReport?toolReport[key]:null;return '<article class="studio-tool"><div class="studio-tool-head"><strong>'+esc(t[1])+'</strong><span class="studio-tool-state">'+(probe?(probe.available?"FOUND":"MISSING"):"REFERENCE")+'</span></div><small>'+esc(t[0])+' · '+esc(t[2])+'</small><a href="'+t[3]+'" target="_blank" rel="noopener noreferrer">Dokumentasi resmi ↗</a></article>';}).join("")+'</div><div class="studio-note">Jumlah referensi executable: '+TOOLS.length+'. Label REFERENCE berarti tool belum diperiksa oleh endpoint Local Service; MISSING/FOUND hanya ditampilkan bila endpoint benar-benar mengembalikan hasil untuk tool tersebut.</div></article>'+
+ '<article class="studio-card wide"><div class="studio-workflow-heading"><div><h3>OS Engineering Workflow Library</h3><p>Perpustakaan dokumen kerja per subsistem OS. Kombinasi area dan jenis pekerjaan menghasilkan <strong>'+WORKFLOW_TOTAL.toLocaleString("id-ID")+' template</strong> yang bisa dibuat langsung ke proyek. Template ini adalah dokumen perancangan/checklist, bukan aplikasi executable atau driver yang otomatis berfungsi.</p></div><span class="studio-workflow-count">'+WORKFLOW_TOTAL.toLocaleString("id-ID")+' TEMPLATES</span></div><div class="studio-catalog-tools"><input id="studioWorkflowSearch" class="studio-search" type="search" placeholder="Cari memory manager, APIC, PCIe, VFS, ELF loader…" value="'+esc(workflowQuery)+'"><label class="studio-filter">Area <select id="studioWorkflowCategory">'+workflowAreas.map(c=>'<option value="'+esc(c)+'" '+(c===workflowCategory?"selected":"")+'>'+(c==="all"?"Semua area":esc(c))+'</option>').join("")+'</select></label><span class="studio-results-count">'+workflows.length.toLocaleString("id-ID")+' hasil</span></div><div class="studio-workflow-grid">'+visible.map(w=>'<article class="studio-workflow-card"><div class="studio-workflow-card-meta"><span>'+esc(w.domain[2])+'</span><span>'+esc(w.action[0])+'</span></div><strong>'+esc(w.title)+'</strong><p>'+esc(w.domain[3])+'</p><button class="studio-btn" type="button" data-studio-workflow="'+esc(w.key)+'">Buat dokumen di proyek →</button></article>').join("")+'</div><div class="studio-workflow-pagination"><span>Halaman '+(page+1)+' / '+pageCount+' · Menampilkan '+(visible.length?(page*24+1):0)+'–'+(page*24+visible.length)+' dari '+workflows.length+'</span><div><button class="studio-btn" type="button" data-studio-action="workflow-prev" '+(page===0?"disabled":"")+'>Sebelumnya</button><button class="studio-btn" type="button" data-studio-action="workflow-next" '+(page>=pageCount-1?"disabled":"")+'>Berikutnya</button></div></div><div class="studio-note">Pilih satu kartu untuk membuat file Markdown di <code>docs/engineering/workflows/</code>. Isi template memuat ruang lingkup, kontrak, langkah kerja, checklist verifikasi, risiko, metrik dan referensi untuk subsistem yang dipilih. File tersimpan bersama proyek melalui IndexedDB.</div></article>'+
+ '<article class="studio-card wide"><h3>Core OS development documents</h3><div class="studio-doc-links">'+DOCS.map(d=>'<a class="studio-doc-link" href="'+d[2]+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(d[0])+'</strong><small>'+esc(d[1])+'</small></a>').join("")+'</div></article>';
 }
+async function createWorkflowDocument(key){
+ const item=ENGINEERING_WORKFLOWS.find(w=>w.key===key);
+ if(!item){notify("Template tidak ditemukan","Muat ulang Architecture Studio lalu coba lagi.");return;}
+ const domain=item.domain,action=item.action;
+ const path="docs/engineering/workflows/"+domain[0]+"/"+action[0]+".md";
+ const markdown=[
+ "# "+action[1]+": "+domain[1],
+ "",
+ "**Area:** "+domain[2],
+ "",
+ "## Tujuan",
+ action[2],
+ "",
+ "## Ruang lingkup subsistem",
+ domain[3],
+ "",
+ "## Konteks arsitektur",
+ "- Arsitektur target proyek: "+(project()?.config?.architecture||settings().defaultArchitecture||"belum dipilih"),
+ "- Boot protocol / firmware: "+(project()?.config?.bootloader||settings().defaultBootloader||"belum dipilih")+" / "+(project()?.config?.firmware||settings().defaultFirmware||"belum dipilih"),
+ "- Komponen yang sudah tersedia dan yang masih scaffold harus dipisahkan secara eksplisit.",
+ "",
+ "## Desain dan keputusan",
+ "- [ ] Tuliskan prasyarat dan komponen yang menjadi dependensi.",
+ "- [ ] Tentukan pemilik data, lifetime objek, dan aturan ownership.",
+ "- [ ] Definisikan kontrak API, nilai balik, error path, dan batas privilege.",
+ "- [ ] Tentukan urutan initialization dan kondisi siap.",
+ "- [ ] Catat keputusan yang belum tervalidasi.",
+ "",
+ "## Rencana implementasi",
+ "1. Petakan struktur data dan kontrak header.",
+ "2. Implementasikan satu jalur minimal yang dapat diuji.",
+ "3. Tambahkan validasi input, pemeriksaan batas dan recovery path.",
+ "4. Hubungkan dengan subsystem lain hanya setelah kontraknya stabil.",
+ "5. Dokumentasikan batas kemampuan dan pekerjaan lanjutan.",
+ "",
+ "## Invariants / acceptance criteria",
+ "- [ ] Tidak membaca atau menulis di luar rentang memori/perangkat yang diizinkan.",
+ "- [ ] Alignment, ukuran, dan tipe data konsisten dengan target ABI.",
+ "- [ ] Kegagalan dilaporkan melalui error code atau log yang dapat ditelusuri.",
+ "- [ ] Tidak menandai stub, mock atau scaffold sebagai implementasi aktif.",
+ "- [ ] Semua dependency dan konfigurasi build dinyatakan eksplisit.",
+ "",
+ "## Test plan",
+ "- [ ] Static checks / compiler warnings.",
+ "- [ ] Normal-path test pada emulator target.",
+ "- [ ] Boundary case dan malformed input.",
+ "- [ ] Failure injection / unavailable device path.",
+ "- [ ] Regression test terhadap boot dan subsystem yang bergantung.",
+ "",
+ "## Risiko dan pertanyaan terbuka",
+ "- [ ] Periksa concurrency, reentrancy, interrupt context dan lock ordering bila relevan.",
+ "- [ ] Periksa cache coherency, DMA dan lifetime buffer bila melibatkan perangkat.",
+ "- [ ] Periksa backward compatibility dan migrasi konfigurasi.",
+ "",
+ "## Referensi",
+ "- "+domain[4],
+ "- QEMU: https://www.qemu.org/docs/master/system/",
+ "- Linux kernel documentation: https://docs.kernel.org/",
+ "",
+ "## Status",
+ "Belum diimplementasikan. Dokumen ini adalah template kerja yang harus diisi dan diverifikasi oleh pengembang."
+ ].join("\n");
+ const ok=await API().createFile(path,markdown,{open:true});
+ if(ok)notify("Dokumen workflow dibuat",path);
+ else notify("Dokumen belum dibuat","Path mungkin sudah ada. Buka file yang sudah tersedia atau gunakan nama proyek lain.");
+}
+
 async function applyTarget(){
  const p=project(),arch=window.KernoStudioPendingArchitecture|| (p&&p.config.architecture)||settings().defaultArchitecture||"x86_64";
  const patch={architecture:arch,firmware:$("#studioFirmware").value,bootloader:$("#studioBootloader").value,kernelLanguage:$("#studioLanguage").value,qemu:{machine:["aarch64","riscv64"].includes(arch)?"virt":($("#studioMachine").value||"q35")}};
@@ -268,6 +435,7 @@ function handleClick(e){
  const tab=e.target.closest("[data-studio-tab]");if(tab){openTab(tab.dataset.studioTab);return;}
  const target=e.target.closest("[data-studio-target]");if(target){window.KernoStudioPendingArchitecture=target.dataset.studioTarget;$$("[data-studio-target]").forEach(b=>b.setAttribute("aria-pressed",String(b===target)));if($("#studioFirmware")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioFirmware").value="uefi";if($("#studioBootloader")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioBootloader").value="uefi-app";if($("#studioMachine")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioMachine").value="virt";return;}
  const device=e.target.closest("[data-studio-device]");if(device){selectDevice(device.dataset.studioDevice);return;}
+ const workflow=e.target.closest("[data-studio-workflow]");if(workflow){createWorkflowDocument(workflow.dataset.studioWorkflow);return;}
  const action=e.target.closest("[data-studio-action]");if(!action)return;
  if(action.dataset.studioAction==="apply-target")applyTarget();
  if(action.dataset.studioAction==="apply-machine")applyMachine();
@@ -276,10 +444,20 @@ function handleClick(e){
  if(action.dataset.studioAction==="generate-drivers")generateDrivers();
  if(action.dataset.studioAction==="generate-storage")generateStorage();
  if(action.dataset.studioAction==="scan-tools")scanTools();
+ if(action.dataset.studioAction==="workflow-prev"){workflowPage=Math.max(0,workflowPage-1);renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(action.dataset.studioAction==="workflow-next"){workflowPage=Math.min(Math.ceil(ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase())).length/24)-1,workflowPage+1);renderToolbox($('[data-studio-panel=toolbox]'));}
 }
-function handleInput(e){if(e.target.id==="studioDeviceSearch"){deviceQuery=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}if(e.target.id==="studioToolSearch"){toolQuery=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}}
-function handleChange(e){if(e.target.id==="studioDeviceFilter"){deviceFilter=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}if(e.target.id==="studioToolFilter"){toolFilter=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}}
-function render(){renderShell();try{selectedDevice=selectedDevice||localStorage.getItem("kerno-studio-device-profile")||"";}catch(_){}renderActive();}
+function handleInput(e){
+ if(e.target.id==="studioDeviceSearch"){deviceQuery=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
+ if(e.target.id==="studioToolSearch"){toolQuery=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(e.target.id==="studioWorkflowSearch"){workflowQuery=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
+}
+function handleChange(e){
+ if(e.target.id==="studioDeviceFilter"){deviceFilter=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
+ if(e.target.id==="studioToolFilter"){toolFilter=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(e.target.id==="studioWorkflowCategory"){workflowCategory=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
+}
+function render(){renderShell();try{selectedDevice=selectedDevice||localStorage.getItem("kerno-studio-device-profile")||"dell-u2723qe";}catch(_){selectedDevice=selectedDevice||"dell-u2723qe";}renderActive();renderMachineReference();}
 function setTitleRename(){
  const el=$("#activeProjectName");if(!el||el.dataset.studioRename==="1")return;
  el.dataset.studioRename="1";el.title="Klik untuk mengganti nama proyek";el.style.cursor="text";
