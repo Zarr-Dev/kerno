@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./enhancements.css">
+  <link rel="stylesheet" href="./studio.css">
   <script src="./local-agent.js"></script>
 </head>
 <body>
@@ -221,7 +222,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     <header class="app-topbar">
       <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
       <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
-      <nav class="workspace-nav"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
+      <nav class="workspace-nav"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="architecture" type="button">Architecture</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
       <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
 
@@ -266,6 +267,8 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
       </div>
     </section>
 
+    <section class="workspace-view hidden" id="architectureWorkspace" aria-label="Architecture Studio"></section>
+
     <section class="workspace-view hidden" id="buildWorkspace">
       <div class="build-layout">
         <div class="build-overview"><span class="section-kicker" data-i18n="build.kicker">TOOLCHAIN NATIVE</span><h1 data-i18n="buildConfiguration">Build configuration</h1><p data-i18n="buildConfigurationDesc">Review the project target before invoking the connected native build service.</p><div class="build-config-grid"><div><span data-i18n="build.target">Target</span><strong id="buildTarget">x86_64</strong></div><div><span data-i18n="build.bootloader">Bootloader</span><strong id="buildBootloader">GRUB</strong></div><div><span data-i18n="build.language">Bahasa kernel</span><strong id="buildLanguage">C++</strong></div><div><span data-i18n="build.output">Format keluaran</span><strong>ISO / ELF</strong></div></div><div class="build-actions"><button class="primary-button" id="runBuildButton" data-i18n="build.run">Jalankan build native</button><button class="quiet-button" id="openSettingsFromBuild" data-i18n="build.configure">Konfigurasi toolchain</button></div><p class="build-disclaimer" data-i18n="build.disclaimer">Build hanya dinyatakan berhasil setelah layanan lokal mengembalikan artefak yang telah diverifikasi dan status proses yang sukses.</p></div>
@@ -282,5 +285,6 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <script type="module" src="./novnc-client.js"></script>
   <script src="./script.js"></script>
   <script src="./enhancements.js"></script>
+  <script src="./studio.js"></script>
 </body>
 </html>
