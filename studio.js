@@ -540,7 +540,7 @@ function handleChange(e){
 }
 function render(){renderShell();try{selectedDevice=selectedDevice||localStorage.getItem("kerno-studio-device-profile")||"dell-u2723qe";}catch(_){selectedDevice=selectedDevice||"dell-u2723qe";}renderActive();renderMachineReference();}
 function setTitleRename(){
- const el=$("#activeProjectName");if(!el||el.dataset.studioRename==="1")return;
+ const el=$("#activeProjectName");if(!el||el.tagName!=="BUTTON"||el.dataset.studioRename==="1")return;
  el.dataset.studioRename="1";el.title="Klik untuk mengganti nama proyek";el.style.cursor="text";
  const begin=()=>{
   const p=project();if(!p||el.dataset.editing==="1")return;
