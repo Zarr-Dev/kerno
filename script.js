@@ -633,6 +633,93 @@ function translateWizardControls(){
  if(cpuMax)cpuMax.textContent=id?"32 vCPU · Maksimum":"32 vCPU · Maximum";
  if($("#wizardProgress"))$("#wizardProgress").setAttribute("aria-label",id?"Progres penyusunan proyek":"Project setup progress");
 }
+function localizeSettingsFields(){
+ const host=$("#settingsFields");if(!host)return;
+ const id=activeLocale()==="id";
+ const copy={
+  "Workspace behavior":"Perilaku workspace","Project limits":"Batas proyek","Interface appearance":"Tampilan antarmuka",
+  "Global language":"Bahasa antarmuka","Typography and layout":"Tipografi dan tata letak","Assembly workspace":"Workspace Assembly",
+  "Syntax highlighting palette":"Palet pewarnaan sintaks","Editing behavior":"Perilaku penyuntingan",
+  "Code intelligence and feedback":"Bantuan kode dan umpan balik","New project defaults":"Default proyek baru",
+  "Reservation estimate":"Estimasi penggunaan memori","Native toolchain executables":"Executable toolchain native",
+  "Automatic save":"Penyimpanan otomatis","Save source changes after the selected idle delay.":"Simpan perubahan source setelah jeda yang dipilih.",
+  "Save delay":"Jeda penyimpanan","Debounce interval before writing changes to IndexedDB.":"Jeda sebelum perubahan ditulis ke IndexedDB.",
+  "Confirm destructive actions":"Konfirmasi tindakan destruktif","Ask before deleting projects or clearing local data.":"Minta konfirmasi sebelum menghapus proyek atau data lokal.",
+  "Startup screen":"Layar saat dibuka","Choose what opens after Kerno starts.":"Pilih halaman yang dibuka saat Kerno dimulai.",
+  "Default project template":"Template proyek default","Used when opening the New Project wizard.":"Digunakan saat membuka wizard proyek baru.",
+  "Maximum source size":"Ukuran source maksimum","The local execution bridge accepts up to 20 MiB of text source per project.":"Jembatan eksekusi lokal menerima hingga 20 MiB source teks per proyek.",
+  "Per-file limit":"Batas ukuran per file","Large binary artifacts are kept out of the source editor.":"Artefak biner besar tidak dimasukkan ke editor source.",
+  "Storage engine":"Mesin penyimpanan","Projects and settings remain in this browser profile.":"Proyek dan pengaturan disimpan dalam profil browser ini.",
+  "Color theme":"Tema warna","Applied across the Project Hub, settings, workspace and source editor.":"Diterapkan pada Project Hub, pengaturan, workspace, dan editor source.",
+  "Accent color":"Warna aksen","Used for selection, focus and active controls.":"Digunakan untuk seleksi, fokus, dan kontrol aktif.",
+  "Interface density":"Kepadatan antarmuka","Controls vertical spacing in panels and settings.":"Mengatur jarak vertikal pada panel dan pengaturan.",
+  "Interface scale":"Skala antarmuka","Increase text and controls together.":"Memperbesar teks dan kontrol secara bersamaan.",
+  "Animation profile":"Profil animasi","Choose how much visual motion Kerno uses.":"Pilih intensitas gerakan visual di Kerno.",
+  "Force reduced motion":"Paksa gerakan minimal","Accessibility override for motion-sensitive users.":"Pengaturan aksesibilitas bagi pengguna yang sensitif terhadap gerakan.",
+  "Interface language":"Bahasa antarmuka","Pilih Bahasa Indonesia atau English untuk antarmuka Project Hub dan Kerno Academy.":"Choose Indonesian or English for the Project Hub and Kerno Academy interface.",
+  "Source languages":"Bahasa source","Syntax highlighting and editor support.":"Pewarnaan sintaks dan dukungan editor.",
+  "Native kernel build":"Build kernel native","Python is editor-supported for scripts and tools, but is not compiled into the current freestanding kernel target.":"Python didukung editor untuk script dan tool, tetapi tidak dikompilasi ke target kernel freestanding saat ini.",
+  "Editor font family":"Keluarga font editor","Choose an installed monospaced font.":"Pilih font monospace yang terpasang.",
+  "Editor font size":"Ukuran font editor","Changes the source editor and split editor.":"Mengubah ukuran teks editor source dan editor terpisah.",
+  "Tab width":"Lebar tab","Spaces inserted by the Tab key.":"Jumlah spasi yang dimasukkan tombol Tab.",
+  "Word wrap":"Lipat baris","Wrap long source lines without changing file content.":"Lipat baris source yang panjang tanpa mengubah isi file.",
+  "Line numbers":"Nomor baris","Show line numbers in the source editor.":"Tampilkan nomor baris pada editor source.",
+  "Minimap":"Peta mini","Show a compact overview of the open source file.":"Tampilkan ringkasan visual file source yang terbuka.",
+  "Assembly font family":"Keluarga font Assembly","A separate monospaced face for NASM and GNU AS source.":"Font monospace khusus untuk source NASM dan GNU AS.",
+  "Assembly font size":"Ukuran font Assembly","Applied only when an Assembly model is active.":"Diterapkan hanya saat file Assembly sedang aktif.",
+  "Comments":"Komentar","Keywords":"Kata kunci","Instructions":"Instruksi","Directives":"Direktif","Registers":"Register","Strings":"String","Numbers":"Angka","Labels":"Label","Types":"Tipe",
+  "Cursor style":"Bentuk kursor","Choose the insertion cursor shape.":"Pilih bentuk kursor pengetikan.",
+  "Smooth scrolling":"Gulir halus","Interpolate scrolling in the source editor.":"Menghaluskan gerakan gulir pada editor source.",
+  "Bracket pair colors":"Warna pasangan kurung","Colorize matching bracket pairs.":"Beri warna berbeda pada pasangan tanda kurung.",
+  "Whitespace marks":"Penanda spasi","Control when spaces and tabs are visible.":"Atur kapan spasi dan tab terlihat.",
+  "Live structural diagnostics":"Diagnostik struktur langsung","Highlight unmatched brackets and unfinished strings while typing.":"Tandai kurung yang tidak berpasangan dan string yang belum selesai saat mengetik.",
+  "Language snippets and completion":"Snippet dan pelengkapan bahasa","Contextual suggestions for C, C++, Python and Assembly.":"Saran kontekstual untuk C, C++, Python, dan Assembly.",
+  "CPU architecture":"Arsitektur CPU","Architecture selected for this project.":"Arsitektur yang dipilih untuk proyek ini.",
+  "Firmware":"Firmware","Boot firmware for the target machine.":"Firmware boot untuk target mesin.",
+  "Bootloader":"Bootloader","Boot protocol and handoff layer.":"Protokol boot dan lapisan handoff.",
+  "Kernel language":"Bahasa kernel","Primary freestanding kernel implementation language.":"Bahasa utama untuk implementasi kernel freestanding.",
+  "Optimization profile":"Profil optimasi","Native compiler optimization level.":"Tingkat optimasi compiler native.",
+  "Default architecture":"Arsitektur default","Used the next time you create a project.":"Digunakan saat membuat proyek berikutnya.",
+  "Default firmware":"Firmware default","Initial firmware selection for new projects.":"Pilihan firmware awal untuk proyek baru.",
+  "Default bootloader":"Bootloader default","Initial bootloader selection for new projects.":"Pilihan bootloader awal untuk proyek baru.",
+  "Guest RAM (MiB)":"RAM guest (MiB)","Memory assigned to the QEMU guest, not physical host memory.":"Memori yang dialokasikan untuk guest QEMU, bukan RAM fisik host.",
+  "PMM address cap (MiB)":"Batas alamat PMM (MiB)","Upper address limit used by the physical-frame bitmap allocator.":"Batas alamat tertinggi yang digunakan bitmap allocator physical frame.",
+  "Kernel heap budget (MiB)":"Anggaran heap kernel (MiB)","Planning budget only; runtime heap allocator is not yet active.":"Hanya anggaran perencanaan; heap allocator runtime belum aktif.",
+  "Initial stack budget (KiB)":"Anggaran stack awal (KiB)","Budget for early boot stacks.":"Anggaran stack pada tahap awal boot.",
+  "Page size target":"Target ukuran halaman","Target granularity for paging configuration.":"Granularitas target untuk konfigurasi paging.",
+  "Kernel link base":"Alamat dasar linker kernel","Hexadecimal physical/virtual link base.":"Alamat dasar link fisik/virtual dalam heksadesimal.",
+  "QEMU executable":"Executable QEMU","Native QEMU binary resolved by the local service.":"Biner QEMU native yang ditemukan oleh layanan lokal.",
+  "Machine model":"Model mesin","Virtual motherboard or platform.":"Motherboard atau platform virtual.",
+  "CPU model":"Model CPU","Virtual CPU feature model.":"Model fitur CPU virtual.",
+  "Display adapter":"Adapter display","Guest virtual GPU, separate from physical display reference models.":"GPU virtual guest, terpisah dari model layar fisik pada katalog referensi.",
+  "Initial GRUB display mode":"Mode display GRUB awal","Requested initial framebuffer mode; guest support is still required.":"Mode framebuffer awal yang diminta; guest tetap harus mendukungnya.",
+  "USB absolute pointer":"Pointer absolut USB","Improves pointer mapping through VNC.":"Meningkatkan pemetaan pointer melalui VNC.",
+  "Virtual CPUs":"CPU virtual","Number of guest processor cores.":"Jumlah inti prosesor guest.",
+  "VNC port":"Port VNC","Loopback VNC display port.":"Port display VNC pada loopback.",
+  "Acceleration":"Akselerasi","Host acceleration backend.":"Backend akselerasi host.",
+  "Network adapter":"Adapter jaringan","Network exposure for the guest.":"Akses jaringan untuk guest.",
+  "NASM assembler":"Assembler NASM","Assembler used for x86 assembly entry files.":"Assembler untuk file entry Assembly x86.",
+  "C++ cross compiler":"Cross-compiler C++","Compiler target must report x86_64-elf.":"Target compiler harus melaporkan x86_64-elf.",
+  "C cross compiler":"Cross-compiler C","Separate C compiler for .c translation units.":"Compiler C terpisah untuk unit translasi .c.",
+  "Linker":"Linker","Target ELF linker.":"Linker ELF untuk target.",
+  "GRUB ISO builder":"Pembuat ISO GRUB","Usually grub-mkrescue.":"Biasanya grub-mkrescue.",
+  "Lightweight editor assistance is local. Native compiler diagnostics remain the source of truth for build errors.":"Bantuan editor bersifat lokal. Diagnostik compiler native tetap menjadi acuan utama untuk kesalahan build.",
+  "Off":"Mati","On":"Aktif","Hidden":"Tersembunyi","On selection":"Saat dipilih","At boundaries":"Pada batas","Always":"Selalu",
+  "Line":"Garis","Block":"Blok","Underline":"Garis bawah",
+  "Debug · -O0":"Debug · -O0","Size · -Os":"Ukuran · -Os","Speed · -O2":"Kecepatan · -O2",
+  "General":"Umum","Appearance":"Tampilan","Language":"Bahasa","Editor":"Editor",
+  "OS & Architecture":"OS & Arsitektur","Memory":"Memori","QEMU & Emulator":"QEMU & Emulator",
+  "Toolchain":"Toolchain","Storage & Data":"Penyimpanan & Data","Advanced":"Lanjutan",
+  "Boot & Firmware":"Boot & Firmware","Diagnostics":"Diagnostik","Accessibility":"Aksesibilitas",
+  "Keyboard & Shortcuts":"Keyboard & Pintasan"
+ };
+ const reverse=Object.fromEntries(Object.entries(copy).map(([en,idValue])=>[idValue,en]));
+ const map=id?copy:reverse;
+ const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{const key=node.nodeValue.trim();if(map[key])node.nodeValue=node.nodeValue.replace(key,map[key]);});
+ host.querySelectorAll("option").forEach(option=>{const key=option.textContent.trim();if(map[key])option.textContent=map[key];});
+}
 function translate(){
   const locale=activeLocale(),copy=UI_COPY[locale]||UI_COPY.en;
   $$("[data-i18n]").forEach(node=>{const key=node.dataset.i18n,value=copy[key]??tr(key);if(value!==undefined&&value!==key)node.textContent=value;});
@@ -645,6 +732,8 @@ function translate(){
   refreshEditorLabels();
   translateWizardControls();
   renderWizardStep();
+  localizeSettingsFields();
+  document.dispatchEvent(new Event("kerno-language-change"));
 }
 function notify(title,detail,type){
   const region=$("#toastRegion");
@@ -2649,6 +2738,7 @@ async function renderSettings(category){
     for(const [english,indonesian] of Object.entries(dictionary))html=html.split(english).join(indonesian);
   }
   host.innerHTML=html;
+  localizeSettingsFields();
   host.onchange=settingChanged;
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
