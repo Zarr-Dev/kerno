@@ -958,7 +958,7 @@ f["boot/interrupts.asm"]=[
 ].join("\n");
 if(c.bootloader==="grub"){
 f["boot/grub.cfg"]=x86?[
-"set timeout="+Number((c.boot||{}).grubTimeout??3),"set default="+Number((c.boot||{}).grubDefault??0),"","menuentry '"+c.name+"' {",
+"set timeout="+Number((c.boot||{}).grubTimeout??3),"set default="+Number((c.boot||{}).grubDefault??0),"set gfxmode="+String((c.qemu||{}).displayMode||"1024x768x32"),"set gfxpayload=keep","","menuentry '"+c.name+"' {",
 "    multiboot2 /boot/kernel.elf"+(((c.boot||{}).kernelCommandLine||"").trim()?" "+String(c.boot.kernelCommandLine).trim():""),"    boot","}",""
 ].join("\n"):[
 "# Kerno scaffold only: this target does not yet have a validated GRUB handoff.",
@@ -1066,7 +1066,10 @@ f["src/serial."+ext]=[
 f["src/pmm."+ext]=[
 "#include <stdint.h>","#include \"kernel/boot.h\"","#include \"kernel/pmm.h\"","#include \"kernel/memory.h\"",
 "#define KERNO_FRAME_SIZE 4096ULL",
-"#define KERNO_PMM_LIMIT (1ULL<<30)",
+"#ifndef KERNO_PMM_LIMIT_MIB",
+"#define KERNO_PMM_LIMIT_MIB "+Number((c.memory||{}).pmmLimitMiB||Math.min((c.memory||{}).guestMiB||512,1024))+"ULL",
+"#endif",
+"#define KERNO_PMM_LIMIT ((uint64_t)KERNO_PMM_LIMIT_MIB*1024ULL*1024ULL)",
 "#define KERNO_FRAME_COUNT (KERNO_PMM_LIMIT/KERNO_FRAME_SIZE)",
 "#define KERNO_BITMAP_BYTES (KERNO_FRAME_COUNT/8ULL)",
 "extern uint8_t __kernel_start;","extern uint8_t __kernel_end;",
