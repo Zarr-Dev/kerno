@@ -71,6 +71,9 @@ jobs:
           if (!studio.includes('el.tagName!=="BUTTON"')) {
             throw new Error('Project rename observer must ignore the temporary input element.');
           }
+          if (!studio.includes('<option value="virt">virt · ARM/RISC-V scaffold</option>')) {
+            throw new Error('Architecture Studio must expose the virt platform for ARM64/RISC-V scaffolds.');
+          }
 
 
           const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
