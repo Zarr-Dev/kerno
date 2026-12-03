@@ -103,6 +103,11 @@ body.light-theme {
   background: #f3f7f6;
   color: #23352f;
 }
+body.light-theme .tutorial-screen,
+body.light-theme .app-screen {
+  color:#23352f;
+  background:#f3f7f6;
+}
 body.light-theme .welcome-screen {
   background:
     radial-gradient(ellipse at 78% 10%, rgba(110,166,140,.16), transparent 38%),
