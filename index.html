@@ -234,13 +234,13 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
             <div class="wizard-resource-card">
               <div class="wizard-resource-top"><label class="field-label" for="guestMemoryRange" data-i18n="guestMemory">Guest RAM (MiB)</label><output id="guestMemoryOutput">512 MiB</output></div>
               <input class="wizard-range" type="range" id="guestMemoryRange" min="64" max="32768" step="64" value="512">
-              <div class="wizard-range-labels"><span>64 MiB · Minimum</span><span>32 GiB · Maximum</span></div>
+              <div class="wizard-range-labels"><span id="wizardRangeMinimumLabel">64 MiB · Minimum</span><span id="wizardRangeMaximumLabel">32 GiB · Maximum</span></div>
               <div class="wizard-number-row"><label for="guestMemoryInput" data-i18n="wizard.exactValue">Exact value (MiB)</label><input class="text-field" type="number" id="guestMemoryInput" min="64" max="32768" step="64" value="512"></div>
             </div>
             <div class="wizard-resource-card">
               <div class="wizard-resource-top"><label class="field-label" for="cpuCountRange" data-i18n="virtualCpus">Virtual CPUs</label><output id="cpuCountOutput">2 vCPU</output></div>
               <input class="wizard-range" type="range" id="cpuCountRange" min="1" max="32" step="1" value="2">
-              <div class="wizard-range-labels"><span>1 vCPU · Minimum</span><span>32 vCPU · Maximum</span></div>
+              <div class="wizard-range-labels"><span id="wizardCpuMinimumLabel">1 vCPU · Minimum</span><span id="wizardCpuMaximumLabel">32 vCPU · Maximum</span></div>
               <div class="wizard-number-row"><label for="cpuCountInput" data-i18n="wizard.exactValue">Exact value</label><input class="text-field" type="number" id="cpuCountInput" min="1" max="32" step="1" value="2"></div>
             </div>
             <p class="wizard-field-hint" data-i18n="wizard.resourceHint">Large guest allocations require sufficient free RAM and CPU capacity on the host. A slider does not reserve host resources.</p>
