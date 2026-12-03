@@ -30,6 +30,7 @@ jobs:
       - name: Validate browser JavaScript
         run: |
           node --check script.js
+  node --check enhancements.js
           node --check local-agent.js
           node --input-type=module --check < novnc-client.js
 
