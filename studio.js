@@ -5,10 +5,11 @@ const API=()=>window.KernoWorkspaceAPI;
 let activeTab="overview", deviceFilter="all", deviceQuery="", toolFilter="all", toolQuery="", selectedArch="x86_64", selectedDevice="", toolReport=null;
 const DEVICE=[
 {id:"dell-u2723qe",kind:"monitor",form:"modern",brand:"DELL",name:"UltraSharp U2723QE",size:"27 inci",panel:"IPS Black · LED-backlit LCD",resolution:"3840 × 2160 4K",refresh:"60 Hz",brightness:"400 cd/m²",ratio:"16:9",detail:"Kontras 2.000:1, hub USB-C dan Power Delivery 90 W.",image:"https://images.tokopedia.net/img/cache/900/VqbcmM/2023/6/10/de7e48ba-bcc6-4ee4-8760-e03d4df75b16.jpg",url:"https://www.dell.com/en-us/shop/dell-ultrasharp-27-4k-usb-c-hub-monitor-u2723qe/apd/210-bdpf/",source:"Dell"},
-{id:"samsung-g93sd",kind:"monitor",form:"modern",brand:"SAMSUNG",name:"Odyssey OLED G9 G93SD",size:"49 inci",panel:"OLED · 1800R curved",resolution:"5120 × 1440 DQHD",refresh:"240 Hz",brightness:"250 cd/m² typical",ratio:"32:9",detail:"0,03 ms GTG; active area 1.196,7 × 339,2 mm; OLED Glare Free.",url:"https://www.samsung.com/id/monitors/gaming/odyssey-oled-g9-g93sd-49-inch-oled-dual-qhd-ls49dg930sexxd/",source:"Samsung"},
+{id:"samsung-g93sd",kind:"monitor",form:"modern",brand:"SAMSUNG",name:"Odyssey OLED G9 G93SD",size:"49 inci",panel:"OLED · 1800R curved",resolution:"5120 × 1440 DQHD",refresh:"240 Hz",brightness:"250 cd/m² typical",ratio:"32:9",detail:"0,03 ms GTG; area aktif 1.196,7 × 339,2 mm; OLED Glare Free. Monitor super-ultrawide 32:9.",image:"https://images.samsung.com/is/image/samsung/p6pim/be_fr/ls49dg934suxen/gallery/be-fr-odyssey-oled-g9-g93sd-ls49dg934suxen-542849903",url:"https://www.samsung.com/id/monitors/gaming/odyssey-oled-g9-g93sd-49-inch-oled-dual-qhd-ls49dg930sexxd/",source:"Samsung"},
 {id:"apple-studio",kind:"monitor",form:"modern",brand:"APPLE",name:"Studio Display",size:"27 inci",panel:"Retina 5K · LED-backlit LCD",resolution:"5120 × 2880",refresh:"60 Hz",brightness:"600 nit",ratio:"16:9",detail:"218 ppi, P3 wide colour, True Tone, kamera 12 MP dan enam speaker.",image:"https://www.ktronix.com/medias/195951064697-001-750Wx750H?context=bWFzdGVyfGltYWdlc3wxOTA4OHxpbWFnZS93ZWJwfGFHUXpMMmc1WWk4eE5UVTVNamc0TVRJeU5UYzFPQzh4T1RVNU5URXdOalEyT1RkZk1EQXhYemMxTUZkNE56VXdTQXw1ZWM1MjQzMjk1ODI5NWQ5MTYxMmE4N2VhODk4Y2FmMTViODlhZTc2Yjc4MDVlODg5OTk4MDZkZDVmZTgxNTFh",url:"https://www.apple.com/id/studio-display/specs/",source:"Apple"},
-{id:"sony-f520",kind:"monitor",form:"crt",brand:"SONY",name:"Trinitron GDM-F520",size:"21 inci (19,8 viewable)",panel:"FD Trinitron CRT · aperture grille 0,22 mm",resolution:"Maks. 2048 × 1536",refresh:"85 Hz at max resolution",brightness:"Analog RGB · 0,7 Vp-p",ratio:"4:3 / 5:4 area",detail:"Recommended 1600 × 1200 @ 85 Hz; horizontal scan 30–137 kHz.",image:"https://static-data2.manualslib.com/product-images/0f2/904901/sony-gdm-f520-trinitron-monitor.jpg",url:"https://www.sony.jp/cat/products/GDM-F520/spec.html",source:"Sony"},
-{id:"lg-c4-42",kind:"tv",form:"tv",brand:"LG",name:"OLED evo C4 · OLED42C4PSA",size:"42 inci",panel:"4K OLED · pixel dimming",resolution:"3840 × 2160",refresh:"120 Hz native · VRR up to 144 Hz",brightness:"OLED HDR",ratio:"16:9",detail:"α9 AI Processor 4K Gen7, 4× HDMI 2.1, 4K 120 fps, webOS 24.",url:"https://www.lg.com/id/tv-soundbars/oled-evo/oled42c4psa/",source:"LG"},
+{id:"sony-f520",kind:"monitor",form:"crt",brand:"SONY",name:"Trinitron GDM-F520",size:"21 inci (19,8 inci area terlihat)",panel:"FD Trinitron CRT · aperture grille",resolution:"Bergantung mode sinyal dan timing",refresh:"Bergantung resolusi dan horizontal scan",brightness:"Tidak dicantumkan pada ringkasan spesifikasi ini",ratio:"4:3 / CRT",detail:"Contoh monitor tabung profesional. Resolusi, refresh, dan ukuran area gambar harus dicocokkan dengan manual model yang tepat; katalog ini tidak menebak satu mode maksimum.",image:"https://static-data2.manualslib.com/product-images/0f2/904901/sony-gdm-f520-trinitron-monitor.jpg",url:"https://www.sony.jp/cat/products/GDM-F520/spec.html",source:"Sony / arsip model"},
+{id:"samsung-s90d-55",kind:"tv",form:"tv",brand:"SAMSUNG",name:"OLED S90D · QA55S90DAKXXD",size:"55 inci",panel:"OLED · self-illuminating pixels",resolution:"3840 × 2160 4K",refresh:"100 Hz native · hingga 144 Hz",brightness:"OLED HDR+ · nilai nit tidak dicantumkan di halaman produk",ratio:"16:9",detail:"NQ4 AI Gen2, Motion Xcelerator 144 Hz, Wi-Fi 5, Bluetooth 5.2; tanpa stand 1.225,4 × 708,6 × 39,9 mm. Dimensi dengan stand 1.225,4 × 773,6 × 265,2 mm.",image:"https://images.samsung.com/is/image/samsung/p6pim/levant/qa55s90dauxtw/gallery/levant-oled-s90d-qa55s90dauxtw-540497910",url:"https://www.samsung.com/id/business/tvs/oled-tv/s90d-55-inch-oled-4k-tizen-os-smart-tv-qa55s90dakxxd/",source:"Samsung"},
+{id:"lg-c4-42",kind:"tv",form:"tv",brand:"LG",name:"OLED evo C4 · OLED42C4PSA",size:"42 inci",panel:"4K OLED · pixel dimming",resolution:"3840 × 2160",refresh:"120 Hz native · VRR up to 144 Hz",brightness:"OLED HDR · nilai nit tergantung mode",ratio:"16:9",detail:"α9 AI Processor 4K Gen7; empat HDMI 2.1; mendukung input 4K 120 Hz.",url:"https://www.lg.com/id/tv-soundbars/oled-evo/oled42c4psa/",source:"LG"}
 {id:"ipad-m5-13",kind:"tablet",form:"tablet",brand:"APPLE",name:"iPad Pro 13-inch M5",size:"13 inci",panel:"Ultra Retina XDR · tandem OLED",resolution:"2752 × 2064 · 264 ppi",refresh:"ProMotion 10–120 Hz",brightness:"1000 nit full-screen · 1600 nit HDR peak",ratio:"4:3 approx.",detail:"Apple M5; Thunderbolt / USB 4; Wi-Fi and Wi-Fi + Cellular models.",image:"https://image.vandenborre.be/WEB/images/products/superzoom/apple_ipad-pro-m5-13-1tb-nt-spb_7647662_1.jpg",url:"https://support.apple.com/id-id/125407",source:"Apple"},
 {id:"tab-s10-ultra",kind:"tablet",form:"tablet",brand:"SAMSUNG",name:"Galaxy Tab S10 Ultra",size:"14,6 inci",panel:"Dynamic AMOLED 2X · anti-reflection",resolution:"2960 × 1848 WQXGA+",refresh:"120 Hz",brightness:"Not listed in cited spec page",ratio:"16:10 approx.",detail:"Dimensity 9300+, Wi-Fi 7, 5,4 mm body thickness.",image:"https://static01.galaxus.com/productimages/3/2/5/4/9/8/6/1/2/8/9/6/8/5/6/7/9/3/4/c893f91a-b17c-41e1-8e11-516d04b97c91_cropped.jpg_sea.jpeg",url:"https://www.samsung.com/id/tablets/galaxy-tab-s/galaxy-tab-s10-ultra-gray-256gb-sm-x920nzaaxid/",source:"Samsung"},
 {id:"iphone-16-pro",kind:"phone",form:"phone",brand:"APPLE",name:"iPhone 16 Pro",size:"6,3 inci",panel:"Super Retina XDR · OLED",resolution:"2622 × 1206 · 460 ppi",refresh:"ProMotion up to 120 Hz",brightness:"1000 nit typical · 2000 nit outdoor peak",ratio:"19.5:9 approx.",detail:"A18 Pro, Dynamic Island, Always-On display, P3 colour.",image:"https://cdn.mwave.com.au/images/400/apple_iphone_16_pro_128gb_black_titanium_ac78350_59058.jpg",url:"https://support.apple.com/id-id/121031",source:"Apple"}
@@ -176,6 +177,19 @@ function renderOverview(host,p){
  '<article class="studio-card half"><h3>Virtual graphics adapter</h3><p>These are QEMU guest GPU/framebuffer devices, not physical monitor models.</p><div class="studio-form-grid"><div class="studio-field"><label>GPU adapter</label><select id="studioGpu"><option value="std">Standard VGA</option><option value="virtio">Virtio VGA / GPU</option><option value="qxl">QXL</option><option value="cirrus">Cirrus VGA</option><option value="none">Headless</option></select></div><div class="studio-field"><label>Initial GRUB display mode</label><select id="studioResolution">'+["800x600x32","1024x768x32","1280x720x32","1366x768x32","1600x900x32","1920x1080x32","2560x1440x32"].map(x=>'<option value="'+x+'">'+x.replace("x"," × ").replace("x32"," · 32-bit")+'</option>').join("")+'</select></div><div class="studio-field"><label>Absolute USB pointer</label><select id="studioUsbTablet"><option value="true">USB tablet enabled</option><option value="false">PS/2 pointer</option></select></div></div><div class="studio-actions"><button class="studio-btn" data-studio-action="apply-display">Apply guest display</button></div><div class="studio-note">GRUB requests an initial graphics mode. The guest still needs a framebuffer/graphics driver to control display mode after boot.</div></article></div>';
  $("#studioFirmware").value=c.firmware||"bios";$("#studioBootloader").value=c.bootloader||"grub";$("#studioLanguage").value=c.kernelLanguage||"cpp";$("#studioMachine").value=q.machine||"q35";$("#studioCpu").value=q.cpuModel||"max";$("#studioGpu").value=q.display||"std";$("#studioResolution").value=q.displayMode||"1024x768x32";$("#studioUsbTablet").value=String(q.usbTablet!==false);
 }
+function renderMachineReference(){
+ const mount=$("#machineDeviceReference");if(!mount)return;
+ const d=DEVICE.find(item=>item.id===selectedDevice&&["monitor","tv","tablet","phone"].includes(item.kind))
+   || DEVICE.find(item=>item.id==="dell-u2723qe");
+ if(!d){mount.innerHTML="";return;}
+ mount.innerHTML='<section class="studio-machine-reference"><div class="studio-machine-reference-head"><span>DISPLAY REFERENCE</span><button type="button" data-studio-open-catalog>Lihat katalog</button></div>'+
+   (d.image?'<img src="'+esc(d.image)+'" alt="'+esc(d.brand+" "+d.name)+'" loading="lazy" onerror="this.hidden=true">':'')+
+   '<strong>'+esc(d.brand+" "+d.name)+'</strong>'+
+   '<small>'+esc(d.size)+" · "+esc(d.panel)+'</small>'+
+   '<div class="studio-machine-reference-specs"><span>'+esc(d.resolution)+'</span><span>'+esc(d.refresh)+'</span><span>'+esc(d.ratio)+'</span></div>'+
+   '<a href="'+esc(d.url)+'" target="_blank" rel="noopener noreferrer">Spesifikasi produsen ↗</a>'+
+   '<p>Model fisik referensi. Guest tetap menerima adapter virtual QEMU yang dipilih pada konfigurasi mesin.</p></section>';
+}
 function renderHardware(host){
  const kinds=["all","monitor","tv","tablet","phone"],filtered=DEVICE.filter(d=>(deviceFilter==="all"||d.kind===deviceFilter)&&(d.name+" "+d.brand+" "+d.panel+" "+d.detail).toLowerCase().includes(deviceQuery.toLowerCase()));
  host.innerHTML='<article class="studio-card wide"><h3>Real hardware reference catalog</h3><p>Data and photos below refer to actual commercial models. They are used as appearance/specification references only; QEMU emulates its own guest graphics adapter.</p><div class="studio-catalog-tools"><input class="studio-search" id="studioDeviceSearch" type="search" placeholder="Search brand, model, panel, resolution…" value="'+esc(deviceQuery)+'"><label class="studio-filter">Category <select id="studioDeviceFilter">'+kinds.map(k=>'<option value="'+k+'" '+(deviceFilter===k?"selected":"")+'>'+(k==="all"?"All devices":k)+'</option>').join("")+'</select></label><span class="studio-results-count">'+filtered.length+' models</span></div><div class="studio-device-grid">'+(filtered.length?filtered.map(d=>'<article class="studio-device-card" data-form="'+d.form+'"><div class="studio-device-visual"><div class="studio-hardware studio-hardware-fallback"><div class="studio-hardware-screen"></div><div class="studio-hardware-stand"></div></div>'+(d.image?'<img class="studio-device-photo" loading="lazy" alt="'+esc(d.brand+" "+d.name)+'" src="'+esc(d.image)+'" onerror="this.remove()">':'')+'</div><div class="studio-device-info"><div class="studio-device-brand"><small>'+d.brand+' / '+d.kind.toUpperCase()+'</small><span class="studio-tag">'+esc(d.size)+'</span></div><h3>'+esc(d.name)+'</h3><div class="studio-device-specs">'+[['Panel',d.panel],['Resolution',d.resolution],['Refresh',d.refresh],['Ratio',d.ratio],['Brightness',d.brightness]].map(pair=>'<div class="studio-device-spec"><small>'+pair[0]+'</small><strong>'+esc(pair[1])+'</strong></div>').join("")+'</div><p>'+esc(d.detail)+'</p><div class="studio-device-foot"><a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">Source: '+d.source+' ↗</a><button class="studio-btn" data-studio-device="'+d.id+'">Preview frame</button></div></div></article>').join(""):'<div class="studio-empty">No matching device.</div>')+'</div><div class="studio-note">Panel refresh rate and resolution are hardware reference specifications. QEMU models the virtual GPU, not a particular physical OLED/CRT/IPS panel. Preview framing does not inject a fabricated EDID or force guest resolution.</div></article><article class="studio-card wide"><h3>Selected display reference</h3><p id="studioSelectedDevice">'+(DEVICE.find(d=>d.id===selectedDevice)?.brand+" "+(DEVICE.find(d=>d.id===selectedDevice)?.name)||"No device selected")+'</p></article>';
@@ -245,10 +259,12 @@ function selectDevice(id){
  try{localStorage.setItem("kerno-studio-device-profile",id);}catch(_){}
  const frame=d.form==="crt"?"crt":d.kind==="phone"?"phone":d.kind==="tablet"?"tablet":d.kind==="tv"?"tv":"modern";
  if(window.KernoVirtualLab&&window.KernoVirtualLab.setDevice)window.KernoVirtualLab.setDevice(frame);
- notify("Reference model selected",d.brand+" "+d.name+" is a visual reference only.");
+ notify("Display reference selected",d.brand+" "+d.name+" · frame preview only.");
  renderHardware($('[data-studio-panel=hardware]'));
+ renderMachineReference();
 }
 function handleClick(e){
+ const openCatalog=e.target.closest("[data-studio-open-catalog]");if(openCatalog){const nav=$('.workspace-nav-item[data-workspace="architecture"]');if(nav)nav.click();openTab("hardware");return;}
  const tab=e.target.closest("[data-studio-tab]");if(tab){openTab(tab.dataset.studioTab);return;}
  const target=e.target.closest("[data-studio-target]");if(target){window.KernoStudioPendingArchitecture=target.dataset.studioTarget;$$("[data-studio-target]").forEach(b=>b.setAttribute("aria-pressed",String(b===target)));if($("#studioFirmware")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioFirmware").value="uefi";if($("#studioBootloader")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioBootloader").value="uefi-app";if($("#studioMachine")&&["aarch64","riscv64"].includes(target.dataset.studioTarget))$("#studioMachine").value="virt";return;}
  const device=e.target.closest("[data-studio-device]");if(device){selectDevice(device.dataset.studioDevice);return;}
@@ -266,15 +282,33 @@ function handleChange(e){if(e.target.id==="studioDeviceFilter"){deviceFilter=e.t
 function render(){renderShell();try{selectedDevice=selectedDevice||localStorage.getItem("kerno-studio-device-profile")||"";}catch(_){}renderActive();}
 function setTitleRename(){
  const el=$("#activeProjectName");if(!el||el.dataset.studioRename==="1")return;
- el.dataset.studioRename="1";el.setAttribute("role","button");el.setAttribute("tabindex","0");el.title="Click to rename project";el.style.cursor="text";
+ el.dataset.studioRename="1";el.title="Klik untuk mengganti nama proyek";el.style.cursor="text";
  const begin=()=>{
   const p=project();if(!p||el.dataset.editing==="1")return;
-  const input=document.createElement("input");input.className="studio-inline-rename";input.maxLength=48;input.value=p.name;input.setAttribute("aria-label","Project name");el.replaceWith(input);input.focus();input.select();let done=false;
-  const finish=async save=>{if(done)return;done=true;const value=input.value.trim();if(save&&value&&value!==p.name){const ok=await API().renameProject(value);if(!ok)notify("Invalid project name","Use 1–48 letters, numbers, spaces, dots, dashes or underscores.");}render();setTitleRename();};
-  input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();finish(true);}if(e.key==="Escape"){e.preventDefault();finish(false);}});
+  const input=document.createElement("input");
+  input.id="activeProjectName";input.className="studio-inline-rename";input.maxLength=48;
+  input.value=p.name;input.setAttribute("aria-label","Nama proyek");
+  el.replaceWith(input);input.focus();input.select();let done=false;
+  const finish=async save=>{
+   if(done)return;done=true;
+   const value=input.value.trim();
+   if(save&&value&&value!==p.name){
+    const ok=await API().renameProject(value);
+    if(!ok)notify("Nama proyek tidak valid","Gunakan 1–48 karakter: huruf, angka, spasi, titik, tanda hubung atau garis bawah.");
+   }
+   const latest=project(),button=document.createElement("button");
+   button.id="activeProjectName";button.type="button";button.className="project-name-button";
+   button.title="Klik untuk mengganti nama proyek";button.textContent=latest?latest.name:p.name;
+   input.replaceWith(button);setTitleRename();
+  };
+  input.addEventListener("keydown",e=>{
+   if(e.key==="Enter"){e.preventDefault();finish(true);}
+   if(e.key==="Escape"){e.preventDefault();finish(false);}
+  });
   input.addEventListener("blur",()=>finish(true));
  };
- el.addEventListener("click",begin);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();begin();}});
+ el.addEventListener("click",begin);
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();begin();}});
 }
 function activeFolder(){
  const p=project(),path=$("#editorBreadcrumb")?.textContent||"";
@@ -309,7 +343,7 @@ function install(){
  $$(".workspace-nav-item").forEach(b=>{if(b.dataset.studioNav==="1")return;b.dataset.studioNav="1";b.addEventListener("click",()=>{if(b.dataset.workspace==="architecture")render();});});
  installTreeDragDrop();if($("#sourceTree"))new MutationObserver(installTreeDragDrop).observe($("#sourceTree"),{childList:true,subtree:true});
  if($(".app-topbar"))new MutationObserver(setTitleRename).observe($(".app-topbar"),{childList:true,subtree:true});
- render();window.KernoStudio=Object.freeze({render,openTab,beginInlineFileCreation,devices:DEVICE,toolCount:TOOLS.length,subsystems:SUBSYSTEMS});
+ render();renderMachineReference();window.KernoStudio=Object.freeze({render,openTab,beginInlineFileCreation,devices:DEVICE,toolCount:TOOLS.length,workflowTemplateCount:64*16,subsystems:SUBSYSTEMS});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
 })();
