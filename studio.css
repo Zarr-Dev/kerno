@@ -274,3 +274,68 @@ body.monochrome-theme .studio-utility,
 body.monochrome-theme .studio-utility-result { filter:grayscale(1); }
 @media(max-width:1050px) { .studio-utility-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:680px) { .studio-utility-grid { grid-template-columns:1fr; } }
+
+
+/* Reference atlas and Assembly template bench */
+.kerno-section-kicker,.studio-section-kicker {
+  display:block;margin-bottom:6px;color:var(--accent);font:800 9px var(--mono);letter-spacing:1.2px;
+}
+.studio-reference-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px;
+}
+.studio-reference-card {
+  min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;
+  border:1px solid var(--line);border-radius:9px;background:var(--surface);
+  transition:border-color .16s ease,transform .16s ease;
+}
+.studio-reference-card:hover {border-color:var(--accent);transform:translateY(-1px);}
+.studio-reference-card>strong {color:var(--text);font:700 11px/1.4 var(--heading);}
+.studio-reference-card>p {flex:1;margin:0;color:var(--muted);font-size:10px;line-height:1.65;}
+.studio-reference-meta {display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;}
+.studio-reference-meta span {color:var(--subtle);font:8px var(--mono);}
+.studio-reference-source {display:flex;align-items:center;justify-content:space-between;gap:7px;padding-top:7px;border-top:1px solid var(--line);}
+.studio-reference-source span {overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap;}
+.studio-reference-source a {flex:0 0 auto;color:var(--accent);font-size:9px;text-decoration:none;}
+.studio-reference-actions {display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;}
+.studio-reference-actions>span {color:var(--subtle);font:8px var(--mono);}
+.studio-reference-actions button {min-height:29px;font-size:9px;}
+.studio-assembly-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px;}
+.studio-assembly-card {display:flex;min-width:0;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);}
+.studio-assembly-card strong {color:var(--text);font:700 11px/1.4 var(--heading);}
+.studio-assembly-card p {margin:0;color:var(--muted);font:9px var(--mono);}
+.studio-assembly-card button {margin-top:auto;min-height:30px;text-align:left;font-size:9px;}
+/* Make Architecture Studio and all secondary labels readable at normal desktop scaling. */
+.studio-heading p,.studio-panel-intro p,.studio-card>p,.studio-reference-card>p,.studio-workflow-heading p {font-size:11px;line-height:1.7;}
+.studio-heading h1 {font-size:clamp(24px,2.2vw,31px);}
+.studio-tab {font-size:11px;min-height:38px;}
+.studio-kicker,.studio-status,.studio-panel-intro .studio-kicker {font-size:10px;}
+.studio-card h3 {font-size:14px;}
+.studio-card p,.studio-note {font-size:11px;line-height:1.7;}
+.studio-tool strong,.studio-device-card strong,.studio-profile-card strong {font-size:11px;}
+.studio-tool small,.studio-device-card small,.studio-profile-card small,.studio-doc-link small {font-size:10px;line-height:1.55;}
+.studio-search,.studio-filter,.studio-filter select,.studio-results-count {font-size:11px;min-height:38px;}
+.studio-btn {min-height:32px;font-size:10px;}
+.studio-workflow-card strong,.studio-reference-card strong,.studio-assembly-card strong {font-size:11px;}
+.studio-workflow-card p,.studio-assembly-card p {font-size:10px;line-height:1.6;}
+.studio-workflow-card-meta span,.studio-reference-meta span {font-size:9px;}
+.studio-spec-table,.studio-spec-table td {font-size:10px;}
+.studio-machine-reference p,.studio-machine-reference small,.studio-machine-reference a {font-size:9px;}
+.studio-utility h4 {font-size:12px;}
+.studio-utility p,.studio-utility-result {font-size:10px;}
+.studio-memory-stat label,.studio-memory-control label,.studio-driver-row strong {font-size:10px;}
+.studio-memory-stat small,.studio-memory-control small,.studio-driver-row small {font-size:9px;line-height:1.6;}
+body.light-theme .studio-reference-card,
+body.light-theme .studio-assembly-card {color:#293d34;background:#fff;border-color:#d5e0da;}
+body.light-theme .studio-reference-card>strong,
+body.light-theme .studio-assembly-card>strong {color:#243a31;}
+body.light-theme .studio-reference-card>p,
+body.light-theme .studio-assembly-card p {color:#63766e;}
+body.monochrome-theme .studio-reference-card,
+body.monochrome-theme .studio-assembly-card {filter:grayscale(1);}
+@media(max-width:1120px) {
+ .studio-reference-grid,.studio-assembly-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:700px) {
+ .studio-reference-grid,.studio-assembly-grid {grid-template-columns:1fr;}
+ .studio-reference-actions {align-items:flex-start;flex-direction:column;}
+}
