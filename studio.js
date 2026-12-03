@@ -319,7 +319,18 @@ const ASSEMBLY_TEMPLATES=[
 ["riscv-trap","RISC-V RV64","GNU AS","Supervisor trap entry outline","S",".section .text\n.align 2\n.globl kerno_trap_vector\nkerno_trap_vector:\n    csrrw sp, sscratch, sp\n    # Save the required integer register context before calling C code.\n    csrr t0, scause\n    csrr t1, sepc\n    csrr t2, stval\n    j kerno_trap_dispatch\n"],
 ["riscv-csr","RISC-V RV64","GNU AS","Read hart identifier","S",".section .text\n.globl kerno_read_hart_id\nkerno_read_hart_id:\n    csrr a0, mhartid\n    ret\n"],
 ["x86-linker","x86-64","GNU ld","ELF kernel sections","ld","ENTRY(_start)\nSECTIONS\n{\n  . = 0x00100000;\n  .multiboot : ALIGN(8) { KEEP(*(.multiboot)) }\n  .text : ALIGN(4K) { *(.text .text.*) }\n  .rodata : ALIGN(4K) { *(.rodata .rodata.*) }\n  .data : ALIGN(4K) { *(.data .data.*) }\n  .bss : ALIGN(4K) { *(COMMON) *(.bss .bss.*) }\n}\n"]
-];
+,
+["z80-cpm-entry","Zilog Z80","z80asm","CP/M transient-program outline","z80",".org 0x0100\n_start:\n    ; CP/M .COM files are conventionally loaded at 0100h.\n    ld a,0\n    ret\n"],
+["z80-port-input","Zilog Z80","z80asm","Port input outline","z80",".org 0x0100\n_start:\n    ; Select a port from the target board's documentation.\n    in a,(0x00)\n    ret\n"],
+["mos6502-reset","MOS 6502","ca65","Reset routine outline","6502",".segment \"CODE\"\n.export reset\nreset:\n    sei\n    cld\n    ldx #$FF\n    txs\n    nop\n    jmp reset\n"],
+["mos6502-mmio","MOS 6502","ca65","Memory-mapped I/O read","6502",".segment \"CODE\"\n.export read_device_status\nread_device_status:\n    ; Replace this address only after checking the board memory map.\n    lda $D000\n    rts\n"],
+["m68k-entry","Motorola 68000","GNU AS m68k","Supervisor-mode entry study","m68k",".section .text\n.globl reference_entry\nreference_entry:\n    moveq #0,%d0\n    nop\n    rts\n"],
+["m68k-exception","Motorola 68000","GNU AS m68k","Exception handler outline","m68k",".section .text\n.globl reference_exception\nreference_exception:\n    ; Verify the exception stack frame for the exact 68000-family CPU.\n    rte\n"],
+["x86-8086-real-mode","Intel 8086/8088","NASM 16-bit","Real-mode halt loop","asm","BITS 16\nSECTION .text\nGLOBAL reference_entry\nreference_entry:\n    cli\n.halt:\n    hlt\n    jmp .halt\n"],
+["x86-386-protected","Intel 80386","NASM 32-bit","Protected-mode register save","asm","BITS 32\nSECTION .text\nGLOBAL reference_save_context\nreference_save_context:\n    pushad\n    ; Save segment registers and define stack/descriptor contracts separately.\n    popad\n    ret\n"],
+["pc-8259-eoi","IBM PC / 8259A","NASM x86","Legacy PIC EOI outline","asm","BITS 16\nSECTION .text\nGLOBAL reference_pic_eoi\nreference_pic_eoi:\n    ; Send EOI only after the corresponding IRQ handler has completed.\n    mov al, 0x20\n    out 0x20, al\n    ret\n"],
+["pc-vga-text","IBM PC / VGA","NASM x86","VGA text memory note","asm","BITS 32\nSECTION .text\nGLOBAL reference_vga_text_base\nreference_vga_text_base:\n    mov eax, 0xB8000\n    ret\n"],
+["pc-16550-uart","16550 UART","NASM x86","UART transmitter-ready poll","asm","BITS 16\nSECTION .text\nGLOBAL reference_uart_tx_ready\nreference_uart_tx_ready:\n    mov dx, 0x3FD\n    in al, dx\n    test al, 0x20\n    ret\n"]];
 const SUBSYSTEMS=[
 ["Physical Memory Manager","Memory","implemented","Bitmap frame allocator: 4 KiB frames, Multiboot2 map, reserved kernel and adjustable PMM cap."],
 ["COM1 serial","Drivers","implemented","Early serial output for QEMU diagnostics."],
