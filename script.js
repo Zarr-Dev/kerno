@@ -738,7 +738,12 @@ function langOf(path){
   const leaf=path.split("/").pop();
   const ext=leaf.split(".").pop().toLowerCase();
   if(["asm","inc"].includes(ext))return "kerno-asm";
-  if(ext==="s")return "kerno-gas";
+  if(ext==="s"){
+    const lower=path.toLowerCase();
+    if(lower.includes("/aarch64/")||lower.includes("/arm64/")||(state.project&&state.project.config&&state.project.config.architecture==="aarch64"&&/entry\.s$/i.test(leaf)))return "kerno-aarch64-gas";
+    if(lower.includes("/riscv64/")||(state.project&&state.project.config&&state.project.config.architecture==="riscv64"&&/entry\.s$/i.test(leaf)))return "kerno-riscv-gas";
+    return "kerno-gas";
+  }
   if(ext==="z80")return "kerno-z80";
   if(ext==="6502")return "kerno-6502";
   if(ext==="m68k")return "kerno-m68k";
@@ -751,8 +756,8 @@ function langOf(path){
   if(["cfg","ini"].includes(ext))return "ini";
   return "plaintext";
 }
-function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS","kerno-z80":"Assembly / Z80","kerno-6502":"Assembly / 6502","kerno-m68k":"Assembly / Motorola 68000",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
-function fileBadge(p){const x=langOf(p);return ["kerno-asm","kerno-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(x)?[x==="kerno-asm"?"A":"ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
+function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS","kerno-aarch64-gas":"Assembly / GNU AS AArch64","kerno-riscv-gas":"Assembly / GNU AS RISC-V","kerno-z80":"Assembly / Z80","kerno-6502":"Assembly / 6502","kerno-m68k":"Assembly / Motorola 68000",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
+function fileBadge(p){const x=langOf(p);return ["kerno-asm","kerno-gas","kerno-aarch64-gas","kerno-riscv-gas","kerno-z80","kerno-6502","kerno-m68k"].includes(x)?[x==="kerno-asm"?"A":"ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
 function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
@@ -1694,7 +1699,28 @@ m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
 [/".*?"|'.*?'/,"string"],
 [/[(){}\[\]:+\-*\/%,$#]/,"operator"],
 [/[A-Za-z_.$][\w.$]*/,"identifier"]
-]}});m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
+]}});m.languages.register({id:"kerno-aarch64-gas",aliases:["GNU AS AArch64"]});
+m.languages.setMonarchTokensProvider("kerno-aarch64-gas",{tokenizer:{root:[
+[/\/\/.*$/,"comment"],[/\/\*.*?\*\//,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|global|globl|type|size|align|p2align|balign|byte|word|hword|long|quad|zero|space|ascii|asciz|macro|endm)\b/i,"directive"],
+[/\b(adr|adrp|add|adds|sub|subs|mov|movz|movk|mvn|cmp|cmn|and|ands|orr|eor|bic|lsl|lsr|asr|ror|mul|madd|msub|udiv|sdiv|ldr|ldrb|ldrh|ldrsw|ldp|str|strb|strh|stp|b|bl|br|blr|ret|cbz|cbnz|tbz|tbnz|svc|hvc|smc|eret|wfi|wfe|sev|sevl|mrs|msr|dsb|dmb|isb|tlbi|cset|csel|csinc|csinv|csneg|stxr|ldxr|stlr|ldar)\b/i,"instruction"],
+[/\b(x[0-9]+|w[0-9]+|sp|xzr|wzr|pc|fp|lr|q[0-9]+|d[0-9]+|s[0-9]+|v[0-9]+|p[0-9]+|ffr)\b/i,"register"],
+[/#-?(0x[0-9a-f]+|\d+)|0x[0-9a-f]+|\b\d+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],[/[()[\]{}:+\-*\/%,#$!]/,"operator"],
+[/[A-Za-z_.$][\w.$]*/,"identifier"]
+]}});
+m.languages.register({id:"kerno-riscv-gas",aliases:["GNU AS RISC-V"]});
+m.languages.setMonarchTokensProvider("kerno-riscv-gas",{tokenizer:{root:[
+[/#.*$/,"comment"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|globl|global|type|size|align|p2align|balign|byte|half|word|dword|quad|zero|space|ascii|asciz|macro|endm|option|attribute)\b/i,"directive"],
+[/\b(la|lla|li|mv|not|neg|negw|seqz|snez|sltz|sgtz|beqz|bnez|blez|bgez|bltz|bgtz|j|jr|ret|call|tail|nop|fence|fence.i|ecall|ebreak|uret|sret|mret|wfi|sfence.vma|csrr|csrw|csrrw|csrrs|csrrc|csrrwi|csrrsi|csrrci|lb|lh|lw|ld|lbu|lhu|lwu|sb|sh|sw|sd|add|addi|addw|addiw|sub|subw|mul|mulh|mulhu|mulhsu|div|divu|rem|remu|and|andi|or|ori|xor|xori|sll|slli|sllw|srl|srli|srlw|sra|srai|sraw|slt|slti|sltu|sltiu|lui|auipc|jal|jalr|beq|bne|blt|bge|bltu|bgeu|amoadd|amoswap|lr|sc|flw|fld|fsw|fsd|fadd|fsub|fmul|fdiv|fmadd|fmsub|fnmsub|fclass|fcvt|fence)\b/i,"instruction"],
+[/\b(x[0-9]+|zero|ra|sp|gp|tp|t[0-6]|s([0-9]|1[01])|a[0-7]|fp|ft([0-9]|1[01])|fa[0-7])\b/i,"register"],
+[/0x[0-9a-f]+|\b\d+\b/i,"number"],[/".*?"|'.*?'/,"string"],
+[/[()[\]{}:+\-*\/%,]/,"operator"],[/[A-Za-z_.$][\w.$]*/,"identifier"]
+]}});
+m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
 m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
 [/;.*$/,"comment"],
 [/^\s*%[A-Za-z_][\w.]*/,"macro"],
