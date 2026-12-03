@@ -1143,7 +1143,40 @@ return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
 async function createProject(){const name=$("#projectNameInput").value.trim();if(!validName(name)){notify("Invalid project name","Use letters, numbers, spaces, dots, dashes or underscores.");return;}const c=configFor(name);c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;c.memory.guestMiB=Number($("#guestMemoryInput").value);c.qemu.vcpus=Number($("#cpuCountInput").value);c.qemu.machine=["aarch64","riscv64"].includes(c.architecture)?"virt":"q35";if(!Number.isInteger(c.memory.guestMiB)||c.memory.guestMiB<64||c.memory.guestMiB>32768||!Number.isInteger(c.qemu.vcpus)||c.qemu.vcpus<1||c.qemu.vcpus>32){notify("Invalid resources","RAM must be 64–32768 MiB; vCPU must be 1–32.");return;}state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;state.settings.defaultKernelLanguage=c.kernelLanguage;state.settings.guestMemoryMiB=c.memory.guestMiB;state.settings.qemuVcpus=c.qemu.vcpus;await saveSettings();state.project={id:makeId(),name,config:c,files:scaffold(c,$("#templateSelect").value),template:$("#templateSelect").value,createdAt:Date.now(),updatedAt:Date.now()};await saveProject(true);await openProject();notify("OS workspace created",Object.keys(state.project.files).length+" editable source/config files generated.");}
-function renderTree(){const host=$("#sourceTree");if(!host||!state.project)return;host.innerHTML="";const root={dirs:{},files:[]};Object.keys(state.project.files).sort().forEach(path=>{let n=root;const parts=path.split("/");parts.slice(0,-1).forEach(dir=>{if(!n.dirs[dir])n.dirs[dir]={dirs:{},files:[]};n=n.dirs[dir];});n.files.push({path,name:parts[parts.length-1]});});function draw(parent,node){Object.keys(node.dirs).sort().forEach(name=>{const wrap=document.createElement("div");wrap.className="tree-folder";const head=document.createElement("button");head.className="tree-folder-head";head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';$("span:last-child",head).textContent=name;const content=document.createElement("div");content.className="folder-contents";head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};wrap.append(head,content);draw(content,node.dirs[name]);parent.append(wrap);});node.files.forEach(file=>{const b=document.createElement("button");b.className="tree-file"+(file.path===state.activeFile?" active":"");const ic=fileBadge(file.path);b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);});}draw(host,root);$("#sourceCount").textContent=Object.keys(state.project.files).length+" files";$("#projectStorageSize").textContent=formatBytes(fileSize(state.project));}
+function renderTree(){
+  const host=$("#sourceTree");if(!host||!state.project)return;
+  host.innerHTML="";
+  const root={dirs:{},files:[]};
+  Object.keys(state.project.files).sort().forEach(path=>{
+    let node=root;const parts=path.split("/");
+    parts.slice(0,-1).forEach(dir=>{if(!node.dirs[dir])node.dirs[dir]={dirs:{},files:[]};node=node.dirs[dir];});
+    node.files.push({path,name:parts[parts.length-1]});
+  });
+  function draw(parent,node,prefix){
+    Object.keys(node.dirs).sort().forEach(name=>{
+      const folderPath=prefix?prefix+"/"+name:name;
+      const wrap=document.createElement("div");wrap.className="tree-folder";wrap.dataset.folderPath=folderPath;
+      const head=document.createElement("button");head.className="tree-folder-head";head.type="button";
+      head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';
+      $("span:last-child",head).textContent=name;
+      const content=document.createElement("div");content.className="folder-contents";
+      head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};
+      wrap.append(head,content);draw(content,node.dirs[name],folderPath);parent.append(wrap);
+    });
+    node.files.forEach(file=>{
+      const b=document.createElement("button");b.type="button";
+      b.className="tree-file"+(file.path===state.activeFile?" active":"");
+      b.dataset.path=file.path;b.draggable=true;
+      const ic=fileBadge(file.path);
+      b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';
+      $("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];
+      $(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);
+    });
+  }
+  draw(host,root,"");
+  $("#sourceCount").textContent=Object.keys(state.project.files).length+" files";
+  $("#projectStorageSize").textContent=formatBytes(fileSize(state.project));
+}
 function renderTabs(){const host=$("#sourceTabs");host.innerHTML="";state.tabs.forEach(path=>{if(!(path in state.project.files))return;const b=document.createElement("button");b.className="source-tab"+(path===state.activeFile?" active":"");const ic=fileBadge(path);b.innerHTML='<span class="file-type-mark"></span><span></span><span class="tab-close">×</span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$("span:nth-child(2)",b).textContent=path.split("/").pop();b.onclick=e=>{if(e.target.classList.contains("tab-close"))closeTab(path);else openFile(path);};host.append(b);});}
 function ensureModel(path){
   if(!window.monaco||!state.project||!(path in state.project.files))return null;
@@ -2144,14 +2177,12 @@ async function exportAll(){const projects=await all("projects");if(!projects.len
 async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 function renderMachine(){
   if(!state.project)return;
-  const config=state.project.config;
-  const qemu=config.qemu||{};
-  const diagnostics=config.diagnostics||{};
+  const config=state.project.config,qemu=config.qemu||{},diagnostics=config.diagnostics||{};
   $("#machineArchitecture").textContent=config.architecture||"unknown";
   $("#machineType").textContent=qemu.machine||"q35";
   $("#machineMemory").textContent=((config.memory||{}).guestMiB||512)+" MiB";
   $("#machineCpus").textContent=qemu.vcpus||2;
-  $("#machineDisplaySpec").textContent=qemu.display==="std"?"Standard VGA":qemu.display==="virtio"?"Virtio GPU":"Headless";
+  $("#machineDisplaySpec").textContent=({std:"Standard VGA",virtio:"Virtio VGA / GPU",qxl:"QXL",cirrus:"Cirrus VGA",none:"Headless"})[qemu.display||"std"]+" · "+(qemu.displayMode||"1024x768x32");
   $("#machineCpuModel").textContent=qemu.cpuModel||"max";
   $("#machineAcceleration").textContent=({auto:"Automatic",kvm:"KVM",whpx:"WHPX",tcg:"Software TCG"})[qemu.acceleration||"auto"];
   $("#machineNetwork").textContent=qemu.network==="user"?"User-mode NAT":"Disabled";
@@ -2159,7 +2190,7 @@ function renderMachine(){
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
-function switchWorkspace(name){["source","machine","build"].forEach(x=>$("#"+x+"Workspace").classList.toggle("hidden",x!==name));$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
+function switchWorkspace(name){["source","machine","architecture","build"].forEach(x=>{const el=$("#"+x+"Workspace");if(el)el.classList.toggle("hidden",x!==name);});$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="architecture"&&window.KernoStudio)window.KernoStudio.render();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
 function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
 function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
 async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
