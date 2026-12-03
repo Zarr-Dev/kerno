@@ -2754,33 +2754,6 @@ $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.val
 $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;disposeEditors();state.activeFile=null;state.tabs=[];$("#plainEditor").style.display="none";const name=files[0].webkitRelativePath.split("/")[0]||"Imported OS";state.project={id:makeId(),name,config:configFor(name),files:{},createdAt:Date.now(),updatedAt:Date.now()};await importMany(files,true);if(Object.keys(state.project.files).length){await saveProject(true);await openProject();}else{state.project=null;notify("No supported source files found");}};
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
 $("#addSourceFileButton").onclick=()=>beginInlineFileCreation(state.activeFile&&state.activeFile.includes("/")?state.activeFile.slice(0,state.activeFile.lastIndexOf("/")):"src");$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=()=>beginInlineFileCreation("src");
-function startProjectRename(){
-  if(!state.project)return;
-  const button=$("#activeProjectName");
-  if(!button||button.dataset.editing==="1")return;
-  const original=state.project.name,input=document.createElement("input");
-  input.type="text";input.className="project-name-editor";input.value=original;input.maxLength=48;
-  input.setAttribute("aria-label","Nama proyek OS");button.dataset.editing="1";button.replaceWith(input);
-  input.focus();input.select();let done=false;
-  const finish=async commit=>{
-    if(done)return;done=true;
-    const candidate=input.value.trim();
-    const next=commit&&candidate&&validName(candidate)?candidate:original;
-    state.project.name=next;
-    const fresh=document.createElement("button");fresh.type="button";fresh.id="activeProjectName";
-    fresh.className="project-name-button";fresh.title="Klik untuk mengganti nama proyek";fresh.textContent=next;
-    input.replaceWith(fresh);updateProjectHeader();
-    if(next!==original){await saveProject(true);await refreshRecent();notify("Nama proyek diperbarui",next);}
-  };
-  input.addEventListener("keydown",event=>{
-    if(event.key==="Enter"){event.preventDefault();finish(true);}
-    if(event.key==="Escape"){event.preventDefault();finish(false);}
-  });
-  input.addEventListener("blur",()=>finish(true));
-}
-document.addEventListener("click",event=>{
-  if(event.target.closest("#activeProjectName"))startProjectRename();
-});
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
 $("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
@@ -2871,37 +2844,6 @@ window.KernoWorkspaceAPI=Object.freeze({
   scanDeveloperTools:async function(){KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);return KernoLocalService.toolchain(state.settings);}
 });
 
-function exposeKernoProjectAPI(){
-  window.KernoProjectAPI=Object.freeze({
-    getProject:()=>state.project,
-    getSettings:()=>state.settings,
-    save:()=>saveProject(true),
-    openFile:path=>openFile(path),
-    switchWorkspace:name=>switchWorkspace(name),
-    createFile:async(path,content)=>{
-      if(!state.project)throw new Error("Buka proyek terlebih dahulu.");
-      const normalized=normalizePath(path);
-      if(!normalized||state.project.files[normalized]!==undefined)throw new Error("Path file tidak valid atau sudah digunakan.");
-      const value=typeof content==="string"?content:sourceTemplate(normalized);
-      if(new Blob([value]).size>FILE_LIMIT)throw new Error("File melebihi batas 2 MiB.");
-      state.project.files[normalized]=value;state.tabs.push(normalized);state.activeFile=normalized;
-      renderTree();renderTabs();openFile(normalized);await saveProject(true);return normalized;
-    },
-    updateConfig:async patch=>{
-      if(!state.project)throw new Error("Buka proyek terlebih dahulu.");
-      Object.assign(state.project.config,patch||{});
-      renderMachine();renderBuild();updateProjectHeader();await saveProject(true);return state.project.config;
-    },
-    runBuild:()=>nativeBuild(false),
-    connectService:()=>testService(),
-    startQemu:()=>startQemu(),
-    estimateMemory:async()=>{
-      if(!state.project)throw new Error("Tidak ada proyek aktif.");
-      if(!state.localConnected&&!await testService())throw new Error("Local Service belum terhubung.");
-      return KernoLocalService.resourceEstimate(payload(),state.settings);
-    }
-  });
-}
-async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();exposeKernoProjectAPI();attachProjectTreeInteractions();}
+async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();
