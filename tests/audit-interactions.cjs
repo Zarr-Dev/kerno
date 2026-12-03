@@ -51,8 +51,12 @@ for (let index = 0; index < buttons.length; index++) {
       (attrMap["data-complete-step"] !== undefined && script.includes('closest("[data-complete-step]")')) ||
       (attrMap["data-tutorial-action"] !== undefined && script.includes('closest("[data-tutorial-action]")')) ||
       (attrMap["data-category"] !== undefined && script.includes('$$(".settings-nav-item")')) ||
-      (attrMap["data-workspace"] !== undefined && script.includes('$$(".workspace-nav-item")')) ||
-      (attrMap["data-kernel-stage"] !== undefined && script.includes('$$("[data-kernel-stage]").forEach'));
+      (attrMap["data-workspace"] !== undefined && script.includes('$(".workspace-nav-item")')) ||
+      (attrMap["data-kernel-stage"] !== undefined && script.includes('$("[data-kernel-stage]").forEach')) ||
+      (attrMap["data-hero-boot-stage"] !== undefined &&
+        script.includes('$("#heroBanner .hero-boot-node[data-hero-boot-stage]")') &&
+        script.includes("heroBootButtons.forEach") &&
+        script.includes('setAttribute("aria-pressed"'));
     if (!delegated) failures.push("No delegated click handler found for button " + (JSON.stringify(attrMap) || (index + 1)) + ".");
   }
 }

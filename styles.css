@@ -1649,3 +1649,189 @@ body.reduce-motion .hero-banner:before,body.reduce-motion .hero-banner:after{ani
 
 /* Clip contours without creating a new sticky-navigation scroll container. */
 .landing-aero-shell{overflow:clip}
+
+
+
+/* Hero refresh: restrained surface, one contour, and tactile but quiet interactions. */
+.landing-aero-shell:before{
+  opacity:1;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'%3E%3Cpath d='M1010 -70 C1240 95 1180 295 1510 430' fill='none' stroke='%23c5d7d1' stroke-opacity='.15' stroke-width='1.2'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 80% 15%,rgba(184,211,199,.055),transparent 38%);
+  background-size:cover,auto;
+  background-position:center,center;
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.76) 55%,rgba(0,0,0,.35) 100%);
+}
+.landing-aero-shell:after{display:none}
+.landing-aero-shell .welcome-intro:after{display:none!important}
+.landing-aero-shell .hero-banner{
+  position:relative;
+  padding:clamp(20px,3vw,38px) 0 0;
+}
+.landing-aero-shell .hero-layout{
+  grid-template-columns:minmax(0,.92fr) minmax(360px,1.08fr);
+  gap:clamp(30px,5vw,76px);
+}
+.landing-aero-shell .welcome-intro{max-width:640px}
+.landing-aero-shell .welcome-intro h1{
+  max-width:620px;font-size:clamp(42px,5.4vw,68px);
+  line-height:1.045;letter-spacing:-2.8px;text-wrap:balance;
+}
+.landing-aero-shell .welcome-intro p{
+  max-width:520px;font-size:clamp(14px,1.15vw,16px);
+  line-height:1.8;color:#b7c3be;
+}
+.landing-aero-shell .hero-proof{gap:12px 22px;margin-top:24px;color:#b8c5bf}
+.landing-aero-shell .hero-proof b{
+  width:auto;height:auto;border:0;border-radius:0;background:transparent;
+  color:#e4eee8;font:600 10px var(--mono);letter-spacing:.35px;
+}
+.landing-aero-shell .hero-cta-row{margin-top:28px;gap:18px}
+.landing-aero-shell .hero-primary-cta{
+  min-height:48px;padding:0 21px;border-radius:9px;
+  box-shadow:0 8px 26px rgba(0,0,0,.18);
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.landing-aero-shell .hero-primary-cta:hover{
+  transform:translateY(-2px);box-shadow:0 13px 30px rgba(0,0,0,.26);
+}
+.landing-aero-shell .hero-secondary-cta{color:#dce6e0;transition:color .18s ease}
+.landing-aero-shell .hero-secondary-cta:hover{color:#fff}
+.landing-aero-shell .hero-visual{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:20px clamp(16px,2.2vw,26px) 15px;
+  border:1px solid rgba(204,222,215,.13);border-radius:17px;
+  background:linear-gradient(145deg,rgba(23,32,36,.96),rgba(13,20,24,.96));
+  box-shadow:0 18px 48px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+  transform:translateZ(0);transition:border-color .24s ease,box-shadow .24s ease;
+}
+.landing-aero-shell .hero-visual:before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;
+  background:radial-gradient(360px circle at var(--hero-pointer-x,50%) var(--hero-pointer-y,35%),rgba(191,218,205,.10),transparent 72%);
+  transition:opacity .28s ease;
+}
+.landing-aero-shell .hero-visual>*{position:relative;z-index:1}
+.landing-aero-shell .hero-visual.hero-pointer-active:before{opacity:1}
+.landing-aero-shell .hero-visual:hover{
+  border-color:rgba(204,222,215,.23);
+  box-shadow:0 22px 58px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.05);
+}
+.landing-aero-shell .hero-visual-top{
+  min-height:40px;height:auto;padding:0 0 13px;border:0;background:transparent!important;
+}
+.landing-aero-shell .hero-file-tab{font-size:12px;gap:9px}
+.landing-aero-shell .hero-file-dot{box-shadow:0 0 0 3px rgba(139,197,167,.08)}
+.landing-aero-shell .hero-language-stack{transform:scale(.88);transform-origin:top right}
+.landing-aero-shell .hero-language-card{
+  padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;
+}
+.landing-aero-shell .hero-language-card img{
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.2));
+  transition:transform .22s ease,filter .22s ease;
+}
+.landing-aero-shell .hero-language-card:hover img{
+  transform:translateY(-3px) rotate(-3deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.28));
+}
+.landing-aero-shell .hero-code{
+  gap:8px;padding:15px 0 16px;border:0;background:transparent;
+  color:#dce7e2;font-size:clamp(10px,.92vw,12px);line-height:1.65;
+}
+.landing-aero-shell .hero-code>div{
+  width:fit-content;max-width:100%;gap:15px;padding:2px 7px 2px 0;border-radius:5px;
+  transition:background .18s ease,transform .18s ease;
+}
+.landing-aero-shell .hero-code>div:hover{background:rgba(205,225,215,.055);transform:translateX(3px)}
+.landing-aero-shell .hero-boot-panel{
+  margin:1px 0 0;padding:14px 0 0;border:0;
+  border-top:1px solid rgba(205,225,219,.09);border-radius:0;background:transparent!important;
+}
+.landing-aero-shell .hero-boot-heading{padding:0 0 10px}
+.landing-aero-shell .hero-boot-flow{display:flex;align-items:center;gap:8px;min-width:0}
+.landing-aero-shell .hero-boot-node{
+  position:relative;min-width:0;flex:1 1 0;display:grid;gap:5px;
+  padding:5px 2px 9px;border:0;border-radius:0;background:transparent!important;
+  color:#aab8b1;text-align:left;cursor:pointer;appearance:none;
+  transition:color .18s ease,transform .18s ease;
+}
+.landing-aero-shell .hero-boot-node:after{
+  content:"";position:absolute;left:0;right:100%;bottom:0;height:2px;border-radius:2px;
+  background:#b9d9c8;opacity:0;transition:right .22s ease,opacity .18s ease;
+}
+.landing-aero-shell .hero-boot-node small{
+  color:#788982;font:9px var(--mono);letter-spacing:.45px;white-space:nowrap;
+}
+.landing-aero-shell .hero-boot-node strong{
+  color:inherit;font:650 13px var(--heading);white-space:nowrap;
+}
+.landing-aero-shell .hero-boot-node:hover,
+.landing-aero-shell .hero-boot-node.is-active{color:#f0f6f2}
+.landing-aero-shell .hero-boot-node:hover{transform:translateY(-1px)}
+.landing-aero-shell .hero-boot-node.is-active:after{right:0;opacity:1}
+.landing-aero-shell .hero-boot-node:focus-visible{
+  outline:2px solid rgba(190,220,205,.72);outline-offset:3px;border-radius:3px;
+}
+.landing-aero-shell .hero-flow-arrow{flex:0 0 auto;color:#64736d;font-size:15px}
+.landing-aero-shell .hero-boot-detail{
+  min-height:34px;margin:10px 0 0;color:#9eaea6;font-size:10px;line-height:1.65;
+  transition:opacity .16s ease;
+}
+.landing-aero-shell .hero-qemu-line{
+  display:flex;align-items:center;gap:10px;margin-top:7px;padding:10px 0 0;
+  border:0;color:#dce8e2;background:transparent!important;
+}
+.landing-aero-shell .hero-qemu-line>span:nth-child(2){min-width:0;display:grid;gap:2px}
+.landing-aero-shell .hero-qemu-line small{color:#9eaea6;line-height:1.5}
+.landing-aero-shell .hero-qemu-badge{
+  margin-left:auto;padding:0;border:0;border-radius:0;background:transparent!important;
+  color:#b8cbc0;font:9px var(--mono);letter-spacing:.4px;
+}
+.landing-aero-shell .hero-visual-bottom{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:12px;padding:11px 0 0;border:0;
+  border-top:1px solid rgba(205,225,219,.08);
+  background:transparent;color:#91a29a;
+}
+.landing-aero-shell .hero-status-dot{animation:statusPulse 2.8s ease-in-out infinite}
+.landing-aero-shell .hero-footnote{margin-top:26px;padding:0;border:0;color:#91a29a}
+.landing-aero-shell .hero-target-note{color:#82938b}
+@media(max-width:900px){
+  .landing-aero-shell .hero-layout{grid-template-columns:1fr;gap:34px}
+  .landing-aero-shell .welcome-intro h1{max-width:680px;font-size:clamp(40px,7.2vw,62px)}
+  .landing-aero-shell .hero-visual{max-width:760px}
+}
+@media(max-width:620px){
+  .landing-aero-shell .hero-banner{padding-top:10px}
+  .landing-aero-shell .hero-layout{gap:28px}
+  .landing-aero-shell .welcome-intro h1{font-size:clamp(36px,10vw,48px);letter-spacing:-1.9px}
+  .landing-aero-shell .hero-proof{gap:10px 15px;margin-top:20px}
+  .landing-aero-shell .hero-cta-row{gap:9px;margin-top:23px}
+  .landing-aero-shell .hero-visual{padding:16px 13px 13px;border-radius:13px}
+  .landing-aero-shell .hero-visual-top{gap:8px;align-items:center}
+  .landing-aero-shell .hero-language-stack{transform:scale(.72)}
+  .landing-aero-shell .hero-code{font-size:10px;gap:7px;padding:12px 0}
+  .landing-aero-shell .hero-boot-flow{gap:5px;flex-wrap:nowrap}
+  .landing-aero-shell .hero-boot-node{padding:5px 0 8px}
+  .landing-aero-shell .hero-boot-node small{font-size:7px;letter-spacing:.1px}
+  .landing-aero-shell .hero-boot-node strong{font-size:11px}
+  .landing-aero-shell .hero-flow-arrow{font-size:12px}
+  .landing-aero-shell .hero-boot-detail{font-size:10px}
+  .landing-aero-shell .hero-visual-bottom{font-size:8px;flex-wrap:wrap}
+}
+@media(max-width:390px){
+  .landing-aero-shell .hero-boot-flow{flex-wrap:wrap;gap:9px 12px}
+  .landing-aero-shell .hero-flow-arrow{display:none}
+  .landing-aero-shell .hero-boot-node{flex:1 1 calc(50% - 12px);padding:5px 0 8px}
+  .landing-aero-shell .hero-boot-node small{font-size:7px}
+  .landing-aero-shell .hero-boot-node strong{font-size:11px}
+  .landing-aero-shell .hero-target{font-size:8px}
+  .landing-aero-shell .hero-file-tab{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .landing-aero-shell .hero-visual,
+  .landing-aero-shell .hero-visual *,
+  .landing-aero-shell .hero-primary-cta{transition:none!important;animation:none!important}
+  .landing-aero-shell .hero-code>div:hover,
+  .landing-aero-shell .hero-boot-node:hover,
+  .landing-aero-shell .hero-language-card:hover img,
+  .landing-aero-shell .hero-primary-cta:hover{transform:none!important}
+}

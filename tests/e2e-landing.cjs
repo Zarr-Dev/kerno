@@ -40,6 +40,28 @@ function assert(condition, message) {
     assert(unifiedSurface.editorOutside, "The actual source editor must remain outside the landing surface.");
     assert(unifiedSurface.cardsAreFlat, "Landing actions and feature groups should not render as separate rounded cards.");
 
+    const bootButtons = page.locator("#heroBanner .hero-boot-node[data-hero-boot-stage]");
+    assert(await bootButtons.count() === 4, "The interactive boot chain must expose all four stages.");
+    const biosDetails = await page.locator('[data-hero-boot-stage="bios"]').evaluate(button => ({
+      id: button.dataset.heroBootDetailIdText,
+      en: button.dataset.heroBootDetailEn
+    }));
+    await page.locator('[data-hero-boot-stage="bios"]').click();
+    assert(await page.locator('[data-hero-boot-stage="bios"]').getAttribute("aria-pressed") === "true",
+      "Selecting BIOS must update its accessible pressed state.");
+    assert([biosDetails.id,biosDetails.en].includes(await page.locator("#heroBootDetail").innerText()),
+      "Selecting BIOS must update the boot explanation.");
+    assert(await page.locator('[data-hero-boot-stage="kernel"]').getAttribute("aria-pressed") === "false",
+      "Only one boot stage may remain selected.");
+    await page.locator('[data-hero-boot-stage="kernel"]').click();
+    assert(await page.locator('[data-hero-boot-stage="kernel"]').getAttribute("aria-pressed") === "true",
+      "The kernel stage must be selectable again.");
+    const heroVisualStyle = await page.locator("#heroBanner .hero-visual").evaluate(el => ({
+      borderRadius: getComputedStyle(el).borderRadius,
+      borderWidth: getComputedStyle(el).borderTopWidth
+    }));
+    assert(heroVisualStyle.borderRadius !== "0px" && heroVisualStyle.borderWidth !== "0px",
+      "The source preview needs one clear, contained surface.");
     const heroText = await page.locator("#heroTitle").innerText();
     assert(heroText.includes("Buat OS"), "The OS Builder hero title did not render.");
     const animation = await page.locator(".hero-status-dot").evaluate(el => getComputedStyle(el).animationName);
@@ -123,6 +145,14 @@ function assert(condition, message) {
     await page.locator("#modalConfirmButton").click();
     await page.waitForFunction(() => document.querySelector("#kernoModal")?.classList.contains("hidden"));
     assert(await page.locator("#recentProjects").count() === 1, "Recent projects panel was removed unexpectedly.");
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => ({
+      width: el.clientWidth,
+      scrollWidth: el.scrollWidth
+    }));
+    assert(narrowBoot.scrollWidth <= narrowBoot.width + 1,
+      "The boot chain must fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await page.locator("#welcomeScreen").evaluate(el => ({
