@@ -2210,8 +2210,8 @@ async function renderSettings(category){
       row("Registers",'<span class="syntax-color-sample">rax · cr3 · xmm0</span>',input("editorColorRegister","color"))+
       row("Strings",'<span class="syntax-color-sample">"serial ready"</span>',input("editorColorString","color"))+
       row("Numbers",'<span class="syntax-color-sample">0xB8000 · 4096</span>',input("editorColorNumber","color"))+
-      row("Labels",'<span class="syntax-color-sample">_start: · .halt:</span>',input("editorColorLabel","color"))
-      row("Types",'<span class="syntax-color-sample">uint64_t · descriptor · struct</span>',input("editorColorType","color"))+
+      row("Labels",'<span class="syntax-color-sample">_start: · .halt:</span>',input("editorColorLabel","color"))+
+      row("Types",'<span class="syntax-color-sample">uint64_t · descriptor · struct</span>',input("editorColorType","color"))
     ,"Custom colors are applied to Dark and Light editor themes. Black & White keeps a strict grayscale palette.");
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
