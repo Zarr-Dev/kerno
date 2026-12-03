@@ -1197,7 +1197,9 @@ if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="g
   f["include/kernel/framebuffer.h"]=[
     "#pragma once","#include <stdint.h>",
     "typedef struct { uint64_t address; uint32_t pitch; uint32_t width; uint32_t height; uint8_t bpp; uint8_t type; } kerno_framebuffer_info_t;",
-    "int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output);",""
+    "#ifdef __cplusplus","extern \"C\" {","#endif",
+    "int kerno_framebuffer_discover(const void* multiboot2_info,kerno_framebuffer_info_t* output);",
+    "#ifdef __cplusplus","}","#endif",""
   ].join("\n");
   f["src/framebuffer.cpp"]=[
     "#include <stdint.h>","#include <stddef.h>","#include \"kernel/framebuffer.h\"",
