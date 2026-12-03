@@ -75,6 +75,34 @@ jobs:
             throw new Error('Architecture Studio must expose the virt platform for ARM64/RISC-V scaffolds.');
           }
 
+          const subjectBlock = studio.match(/const REFERENCE_SUBJECTS=\[([\s\S]*?)\n\];/);
+          const formatBlock = studio.match(/const REFERENCE_FORMATS=\[([\s\S]*?)\n\];/);
+          const assemblyBlock = studio.match(/const ASSEMBLY_TEMPLATES=\[([\s\S]*?)\n\];/);
+          if (!subjectBlock || !formatBlock || !assemblyBlock) {
+            throw new Error('CPU / hardware / OS reference atlas or Assembly templates are missing.');
+          }
+          const subjectCount = (subjectBlock[1].match(/^\["/gm) || []).length;
+          const formatCount = (formatBlock[1].match(/^\["/gm) || []).length;
+          const assemblyCount = (assemblyBlock[1].match(/^\["/gm) || []).length;
+          if (subjectCount * formatCount < 2000) {
+            throw new Error('Reference atlas must provide at least 2,000 source-topic × format combinations.');
+          }
+          if (assemblyCount < 16) {
+            throw new Error('Assembly bench must contain at least 16 curated source starters.');
+          }
+          for (const marker of ['function renderReferenceAtlas()', 'function createReferenceBlueprint(', 'function renderAssemblyTemplateBench()', 'function addAssemblyTemplate(', 'function localizeStudio(']) {
+            if (!studio.includes(marker)) throw new Error('Missing source atlas / Assembly feature: ' + marker);
+          }
+          const app = fs.readFileSync('script.js', 'utf8');
+          for (const marker of ['function confirmProjectLeave()', 'function markProjectDirty()', 'window.addEventListener("beforeunload"', 'function translateWizardControls()', 'function editorTokenColor(']) {
+            if (!app.includes(marker)) throw new Error('Missing editor safety / localization feature: ' + marker);
+          }
+          for (const id of ['wizardStepper', 'wizardDeviceProfile', 'kernelTypeSelect', 'guestMemoryRange', 'cpuCountRange', 'wizardReviewGrid', 'wizardRangeMinimumLabel', 'wizardRangeMaximumLabel']) {
+            if (!html.includes('id="' + id + '"')) throw new Error('Missing project wizard element: ' + id);
+          }
+          console.log('Reference atlas audit passed: ' + subjectCount + ' subjects × ' + formatCount + ' formats = ' + (subjectCount * formatCount) + ' blueprints; ' + assemblyCount + ' Assembly starters.');
+
+
 
           const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
