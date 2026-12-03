@@ -76,6 +76,12 @@ After updating Kerno's repository, stop the previous Local Agent process and sta
 
 The build health report is a validation gate for the supported packaging format, not a guarantee that all kernel runtime behavior is correct. QEMU boot and the expected serial entry marker are separate checks.
 
+## QEMU display and input profile
+
+For the x86_64 guest, the service passes the selected VGA model to QEMU: `std`, `virtio`, `qxl`, `cirrus` or `none`. An optional USB tablet is attached through a QEMU XHCI controller for absolute pointer input in the VNC display. This affects the guest's virtual input/display devices, not a physical monitor model selected in the website catalog. QXL is VGA-compatible and works best with the corresponding guest driver; QEMU primarily recommends QXL with SPICE, while Kerno's current display stream is VNC.
+
+The selected initial graphics mode is written into the GRUB configuration for the next build. The guest firmware, emulated adapter, GRUB video support and eventual kernel framebuffer initialization must all agree; this is not a forced panel resolution.
+
 ## Current support boundary
 
 The native ISO pipeline and QEMU boot profile currently support x86_64 + BIOS + GRUB + Multiboot2 only. Other architecture templates are source scaffolds and must not be treated as validated build targets.
