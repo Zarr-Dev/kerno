@@ -1233,7 +1233,7 @@ if(template==="kernel-framebuffer"&&c.architecture==="x86_64"&&c.bootloader==="g
     "    if(info_address<0x1000u||info_address>=0x40000000u)return 0;",
     "    const uint8_t* base=(const uint8_t*)multiboot2_info;",
     "    const mb2_info_header_t* header=(const mb2_info_header_t*)base;",
-    "    if(header->total_size<16u||header->total_size>16777216u)return 0;",
+    "    if(header->total_size<16u||header->total_size>16777216u||header->total_size>0x40000000u-info_address)return 0;",
     "    uint32_t offset=8u;",
     "    while(offset<=header->total_size-8u){",
     "        const mb2_tag_t* tag=(const mb2_tag_t*)(base+offset);",
