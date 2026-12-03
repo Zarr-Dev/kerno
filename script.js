@@ -2680,8 +2680,40 @@ window.KernoWorkspaceAPI=Object.freeze({
   renameProject:async function(name){if(!state.project)return false;const value=String(name||"").trim();if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(value))return false;state.project.name=value;updateProjectHeader();await saveProject(true);await refreshRecent();return true;},
   createFile:async function(path,content,options){if(!state.project)return false;const p=normalizePath(path);if(!p||! /^[A-Za-z0-9_.\/-]+$/.test(p)||p.endsWith("/")||state.project.files[p]!==undefined)return false;const ext=p.split(".").pop().toLowerCase();let body=typeof content==="string"?content:["asm","s","inc"].includes(ext)?"; New assembly source\nBITS 64\nSECTION .text\n":["c","cpp","h","hpp"].includes(ext)?"#include <stdint.h>\n\n// New kernel module\n":"";if(new Blob([body]).size>FILE_LIMIT)return false;state.project.files[p]=body;if(!options||options.open!==false){if(!state.tabs.includes(p))state.tabs.push(p);openFile(p);}renderTree();renderTabs();await saveProject(true);return true;},
   moveFile:async function(oldPath,newPath){if(!state.project)return false;const from=normalizePath(oldPath),to=normalizePath(newPath);if(!from||!to||!(from in state.project.files)||state.project.files[to]!==undefined||! /^[A-Za-z0-9_.\/-]+$/.test(to)||to.endsWith("/"))return false;syncEditor();const wasActive=state.activeFile===from,oldContent=state.project.files[from];disposeEditors();delete state.project.files[from];state.project.files[to]=oldContent;state.tabs=state.tabs.map(x=>x===from?to:x);if(state.activeFile===from)state.activeFile=to;if(state.splitFile===from)state.splitFile=to;renderTree();renderTabs();if(wasActive)openFile(to);else{renderEditor();initMonaco();}await saveProject(true);return true;},
-  updateProjectConfig:async function(patch){if(!state.project||!patch||typeof patch!=="object")return false;const cfg=state.project.config;["memory","qemu","boot","diagnostics"].forEach(k=>{if(patch[k]&&typeof patch[k]==="object")cfg[k]=Object.assign({},cfg[k]||{},patch[k]);});Object.keys(patch).forEach(k=>{if(!["memory","qemu","boot","diagnostics"].includes(k))cfg[k]=patch[k];});if(cfg.qemu&&cfg.qemu.displayMode&&cfg.bootloader==="grub"&&state.project.files["boot/grub.cfg"]){const lines=state.project.files["boot/grub.cfg"].split(/\r?\n/);let gm=false,gp=false;const updated=lines.map(line=>{if(line.trim().startsWith("set gfxmode=")){gm=true;return "set gfxmode="+cfg.qemu.displayMode;}if(line.trim().startsWith("set gfxpayload=")){gp=true;return "set gfxpayload=keep";}return line;});if(!gm)updated.unshift("set gfxmode="+cfg.qemu.displayMode);if(!gp)updated.unshift("set gfxpayload=keep");state.project.files["boot/grub.cfg"]=updated.join("\n");}updateProjectHeader();renderMachine();renderBuild();renderTree();await saveProject(true);return true;},
-  updateDefaults:async function(patch){if(!patch||typeof patch!=="object")return false;const allowed=["defaultArchitecture","defaultFirmware","defaultBootloader","defaultKernelLanguage"];Object.keys(patch).forEach(k=>{if(allowed.includes(k))state.settings[k]=patch[k];});await saveSettings();return true;},
+  updateProjectConfig:async function(patch){
+    if(!state.project||!patch||typeof patch!=="object")return false;
+    const cfg=state.project.config;
+    ["memory","qemu","boot","diagnostics"].forEach(k=>{if(patch[k]&&typeof patch[k]==="object")cfg[k]=Object.assign({},cfg[k]||{},patch[k]);});
+    Object.keys(patch).forEach(k=>{if(!["memory","qemu","boot","diagnostics"].includes(k))cfg[k]=patch[k];});
+    const memoryKeys={guestMiB:"projectGuestMemoryMiB",pmmLimitMiB:"projectPmmLimitMiB",heapReserveMiB:"projectHeapReserveMiB",stackReserveKiB:"projectStackReserveKiB",pageSize:"projectPageSize",kernelBase:"projectKernelBase"};
+    const qemuKeys={binary:"projectQemuBinary",machine:"projectQemuMachine",display:"projectQemuDisplay",displayMode:"projectQemuDisplayMode",usbTablet:"projectQemuUsbTablet",vcpus:"projectQemuVcpus",vncPort:"projectQemuVncPort",acceleration:"projectQemuAcceleration",cpuModel:"projectQemuCpuModel",network:"projectQemuNetwork"};
+    Object.entries(patch.memory||{}).forEach(([key,value])=>{if(memoryKeys[key])state.settings[memoryKeys[key]]=value;});
+    Object.entries(patch.qemu||{}).forEach(([key,value])=>{if(qemuKeys[key])state.settings[qemuKeys[key]]=value;});
+    if(Object.prototype.hasOwnProperty.call(patch,"architecture"))state.settings.projectArchitecture=patch.architecture;
+    if(Object.prototype.hasOwnProperty.call(patch,"firmware"))state.settings.projectFirmware=patch.firmware;
+    if(Object.prototype.hasOwnProperty.call(patch,"bootloader"))state.settings.projectBootloader=patch.bootloader;
+    if(Object.prototype.hasOwnProperty.call(patch,"kernelLanguage"))state.settings.projectKernelLanguage=patch.kernelLanguage;
+    if(cfg.qemu&&cfg.qemu.displayMode&&cfg.bootloader==="grub"&&state.project.files["boot/grub.cfg"]){
+      const lines=state.project.files["boot/grub.cfg"].split(/\r?\n/);let gm=false,gp=false;
+      const updated=lines.map(line=>{
+        if(line.trim().startsWith("set gfxmode=")){gm=true;return "set gfxmode="+cfg.qemu.displayMode;}
+        if(line.trim().startsWith("set gfxpayload=")){gp=true;return "set gfxpayload=keep";}
+        return line;
+      });
+      if(!gm)updated.unshift("set gfxmode="+cfg.qemu.displayMode);
+      if(!gp)updated.unshift("set gfxpayload=keep");
+      state.project.files["boot/grub.cfg"]=updated.join("\n");
+    }
+    updateProjectHeader();renderMachine();renderBuild();renderTree();
+    await saveSettings();await saveProject(true);return true;
+  },
+  updateDefaults:async function(patch){
+    if(!patch||typeof patch!=="object")return false;
+    const allowed=["defaultArchitecture","defaultFirmware","defaultBootloader","defaultKernelLanguage","guestMemoryMiB","pmmLimitMiB","heapReserveMiB","stackReserveKiB","kernelBase","qemuMachine","qemuCpuModel","qemuDisplay","qemuDisplayMode","qemuUsbTablet","qemuVcpus","qemuVncPort","qemuAcceleration","qemuNetwork","optimization"];
+    Object.keys(patch).forEach(k=>{if(allowed.includes(k))state.settings[k]=patch[k];});
+    if(Number(state.settings.pmmLimitMiB)>Number(state.settings.guestMemoryMiB))throw Error("PMM address cap cannot exceed default guest RAM.");
+    await saveSettings();return true;
+  },
   scanDeveloperTools:async function(){KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);return KernoLocalService.toolchain(state.settings);}
 });
 
