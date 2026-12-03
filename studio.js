@@ -374,6 +374,83 @@ function renderShell(){
  host.addEventListener("click",handleClick);host.addEventListener("input",handleInput);host.addEventListener("change",handleChange);
 }
 function openTab(tab){activeTab=tab;$$("[data-studio-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.studioTab===tab)));$$("[data-studio-panel]").forEach(p=>p.hidden=p.dataset.studioPanel!==tab);renderActive();}
+function localizeStudio(root){
+ const scope=root||$("#architectureWorkspace");
+ if(!scope||document.documentElement.lang!=="id")return;
+ const copy={
+  "Architecture Studio":"Studio Arsitektur",
+  "KERNO / OS ENGINEERING WORKSPACE":"KERNO / WORKSPACE REKAYASA OS",
+  "Rancang target mesin, pahami hardware, susun subsistem kernel, dan kelola toolchain dari satu tempat.":"Rancang target mesin, pahami perangkat keras, susun subsistem kernel, dan kelola toolchain dari satu tempat.",
+  "Overview":"Ringkasan",
+  "Hardware catalog":"Katalog perangkat keras",
+  "Memory":"Memori",
+  "Drivers & devices":"Driver & perangkat",
+  "Storage & data":"Penyimpanan & data",
+  "Developer toolbox":"Peralatan pengembang",
+  "CPU architecture":"Arsitektur CPU",
+  "Hardware & device catalog":"Katalog hardware & perangkat",
+  "Physical display reference":"Referensi layar fisik",
+  "OS Developer Toolbox":"Peralatan pengembang OS",
+  "OS Engineering Workflow Library":"Pustaka alur kerja rekayasa OS",
+  "Core OS development documents":"Dokumentasi inti pengembangan OS",
+  "Interactive engineering utilities":"Utilitas rekayasa interaktif",
+  "x86-64 virtual-address translator":"Penerjemah alamat virtual x86-64",
+  "PCI BDF decoder":"Dekoder PCI BDF",
+  "ELF header inspector":"Pemeriksa header ELF",
+  "Source-linked reference atlas":"Atlas referensi bersumber",
+  "SOURCE-LINKED REFERENCE ATLAS":"ATLAS REFERENSI BERSUMBER",
+  "CPU, legacy hardware & operating-system history":"CPU, hardware lawas & sejarah sistem operasi",
+  "ASSEMBLY TEMPLATE BENCH":"KATALOG TEMPLATE ASSEMBLY",
+  "Architecture-specific source starters":"Template source khusus arsitektur",
+  "Create study file":"Buat file pembelajaran",
+  "Add source to project →":"Tambahkan source ke proyek →",
+  "Open source ↗":"Buka sumber ↗",
+  "All reference groups":"Semua kelompok referensi",
+  "All categories":"Semua kategori",
+  "All areas":"Semua area",
+  "Previous":"Sebelumnya",
+  "Next":"Berikutnya",
+  "Create a design/checklist file":"Buat file rancangan/daftar periksa",
+  "Create document in project →":"Buat dokumen di proyek →",
+  "Scan tool host":"Pindai tool di host",
+  "Search memory manager, APIC, PCIe, VFS, ELF loader…":"Cari memory manager, APIC, PCIe, VFS, ELF loader…",
+  "Search tool, purpose or category…":"Cari tool, fungsi, atau kategori…",
+  "Choose an OS project first":"Pilih proyek OS terlebih dahulu",
+  "No active project":"Tidak ada proyek aktif",
+  "No project open":"Belum ada proyek yang dibuka",
+  "Native build target":"Target build native",
+  "Scaffold only":"Hanya scaffold",
+  "Reference only":"Referensi saja",
+  "Implemented":"Sudah diimplementasikan",
+  "Starter":"Kerangka awal",
+  "Roadmap":"Rencana pengembangan",
+  "Apply target":"Terapkan target",
+  "Apply machine":"Terapkan mesin",
+  "Apply display":"Terapkan tampilan",
+  "Apply memory":"Terapkan memori",
+  "Generate drivers":"Buat kerangka driver",
+  "Generate storage":"Buat kerangka storage",
+  "Documentation":"Dokumentasi",
+  "Project structure":"Struktur proyek",
+  "Machine profile":"Profil mesin",
+  "Reference model":"Model referensi",
+  "Product specifications":"Spesifikasi produk",
+  "Virtual hardware":"Hardware virtual",
+  "This is a product reference, not a QEMU device.":"Ini referensi produk fisik, bukan perangkat QEMU.",
+  "A hardware profile is a visual reference only.":"Profil perangkat keras ini hanya sebagai referensi visual.",
+  "Physical panel specifications do not change the guest display adapter.":"Spesifikasi panel fisik tidak mengubah adapter display guest.",
+  "These are workflow documents, not installed executable tools.":"Ini dokumen alur kerja, bukan tool executable yang terpasang.",
+  "The selected profile is a QEMU machine model, not a retail computer emulation.":"Profil yang dipilih adalah model mesin QEMU, bukan emulasi komputer komersial."
+ };
+ const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+  const trimmed=node.nodeValue.trim();
+  if(copy[trimmed])node.nodeValue=node.nodeValue.replace(trimmed,copy[trimmed]);
+ });
+ scope.querySelectorAll("[placeholder]").forEach(node=>{if(copy[node.placeholder])node.placeholder=copy[node.placeholder];});
+ scope.querySelectorAll("[title]").forEach(node=>{if(copy[node.title])node.title=copy[node.title];});
+}
 function renderActive(){
  const p=project(),host=$('[data-studio-panel="'+activeTab+'"]');if(!host)return;
  const status=$("#studioProjectStatus");if(status)status.textContent=p?p.name+" · "+p.config.architecture+" · "+p.config.bootloader.toUpperCase():"No active project";
@@ -383,6 +460,7 @@ function renderActive(){
  if(activeTab==="drivers")renderDrivers(host,p);
  if(activeTab==="storage")renderStorage(host,p);
  if(activeTab==="toolbox")renderToolbox(host);
+ localizeStudio($("#architectureWorkspace"));
 }
 function renderOverview(host,p){
  const c=p&&p.config||{},s=settings(),q=c.qemu||{machine:s.qemuMachine,cpuModel:s.qemuCpuModel,vcpus:s.qemuVcpus,display:s.qemuDisplay,displayMode:s.qemuDisplayMode,usbTablet:s.qemuUsbTablet},a=c.architecture||s.defaultArchitecture||"x86_64";
