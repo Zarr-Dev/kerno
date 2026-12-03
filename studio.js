@@ -283,6 +283,47 @@ function renderHardware(host){
  const kinds=["all","monitor","tv","tablet","phone"],filtered=DEVICE.filter(d=>(deviceFilter==="all"||d.kind===deviceFilter)&&(d.name+" "+d.brand+" "+d.panel+" "+d.detail).toLowerCase().includes(deviceQuery.toLowerCase()));
  host.innerHTML='<article class="studio-card wide"><h3>Real hardware reference catalog</h3><p>Data and photos below refer to actual commercial models. They are used as appearance/specification references only; QEMU emulates its own guest graphics adapter.</p><div class="studio-catalog-tools"><input class="studio-search" id="studioDeviceSearch" type="search" placeholder="Search brand, model, panel, resolution…" value="'+esc(deviceQuery)+'"><label class="studio-filter">Category <select id="studioDeviceFilter">'+kinds.map(k=>'<option value="'+k+'" '+(deviceFilter===k?"selected":"")+'>'+(k==="all"?"All devices":k)+'</option>').join("")+'</select></label><span class="studio-results-count">'+filtered.length+' models</span></div><div class="studio-device-grid">'+(filtered.length?filtered.map(d=>'<article class="studio-device-card" data-form="'+d.form+'"><div class="studio-device-visual"><div class="studio-hardware studio-hardware-fallback"><div class="studio-hardware-screen"></div><div class="studio-hardware-stand"></div></div>'+(d.image?'<img class="studio-device-photo" loading="lazy" alt="'+esc(d.brand+" "+d.name)+'" src="'+esc(d.image)+'" onerror="this.remove()">':'')+'</div><div class="studio-device-info"><div class="studio-device-brand"><small>'+d.brand+' / '+d.kind.toUpperCase()+'</small><span class="studio-tag">'+esc(d.size)+'</span></div><h3>'+esc(d.name)+'</h3><div class="studio-device-specs">'+[['Panel',d.panel],['Resolution',d.resolution],['Refresh',d.refresh],['Ratio',d.ratio],['Brightness',d.brightness]].map(pair=>'<div class="studio-device-spec"><small>'+pair[0]+'</small><strong>'+esc(pair[1])+'</strong></div>').join("")+'</div><p>'+esc(d.detail)+'</p><div class="studio-device-foot"><a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">Source: '+d.source+' ↗</a><button class="studio-btn" data-studio-device="'+d.id+'">Preview frame</button></div></div></article>').join(""):'<div class="studio-empty">No matching device.</div>')+'</div><div class="studio-note">Panel refresh rate and resolution are hardware reference specifications. QEMU models the virtual GPU, not a particular physical OLED/CRT/IPS panel. Preview framing does not inject a fabricated EDID or force guest resolution.</div></article><article class="studio-card wide"><h3>Selected display reference</h3><p id="studioSelectedDevice">'+(DEVICE.find(d=>d.id===selectedDevice)?.brand+" "+(DEVICE.find(d=>d.id===selectedDevice)?.name)||"No device selected")+'</p></article>';
 }
+function renderPageTranslation(){
+ const input=$("#studioVirtualAddress"),out=$("#studioVirtualAddressResult");if(!input||!out)return;
+ const raw=input.value.trim().replace(/^0x/i,"");
+ if(!/^[0-9a-f]{1,16}$/i.test(raw)){out.textContent="Masukkan alamat hexadecimal 1–16 digit.";return;}
+ try{
+  const address=BigInt("0x"+raw),upper=address>>48n,canonical=upper===0n||upper===0xffffn;
+  const idx=(shift)=>Number((address>>BigInt(shift))&0x1ffn);
+  const offset4k=Number(address&0xfffn),offset2m=Number(address&0x1fffffn);
+  const hex=n=>"0x"+n.toString(16).toUpperCase();
+  out.textContent=(canonical?"Canonical 48-bit VA":"Non-canonical 48-bit VA")+
+   "\nPML4 index: "+idx(39)+" · PDPT: "+idx(30)+" · PD: "+idx(21)+" · PT: "+idx(12)+
+   "\n4 KiB page offset: "+hex(offset4k)+" · 2 MiB page offset: "+hex(offset2m);
+ }catch(_){out.textContent="Alamat tidak dapat diproses pada browser ini.";}
+}
+function renderPciBdf(){
+ const input=$("#studioPciBdf"),out=$("#studioPciBdfResult");if(!input||!out)return;
+ const match=input.value.trim().match(/^([0-9a-f]{1,2}):([0-9a-f]{1,2})\.([0-7])$/i);
+ if(!match){out.textContent="Format BDF: BB:DD.F (contoh 00:1f.2).";return;}
+ const bus=parseInt(match[1],16),device=parseInt(match[2],16),fn=parseInt(match[3],16);
+ if(device>31){out.textContent="Nomor device PCI harus berada pada rentang 00–1f.";return;}
+ const config=0x80000000|(bus<<16)|(device<<11)|(fn<<8);
+ out.textContent="Bus "+bus+" · Device "+device+" · Function "+fn+"\nPCI configuration address (register 0): 0x"+(config>>>0).toString(16).toUpperCase().padStart(8,"0");
+}
+async function inspectElfFile(file){
+ const name=$("#studioElfFileName"),out=$("#studioElfResult");
+ if(!file||!out)return;
+ if(name)name.textContent=file.name;
+ out.textContent="Reading ELF header…";
+ try{
+  const buffer=await file.slice(0,64).arrayBuffer(),bytes=new Uint8Array(buffer);
+  if(bytes.length<52||bytes[0]!==0x7f||bytes[1]!==0x45||bytes[2]!==0x4c||bytes[3]!==0x46)throw new Error("File does not start with the ELF magic bytes.");
+  const elfClass=bytes[4]===1?"ELF32":bytes[4]===2?"ELF64":"Unknown class";
+  const little=bytes[5]===1,endian=little?"little-endian":bytes[5]===2?"big-endian":"unknown byte order";
+  if(elfClass==="Unknown class"||endian==="unknown byte order")throw new Error("Unsupported ELF class or byte order.");
+  const view=new DataView(buffer),u16=(offset)=>view.getUint16(offset,little),machine=u16(18),type=u16(16);
+  const entry=elfClass==="ELF64"?(little?view.getBigUint64(24,true):view.getBigUint64(24,false)):BigInt(little?view.getUint32(24,true):view.getUint32(24,false));
+  const machineName=({3:"EM_386",40:"EM_ARM",62:"EM_X86_64",183:"EM_AARCH64",243:"EM_RISCV"})[machine]||"Machine "+machine;
+  const typeName=({1:"ET_REL · relocatable",2:"ET_EXEC · executable",3:"ET_DYN · shared object",4:"ET_CORE · core"})[type]||"ELF type "+type;
+  out.textContent="Valid ELF signature\nClass: "+elfClass+" · "+endian+"\nMachine: "+machineName+"\nType: "+typeName+"\nEntry point: 0x"+entry.toString(16).toUpperCase()+"\nFile size: "+file.size.toLocaleString("id-ID")+" bytes";
+ }catch(error){out.textContent="ELF inspection failed: "+(error.message||"Invalid file.");}
+}
 function renderStudioMath(root){
  const scope=root||document;
  scope.querySelectorAll("[data-studio-latex]").forEach(node=>{
@@ -317,7 +358,13 @@ function renderToolbox(host){
  host.innerHTML=
  '<article class="studio-card wide"><h3>OS Developer Toolbox</h3><p>Referensi terkurasi untuk compiler, assembler, linker, emulator, debugger, analisis statis, memori, driver, storage dan jaringan. Tautan dokumentasi mengarah ke proyek atau dokumentasi resminya; pemindaian hanya menilai executable yang benar-benar diperiksa Local Service.</p><div class="studio-catalog-tools"><input id="studioToolSearch" class="studio-search" type="search" placeholder="Cari nama tool, fungsi, atau kategori…" value="'+esc(toolQuery)+'"><label class="studio-filter">Kategori <select id="studioToolFilter">'+categories.map(c=>'<option value="'+esc(c)+'" '+(c===toolFilter?"selected":"")+'>'+(c==="all"?"Semua kategori":esc(c))+'</option>').join("")+'</select></label><button class="studio-btn" data-studio-action="scan-tools">Scan tool host</button><span class="studio-results-count">'+filtered.length+' / '+TOOLS.length+' referensi</span></div><div class="studio-tool-list">'+filtered.map(t=>{const probe=toolReport?toolReport[t[1]]:null;return '<article class="studio-tool"><div class="studio-tool-head"><strong>'+esc(t[1])+'</strong><span class="studio-tool-state">'+(probe?(probe.available?"FOUND":"MISSING"):"REFERENCE")+'</span></div><small>'+esc(t[0])+' · '+esc(t[2])+'</small><a href="'+t[3]+'" target="_blank" rel="noopener noreferrer">Dokumentasi resmi ↗</a></article>';}).join("")+'</div><div class="studio-note">Jumlah referensi executable: '+TOOLS.length+'. Label REFERENCE berarti tool belum diperiksa oleh endpoint Local Service; MISSING/FOUND hanya ditampilkan bila endpoint benar-benar mengembalikan hasil untuk tool tersebut.</div></article>'+
  '<article class="studio-card wide"><div class="studio-workflow-heading"><div><h3>OS Engineering Workflow Library</h3><p>Perpustakaan dokumen kerja per subsistem OS. Kombinasi area dan jenis pekerjaan menghasilkan <strong>'+WORKFLOW_TOTAL.toLocaleString("id-ID")+' template</strong> yang bisa dibuat langsung ke proyek. Template ini adalah dokumen perancangan/checklist, bukan aplikasi executable atau driver yang otomatis berfungsi.</p></div><span class="studio-workflow-count">'+WORKFLOW_TOTAL.toLocaleString("id-ID")+' TEMPLATES</span></div><div class="studio-catalog-tools"><input id="studioWorkflowSearch" class="studio-search" type="search" placeholder="Cari memory manager, APIC, PCIe, VFS, ELF loader…" value="'+esc(workflowQuery)+'"><label class="studio-filter">Area <select id="studioWorkflowCategory">'+workflowAreas.map(c=>'<option value="'+esc(c)+'" '+(c===workflowCategory?"selected":"")+'>'+(c==="all"?"Semua area":esc(c))+'</option>').join("")+'</select></label><span class="studio-results-count">'+workflows.length.toLocaleString("id-ID")+' hasil</span></div><div class="studio-workflow-grid">'+visible.map(w=>'<article class="studio-workflow-card"><div class="studio-workflow-card-meta"><span>'+esc(w.domain[2])+'</span><span>'+esc(w.action[0])+'</span></div><strong>'+esc(w.title)+'</strong><p>'+esc(w.domain[3])+'</p><button class="studio-btn" type="button" data-studio-workflow="'+esc(w.key)+'">Buat dokumen di proyek →</button></article>').join("")+'</div><div class="studio-workflow-pagination"><span>Halaman '+(page+1)+' / '+pageCount+' · Menampilkan '+(visible.length?(page*24+1):0)+'–'+(page*24+visible.length)+' dari '+workflows.length+'</span><div><button class="studio-btn" type="button" data-studio-action="workflow-prev" '+(page===0?"disabled":"")+'>Sebelumnya</button><button class="studio-btn" type="button" data-studio-action="workflow-next" '+(page>=pageCount-1?"disabled":"")+'>Berikutnya</button></div></div><div class="studio-note">Pilih satu kartu untuk membuat file Markdown di <code>docs/engineering/workflows/</code>. Isi template memuat ruang lingkup, kontrak, langkah kerja, checklist verifikasi, risiko, metrik dan referensi untuk subsistem yang dipilih. File tersimpan bersama proyek melalui IndexedDB.</div></article>'+
- '<article class="studio-card wide"><h3>Core OS development documents</h3><div class="studio-doc-links">'+DOCS.map(d=>'<a class="studio-doc-link" href="'+d[2]+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(d[0])+'</strong><small>'+esc(d[1])+'</small></a>').join("")+'</div></article>';
+ '<article class="studio-card wide"><h3>Core OS development documents</h3><div class="studio-doc-links">'+DOCS.map(d=>'<a class="studio-doc-link" href="'+d[2]+'" target="_blank" rel="noopener noreferrer"><strong>'+esc(d[0])+'</strong><small>'+esc(d[1])+'</small></a>').join("")+'</div></article>'+
+ '<article class="studio-card wide"><h3>Interactive engineering utilities</h3><p>Small client-side tools for architecture work. Calculations stay in this browser and do not alter the project until you explicitly apply a setting.</p><div class="studio-utility-grid">'+
+ '<section class="studio-utility"><h4>x86-64 virtual-address translator</h4><p>Decode 48-bit canonical addresses into 4-level paging indices for 4 KiB pages and the directory index for a 2 MiB large page.</p><label>Virtual address (hex)<input id="studioVirtualAddress" value="0x0000000040123456" spellcheck="false"></label><div id="studioVirtualAddressResult" class="studio-utility-result" aria-live="polite">PML4 · PDPT · PD · PT · page offset will appear here.</div></section>'+
+ '<section class="studio-utility"><h4>PCI BDF decoder</h4><p>Decode Bus:Device.Function and calculate the legacy PCI configuration-address value for register 0.</p><label>BDF (hex)<input id="studioPciBdf" value="00:1f.2" spellcheck="false"></label><div id="studioPciBdfResult" class="studio-utility-result" aria-live="polite">Bus 0 · Device 31 · Function 2 · config address 0x8000FA00.</div></section>'+
+ '<section class="studio-utility"><h4>ELF header inspector</h4><p>Read an ELF file locally in the browser and report class, byte order, machine, file type and entry address. The file is not uploaded or executed.</p><div class="studio-utility-actions"><input id="studioElfFile" type="file" accept=".elf,application/octet-stream"><span id="studioElfFileName">No ELF selected</span></div><div id="studioElfResult" class="studio-utility-result" aria-live="polite">Choose a kernel ELF to inspect its header.</div></section>'+
+ '</div><div class="studio-note">These utilities are read-only helpers. They do not replace target-specific CPU manuals, linker validation, QEMU boot tests or a native debugger.</div></article>';
+ renderPageTranslation();renderPciBdf();
 }
 async function createWorkflowDocument(key){
  const item=ENGINEERING_WORKFLOWS.find(w=>w.key===key);
@@ -458,6 +505,7 @@ function handleClick(e){
  if(action.dataset.studioAction==="generate-drivers")generateDrivers();
  if(action.dataset.studioAction==="generate-storage")generateStorage();
  if(action.dataset.studioAction==="scan-tools")scanTools();
+ if(action.dataset.studioAction==="elf-open")$("#studioElfFile")?.click();
  if(action.dataset.studioAction==="workflow-prev"){workflowPage=Math.max(0,workflowPage-1);renderToolbox($('[data-studio-panel=toolbox]'));}
  if(action.dataset.studioAction==="workflow-next"){workflowPage=Math.max(0,Math.min(Math.ceil(ENGINEERING_WORKFLOWS.filter(w=>(workflowCategory==="all"||w.domain[2]===workflowCategory)&&(w.title+" "+w.domain[3]+" "+w.action[2]).toLowerCase().includes(workflowQuery.toLowerCase())).length/24)-1,workflowPage+1));renderToolbox($('[data-studio-panel=toolbox]'));}
 }
@@ -465,12 +513,15 @@ function handleInput(e){
  if(e.target.id==="studioDeviceSearch"){deviceQuery=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
  if(e.target.id==="studioToolSearch"){toolQuery=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
  if(e.target.id==="studioWorkflowSearch"){workflowQuery=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(e.target.id==="studioVirtualAddress")renderPageTranslation();
+ if(e.target.id==="studioPciBdf")renderPciBdf();
 }
 function handleChange(e){
  if(e.target.id==="studioMachineDeviceSelect"){selectDevice(e.target.value);return;}
  if(e.target.id==="studioDeviceFilter"){deviceFilter=e.target.value;renderHardware($('[data-studio-panel=hardware]'));}
  if(e.target.id==="studioToolFilter"){toolFilter=e.target.value;renderToolbox($('[data-studio-panel=toolbox]'));}
  if(e.target.id==="studioWorkflowCategory"){workflowCategory=e.target.value;workflowPage=0;renderToolbox($('[data-studio-panel=toolbox]'));}
+ if(e.target.id==="studioElfFile")inspectElfFile(e.target.files&&e.target.files[0]);
 }
 function render(){renderShell();try{selectedDevice=selectedDevice||localStorage.getItem("kerno-studio-device-profile")||"dell-u2723qe";}catch(_){selectedDevice=selectedDevice||"dell-u2723qe";}renderActive();renderMachineReference();}
 function setTitleRename(){
