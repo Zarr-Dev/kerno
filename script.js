@@ -1401,6 +1401,7 @@ function goWizardStep(next){
  state.wizardStep=target;updateWizardDeviceCard();updateWizardCompatibility();setWizardResourceValues();renderWizardPreview();renderWizardStep();
  if(target===5)renderWizardReview();
 }
+function escapeHTML(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function syncWizardDefaults(){
  const s=state.settings;
  $("#projectNameInput").value="My First OS";
