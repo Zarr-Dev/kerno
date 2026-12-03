@@ -1673,7 +1673,7 @@ m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
 [/\b(true|false|null)\b/i,"constant"],
 [/0x[0-9a-f]+|\$[0-9a-f]+|[0-9a-f]+h|\b\d+\b/i,"number"],
 [/".*?"|'.*?'/,"string"],
-[/[()[\]{}:+\-*/%,#$]/,"operator"],
+[/[(){}\[\]:+\-*\/%,$#]/,"operator"],
 [/[A-Za-z_.$][\w.$]*/,"identifier"]
 ]}});m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
 m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
