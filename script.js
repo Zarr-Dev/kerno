@@ -1492,28 +1492,47 @@ function setWizardResourceValues(){
 }
 function renderWizardPreview(){
  const name=$("#projectNameInput")?.value.trim()||"Untitled OS";
- const arch=$("#architectureSelect")?.value||"x86_64";
- const lang=$("#kernelLanguageSelect")?.value||"cpp";
- const ext=lang==="c"?"c":"cpp",entry=arch==="aarch64"||arch==="riscv64"?"entry.S":"entry.asm";
- const kernelType=$("#kernelTypeSelect")?.value||"monolithic";
- const files=[
- name+"/",
- "├── boot/",
- "│   ├── "+entry,
- "│   └── "+($("#bootloaderSelect")?.value==="grub"?"grub.cfg":"boot-plan.md"),
- "├── include/kernel/",
- "├── src/",
- "│   ├── kernel."+ext,
- "│   ├── console."+ext,
- "│   └── memory."+ext
- ];
- if(kernelType==="microkernel")files.push("├── ipc/","├── servers/","└── docs/architecture.md");
- else if(kernelType==="hybrid")files.push("├── drivers/","├── services/","└── docs/architecture.md");
- else if(kernelType==="exokernel")files.push("├── libos/","├── capabilities/","└── docs/architecture.md");
- else files.push("├── drivers/","└── docs/architecture.md");
- files.splice(files.length-1,0,"├── linker.ld");
- files.push("└── kerno.project.json");
- const preview=$("#scaffoldPreview");if(preview)preview.textContent=files.join("\n");
+ const config=configFor(name);
+ config.architecture=$("#architectureSelect")?.value||"x86_64";
+ config.firmware=$("#firmwareSelect")?.value||"bios";
+ config.bootloader=$("#bootloaderSelect")?.value||"grub";
+ config.kernelLanguage=$("#kernelLanguageSelect")?.value||"cpp";
+ config.kernelType=$("#kernelTypeSelect")?.value||"monolithic";
+ config.osPurpose=$("#osPurposeSelect")?.value||"general";
+ config.scheduler=$("#schedulerSelect")?.value||"preemptive";
+ config.rootFilesystem=$("#rootFsSelect")?.value||"initramfs";
+ config.memory.guestMiB=Number($("#guestMemoryInput")?.value||512);
+ config.qemu.vcpus=Number($("#cpuCountInput")?.value||2);
+ config.qemu.machine=selectedWizardProfile().machine;
+ let files=scaffold(config,$("#templateSelect")?.value||"kernel-text");
+ files["docs/architecture.md"]="";
+ if(config.kernelType==="microkernel"){
+  files["ipc/README.md"]="";files["servers/init/README.md"]="";
+ }else if(config.kernelType==="hybrid"){
+  files["services/README.md"]="";
+ }else if(config.kernelType==="exokernel"){
+  files["libos/README.md"]="";files["capabilities/README.md"]="";
+ }
+ const root={dirs:{},files:[]};
+ Object.keys(files).sort().forEach(path=>{
+  let node=root;const parts=path.split("/");
+  parts.slice(0,-1).forEach(part=>{if(!node.dirs[part])node.dirs[part]={dirs:{},files:[]};node=node.dirs[part];});
+  node.files.push(parts[parts.length-1]);
+ });
+ const lines=[name+"/"];
+ function draw(node,prefix){
+  const entries=[
+   ...Object.keys(node.dirs).sort().map(key=>({name:key,dir:node.dirs[key]})),
+   ...node.files.sort().map(key=>({name:key,file:true}))
+  ];
+  entries.forEach((entry,index)=>{
+   const last=index===entries.length-1,marker=last?"└── ":"├── ";
+   lines.push(prefix+marker+entry.name+(entry.dir?"/":""));
+   if(entry.dir)draw(entry.dir,prefix+(last?"    ":"│   "));
+  });
+ }
+ draw(root,"");
+ const preview=$("#scaffoldPreview");if(preview)preview.textContent=lines.join("\n");
 }
 function updateWizardDeviceCard(){
  const profile=selectedWizardProfile(),id=activeLocale()==="id";
