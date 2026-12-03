@@ -77,15 +77,24 @@
             </div>
             <div class="hero-boot-panel">
               <div class="hero-boot-heading"><strong data-i18n="landing.hero.boot.heading">RANTAI BOOT</strong><span data-i18n="landing.hero.boot.caption">PETA KONSEP · x86_64</span></div>
-              <div class="hero-boot-flow" aria-label="BIOS, GRUB, Multiboot2, kernel">
-                <div class="hero-boot-node"><small>01 / FIRMWARE</small><strong>BIOS</strong></div>
+              <div class="hero-boot-flow" role="group" aria-label="BIOS, GRUB, Multiboot2, kernel">
+                <button class="hero-boot-node" type="button" data-hero-boot-stage="bios" data-hero-boot-detail-id="BIOS menyiapkan perangkat dan menentukan media boot." data-hero-boot-detail-en="BIOS initializes the system and selects a boot device." aria-pressed="false">
+                  <small>01 / FIRMWARE</small><strong>BIOS</strong>
+                </button>
                 <span class="hero-flow-arrow" aria-hidden="true">›</span>
-                <div class="hero-boot-node"><small>02 / LOADER</small><strong>GRUB</strong></div>
+                <button class="hero-boot-node" type="button" data-hero-boot-stage="grub" data-hero-boot-detail-id="GRUB memuat kernel dan meneruskan kontrol melalui protokol boot." data-hero-boot-detail-en="GRUB loads the kernel and transfers control through its boot protocol." aria-pressed="false">
+                  <small>02 / LOADER</small><strong>GRUB</strong>
+                </button>
                 <span class="hero-flow-arrow" aria-hidden="true">›</span>
-                <div class="hero-boot-node"><small>03 / PROTOCOL</small><strong>Multiboot2</strong></div>
+                <button class="hero-boot-node" type="button" data-hero-boot-stage="multiboot2" data-hero-boot-detail-id="Multiboot2 mendefinisikan informasi boot yang diteruskan ke kernel." data-hero-boot-detail-en="Multiboot2 defines the boot information passed to the kernel." aria-pressed="false">
+                  <small>03 / PROTOCOL</small><strong>Multiboot2</strong>
+                </button>
                 <span class="hero-flow-arrow" aria-hidden="true">›</span>
-                <div class="hero-boot-node hero-boot-node-active"><small>04 / ENTRY</small><strong>Kernel</strong></div>
+                <button class="hero-boot-node is-active" type="button" data-hero-boot-stage="kernel" data-hero-boot-detail-id="Entry point menerima kontrol dan memulai subsistem kernel." data-hero-boot-detail-en="The entry point takes control and starts the kernel subsystems." aria-pressed="true">
+                  <small>04 / ENTRY</small><strong>Kernel</strong>
+                </button>
               </div>
+              <p class="hero-boot-detail" id="heroBootDetail" aria-live="polite" data-i18n="landing.hero.boot.detail.kernel" data-detail-id="Entry point menerima kontrol dan memulai subsistem kernel." data-detail-en="The entry point takes control and starts the kernel subsystems.">Entry point menerima kontrol dan memulai subsistem kernel.</p>
               <div class="hero-qemu-line"><span class="hero-qemu-icon">Q</span><span><strong>QEMU</strong><small data-i18n="landing.hero.boot.qemu">Mesin virtual untuk menguji hasil boot</small></span><span class="hero-qemu-badge" data-i18n="landing.hero.boot.environment">LINGKUNGAN UJI</span></div>
             </div>
             <div class="hero-visual-bottom"><span><i class="hero-status-dot"></i><span data-i18n="landing.hero.preview.caption">Contoh visual · bukan build aktif</span></span><span data-i18n="landing.hero.preview.pipeline">SOURCE → KERNEL.ELF → ISO</span></div>

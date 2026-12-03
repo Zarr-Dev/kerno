@@ -124,6 +124,14 @@ function assert(condition, message) {
     await page.waitForFunction(() => document.querySelector("#kernoModal")?.classList.contains("hidden"));
     assert(await page.locator("#recentProjects").count() === 1, "Recent projects panel was removed unexpectedly.");
 
+    await page.setViewportSize({ width: 320, height: 740 });
+    const narrowBoot = await page.locator("#heroBanner .hero-boot-flow").evaluate(el => ({
+      width: el.clientWidth,
+      scrollWidth: el.scrollWidth
+    }));
+    assert(narrowBoot.scrollWidth <= narrowBoot.width + 1,
+      "The boot chain must fit narrow phones without horizontal scrolling: " + JSON.stringify(narrowBoot));
+
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await page.locator("#welcomeScreen").evaluate(el => ({
       width: el.clientWidth,

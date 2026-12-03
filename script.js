@@ -85,6 +85,7 @@ const UI_COPY = {
     "landing.hero.preview.pipeline": "SOURCE → KERNEL.ELF → ISO",
     "landing.hero.boot.heading": "BOOT SEQUENCE",
     "landing.hero.boot.caption": "CONCEPT MAP · x86_64",
+    "landing.hero.boot.detail.kernel": "The entry point takes control and starts the kernel subsystems.",
     "landing.hero.boot.qemu": "Virtual machine for testing the boot image",
     "landing.hero.boot.environment": "TEST ENVIRONMENT",
     "landing.hero.role.web": "Edit code",
@@ -377,6 +378,7 @@ const UI_COPY = {
     "landing.hero.preview.pipeline": "SOURCE → KERNEL.ELF → ISO",
     "landing.hero.boot.heading": "RANTAI BOOT",
     "landing.hero.boot.caption": "PETA KONSEP · x86_64",
+    "landing.hero.boot.detail.kernel": "Entry point menerima kontrol dan memulai subsistem kernel.",
     "landing.hero.boot.qemu": "Mesin virtual untuk menguji hasil boot",
     "landing.hero.boot.environment": "LINGKUNGAN UJI",
     "landing.hero.role.web": "Edit kode",
@@ -2084,7 +2086,7 @@ async function renderSettings(category){
   $("#exportAllProjectsButton")&&$("#exportAllProjectsButton").addEventListener("click",exportAll);
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
-function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
+function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();updateHeroBootDetail();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
   if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
   if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
   if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
@@ -3428,7 +3430,14 @@ function openSettings(from){
   show("settings");
   renderSettings(state.category);
 }
-function applyStartup(){applyTheme();applyAccent();applyDensity();translate();if(state.settings.startScreen==="lastProject"){all("projects").then(list=>{list.sort((a,b)=>b.updatedAt-a.updatedAt);if(list[0]){state.project=list[0];openProject();}else show("welcome");}).catch(()=>show("welcome"));}else show("welcome");}
+function applyStartup(){applyTheme();applyAccent();applyDensity();translate();updateHeroBootDetail();if(state.settings.startScreen==="lastProject"){all("projects").then(list=>{list.sort((a,b)=>b.updatedAt-a.updatedAt);if(list[0]){state.project=list[0];openProject();}else show("welcome");}).catch(()=>show("welcome"));}else show("welcome");}
+function updateHeroBootDetail(button){
+  const selected=button||$("#heroBanner .hero-boot-node.is-active")||$("#heroBanner .hero-boot-node[aria-pressed='true']");
+  const detail=$("#heroBootDetail");
+  if(!selected||!detail)return;
+  const key=activeLocale()==="id"?"heroBootDetailId":"heroBootDetailEn";
+  detail.textContent=selected.dataset[key]||selected.dataset.heroBootDetailEn||detail.textContent;
+}
 function bindEvents(){
  $("#retryEditorButton").onclick=()=>{initMonaco();};
 $("#welcomeNewProject").onclick=()=>{state.newProjectReturn="welcome";syncWizardDefaults();show("newProject");};$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
@@ -3436,6 +3445,33 @@ $("#landingWorkflowButton").onclick=()=>scrollLandingTo("workflowSection");
 $("#landingTutorialButton").onclick=openTutorial;
 $("#heroStartButton").onclick=()=>{state.newProjectReturn="welcome";syncWizardDefaults();show("newProject");};
 $("#heroTutorialButton").onclick=openTutorial;
+const heroBootButtons=$$("#heroBanner .hero-boot-node[data-hero-boot-stage]");
+heroBootButtons.forEach(button=>{
+  button.addEventListener("click",()=>{
+    heroBootButtons.forEach(stage=>{
+      const active=stage===button;
+      stage.classList.toggle("is-active",active);
+      stage.setAttribute("aria-pressed",String(active));
+    });
+    updateHeroBootDetail(button);
+  });
+});
+const heroPreview=$("#heroBanner .hero-visual");
+if(heroPreview&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches&&
+   !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  heroPreview.addEventListener("pointermove",event=>{
+    const rect=heroPreview.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    heroPreview.style.setProperty("--hero-pointer-x",((event.clientX-rect.left)/rect.width*100).toFixed(1)+"%");
+    heroPreview.style.setProperty("--hero-pointer-y",((event.clientY-rect.top)/rect.height*100).toFixed(1)+"%");
+    heroPreview.classList.add("hero-pointer-active");
+  });
+  heroPreview.addEventListener("pointerleave",()=>{
+    heroPreview.classList.remove("hero-pointer-active");
+    heroPreview.style.removeProperty("--hero-pointer-x");
+    heroPreview.style.removeProperty("--hero-pointer-y");
+  });
+}
 $("#workflowTutorialButton").onclick=openTutorial;
 $$("[data-kernel-stage]").forEach(button=>{
   button.dataset.kernoActionBound="1";
