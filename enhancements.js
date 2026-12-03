@@ -298,6 +298,25 @@
       : "Belum ada proyek yang terbuka. Cakupan native Kerno saat ini adalah x86_64 + BIOS + GRUB + Multiboot2.";
   }
 
+  async function readCoreSettings() {
+    try {
+      const db = await openDb();
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction("meta", "readonly"), req = tx.objectStore("meta").get("settings");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return record && record.value && typeof record.value === "object" ? record.value : {};
+    } catch (_) {
+      try {
+        const fallback = JSON.parse(localStorage.getItem("kerno-settings") || "{}");
+        return fallback && typeof fallback === "object" ? fallback : {};
+      } catch (__) {
+        return {};
+      }
+    }
+  }
+
   async function runDiagnostics() {
     const run = ++diagnosticRun, button = $("[data-kerno-run-diagnostics]"), output = $("#kernoDiagnosticResults");
     if (!output) return;
@@ -320,17 +339,19 @@
     if (summary) summary.textContent = "Memeriksa Kerno Local Service dan konfigurasi host…";
     let connected = false;
     const service = window.KernoLocalService;
-    if (!service || typeof service.health !== "function") {
+    if (!service || typeof service.health !== "function" || typeof service.configure !== "function") {
       resultRow(output, "Kerno Local Service", "warn", "API Local Service tidak ditemukan di halaman ini.");
     } else {
       try {
+        const coreSettings = await readCoreSettings();
+        service.configure(coreSettings.localServiceUrl || service.defaultUrl || "http://127.0.0.1:8765", coreSettings.localServiceToken || "");
         const health = await service.health();
         if (run !== diagnosticRun) return;
         connected = Boolean(health && health.service === "kerno-local-agent");
         resultRow(output, "Kerno Local Service", connected ? "ok" : "warn",
           connected ? "Terhubung · API " + String(health.apiVersion || "tidak dilaporkan") + " · " + String(health.platform || "host terdeteksi") : "Respons diterima, tetapi identitas layanan tidak cocok.");
         try {
-          const host = await service.hostDiagnostics({});
+          const host = await service.hostDiagnostics(coreSettings);
           if (run !== diagnosticRun) return;
           const mem = host.memory || {};
           resultRow(output, "Host / CPU", "ok", [host.system || host.platform || "OS tidak dilaporkan", host.machine || "CPU tidak dilaporkan", (host.logicalCpus || "—") + " logical CPU"].join(" · "));
