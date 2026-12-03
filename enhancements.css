@@ -499,6 +499,7 @@ body.light-theme .kerno-dock-action[aria-pressed="true"] { color:#214e38; border
   flex: 1 1 auto; min-width:0; min-height:160px;
   width:min(100%, calc(1080px * var(--kerno-device-scale, 1)));
   max-width:calc(1080px * var(--kerno-device-scale, 1));
+  aspect-ratio:16 / 9; height:auto; flex:0 1 auto;
   margin:12px auto 14px; padding:10px;
   border:12px solid #303a40; border-radius:17px;
   background-color:#080e12; box-shadow:0 14px 35px rgba(0,0,0,.24), inset 0 0 0 1px #ffffff12;
@@ -507,6 +508,7 @@ body.light-theme .kerno-dock-action[aria-pressed="true"] { color:#214e38; border
 #machineViewport.kerno-device-crt {
   width:min(100%, calc(790px * var(--kerno-device-scale, 1)));
   max-width:calc(790px * var(--kerno-device-scale, 1));
+  aspect-ratio:4 / 3;
   border:17px solid #252a2e; border-radius:36px;
   background-color:#030606;
   box-shadow:0 20px 0 -9px #14191c, 0 24px 38px rgba(0,0,0,.36), inset 0 0 0 2px #586168;
@@ -514,24 +516,26 @@ body.light-theme .kerno-dock-action[aria-pressed="true"] { color:#214e38; border
 #machineViewport.kerno-device-tv {
   width:min(100%, calc(1060px * var(--kerno-device-scale, 1)));
   max-width:calc(1060px * var(--kerno-device-scale, 1));
+  aspect-ratio:16 / 9;
   border:13px solid #20272b; border-radius:10px;
   box-shadow:0 15px 0 -7px #171c1f,0 22px 36px rgba(0,0,0,.34);
 }
 #machineViewport.kerno-device-tablet {
   flex:0 1 auto; width:min(100%, calc(690px * var(--kerno-device-scale, 1)));
-  max-width:calc(690px * var(--kerno-device-scale, 1)); min-height:230px;
-  height:min(52vh,560px); margin:10px auto 14px;
+  max-width:calc(690px * var(--kerno-device-scale, 1)); min-height:180px;
+  aspect-ratio:4 / 3; height:auto; max-height:55vh; margin:10px auto 14px;
   border:13px solid #2a3338; border-radius:27px; padding:9px;
 }
 #machineViewport.kerno-device-phone {
   flex:0 1 auto; width:min(100%, calc(300px * var(--kerno-device-scale, 1)));
-  max-width:calc(300px * var(--kerno-device-scale, 1)); min-height:260px;
-  height:min(55vh,620px); margin:10px auto 14px;
+  max-width:calc(300px * var(--kerno-device-scale, 1)); min-height:220px;
+  aspect-ratio:9 / 19; height:auto; max-height:58vh; margin:10px auto 14px;
   border:12px solid #293238; border-radius:34px; padding:8px;
 }
 #machineViewport.kerno-device-projector {
   width:min(100%, calc(1120px * var(--kerno-device-scale, 1)));
   max-width:calc(1120px * var(--kerno-device-scale, 1));
+  aspect-ratio:16 / 9;
   border:2px solid #65777d; border-radius:3px; padding:3px;
   box-shadow:0 0 36px rgba(133,185,210,.12);
 }
@@ -594,8 +598,8 @@ body.monochrome-theme .kerno-device-preview { filter:grayscale(1); border-color:
   .kerno-device-choices { width:100%; }
   .kerno-device-choices button { flex:1 1 auto; }
   .kerno-device-size { margin-left:auto; }
-  #machineViewport.kerno-device-phone { height:min(48vh,500px); min-height:220px; }
-  #machineViewport.kerno-device-tablet { height:min(45vh,420px); }
+  #machineViewport.kerno-device-phone { max-height:48vh; min-height:200px; }
+  #machineViewport.kerno-device-tablet { max-height:45vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.kerno-aero-enabled .hero-banner::before { animation:none; }
