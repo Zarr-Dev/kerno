@@ -383,71 +383,64 @@ function renderShell(){
  '<nav class="studio-tabs" role="tablist"><button class="studio-tab" data-studio-tab="overview" aria-selected="true">Overview</button><button class="studio-tab" data-studio-tab="hardware" aria-selected="false">Hardware catalog</button><button class="studio-tab" data-studio-tab="memory" aria-selected="false">Memory</button><button class="studio-tab" data-studio-tab="drivers" aria-selected="false">Drivers & devices</button><button class="studio-tab" data-studio-tab="storage" aria-selected="false">Storage & data</button><button class="studio-tab" data-studio-tab="toolbox" aria-selected="false">Developer toolbox</button></nav>'+
  '<section class="studio-panel" data-studio-panel="overview"></section><section class="studio-panel" data-studio-panel="hardware" hidden></section><section class="studio-panel" data-studio-panel="memory" hidden></section><section class="studio-panel" data-studio-panel="drivers" hidden></section><section class="studio-panel" data-studio-panel="storage" hidden></section><section class="studio-panel" data-studio-panel="toolbox" hidden></section></div>';
  host.addEventListener("click",handleClick);host.addEventListener("input",handleInput);host.addEventListener("change",handleChange);
+ if(!host.dataset.localeListener){host.dataset.localeListener="1";document.addEventListener("kerno-language-change",()=>localizeStudio(host));}
 }
 function openTab(tab){activeTab=tab;$$("[data-studio-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.studioTab===tab)));$$("[data-studio-panel]").forEach(p=>p.hidden=p.dataset.studioPanel!==tab);renderActive();}
 function localizeStudio(root){
- const scope=root||$("#architectureWorkspace");
- if(!scope||document.documentElement.lang!=="id")return;
+ const scope=root||$("#architectureWorkspace");if(!scope)return;
+ const id=document.documentElement.lang==="id";
  const copy={
-  "Architecture Studio":"Studio Arsitektur",
-  "KERNO / OS ENGINEERING WORKSPACE":"KERNO / WORKSPACE REKAYASA OS",
+  "Architecture Studio":"Studio Arsitektur","KERNO / OS ENGINEERING WORKSPACE":"KERNO / WORKSPACE REKAYASA OS",
   "Rancang target mesin, pahami hardware, susun subsistem kernel, dan kelola toolchain dari satu tempat.":"Rancang target mesin, pahami perangkat keras, susun subsistem kernel, dan kelola toolchain dari satu tempat.",
-  "Overview":"Ringkasan","Hardware catalog":"Katalog perangkat keras","Memory":"Memori",
-  "Drivers & devices":"Driver & perangkat","Storage & data":"Penyimpanan & data","Developer toolbox":"Peralatan pengembang",
-  "CPU architecture":"Arsitektur CPU","Hardware & device catalog":"Katalog hardware & perangkat",
-  "Physical display reference":"Referensi layar fisik","OS Developer Toolbox":"Peralatan pengembang OS",
-  "OS Engineering Workflow Library":"Pustaka alur kerja rekayasa OS",
-  "Core OS development documents":"Dokumentasi inti pengembangan OS",
-  "Interactive engineering utilities":"Utilitas rekayasa interaktif",
-  "x86-64 virtual-address translator":"Penerjemah alamat virtual x86-64",
-  "PCI BDF decoder":"Dekoder PCI BDF","ELF header inspector":"Pemeriksa header ELF",
-  "Source-linked reference atlas":"Atlas referensi bersumber",
-  "SOURCE-LINKED REFERENCE ATLAS":"ATLAS REFERENSI BERSUMBER",
+  "Overview":"Ringkasan","Hardware catalog":"Katalog perangkat keras","Memory":"Memori","Drivers & devices":"Driver & perangkat","Storage & data":"Penyimpanan & data","Developer toolbox":"Peralatan pengembang",
+  "CPU architecture":"Arsitektur CPU","Hardware & device catalog":"Katalog hardware & perangkat","Physical display reference":"Referensi layar fisik","OS Developer Toolbox":"Peralatan pengembang OS",
+  "OS Engineering Workflow Library":"Pustaka alur kerja rekayasa OS","Core OS development documents":"Dokumentasi inti pengembangan OS","Interactive engineering utilities":"Utilitas rekayasa interaktif",
+  "x86-64 virtual-address translator":"Penerjemah alamat virtual x86-64","PCI BDF decoder":"Dekoder PCI BDF","ELF header inspector":"Pemeriksa header ELF",
+  "Source-linked reference atlas":"Atlas referensi bersumber","SOURCE-LINKED REFERENCE ATLAS":"ATLAS REFERENSI BERSUMBER",
   "CPU, legacy hardware & operating-system history":"CPU, hardware lawas & sejarah sistem operasi",
-  "ASSEMBLY TEMPLATE BENCH":"KATALOG TEMPLATE ASSEMBLY",
-  "Architecture-specific source starters":"Template source khusus arsitektur",
-  "Create study file":"Buat file pembelajaran","Add source to project →":"Tambahkan source ke proyek →",
-  "Open source ↗":"Buka sumber ↗","All reference groups":"Semua kelompok referensi",
-  "All categories":"Semua kategori","All areas":"Semua area","Previous":"Sebelumnya","Next":"Berikutnya",
-  "Create a design/checklist file":"Buat file rancangan/daftar periksa",
-  "Create document in project →":"Buat dokumen di proyek →","Scan tool host":"Pindai tool di host",
+  "ASSEMBLY TEMPLATE BENCH":"KATALOG TEMPLATE ASSEMBLY","Architecture-specific source starters":"Template source khusus arsitektur",
+  "Create study file":"Buat file pembelajaran","Add source to project →":"Tambahkan source ke proyek →","Open source ↗":"Buka sumber ↗",
+  "All reference groups":"Semua kelompok referensi","All categories":"Semua kategori","All areas":"Semua area","Previous":"Sebelumnya","Next":"Berikutnya",
+  "Create a design/checklist file":"Buat file rancangan/daftar periksa","Create document in project →":"Buat dokumen di proyek →","Scan tool host":"Pindai tool di host",
   "Search memory manager, APIC, PCIe, VFS, ELF loader…":"Cari memory manager, APIC, PCIe, VFS, ELF loader…",
   "Search tool, purpose or category…":"Cari tool, fungsi, atau kategori…",
   "Search 8086, 80386, IBM PC, CP/M, MS-DOS, Linux…":"Cari 8086, 80386, IBM PC, CP/M, MS-DOS, Linux…",
-  "Choose an OS project first":"Pilih proyek OS terlebih dahulu",
-  "No active project":"Tidak ada proyek aktif","No project open":"Belum ada proyek yang dibuka",
-  "Native build target":"Target build native","Scaffold only":"Hanya scaffold",
-  "Reference only":"Referensi saja","Implemented":"Sudah diimplementasikan",
-  "Starter":"Kerangka awal","Roadmap":"Rencana pengembangan",
-  "Apply target":"Terapkan target","Apply machine":"Terapkan mesin",
-  "Apply display":"Terapkan tampilan","Apply memory":"Terapkan memori",
-  "Generate drivers":"Buat kerangka driver","Generate storage":"Buat kerangka storage",
-  "Documentation":"Dokumentasi","Project structure":"Struktur proyek","Machine profile":"Profil mesin",
-  "Reference model":"Model referensi","Product specifications":"Spesifikasi produk",
-  "Virtual hardware":"Hardware virtual",
-  "CPU & ISA":"CPU & ISA","Classic PC hardware":"Hardware PC klasik",
-  "Firmware & platform":"Firmware & platform","Historic OS & kernels":"OS & kernel lawas",
+  "Choose an OS project first":"Pilih proyek OS terlebih dahulu","No active project":"Tidak ada proyek aktif","No project open":"Belum ada proyek yang dibuka",
+  "Native build target":"Target build native","Scaffold only":"Hanya scaffold","Reference only":"Referensi saja","Implemented":"Sudah diimplementasikan","Starter":"Kerangka awal","Roadmap":"Rencana pengembangan",
+  "Apply target":"Terapkan target","Apply machine":"Terapkan mesin","Apply display":"Terapkan tampilan","Apply memory":"Terapkan memori","Generate drivers":"Buat kerangka driver","Generate storage":"Buat kerangka storage",
+  "Documentation":"Dokumentasi","Project structure":"Struktur proyek","Machine profile":"Profil mesin","Reference model":"Model referensi","Product specifications":"Spesifikasi produk","Virtual hardware":"Hardware virtual",
+  "CPU & ISA":"CPU & ISA","Classic PC hardware":"Hardware PC klasik","Firmware & platform":"Firmware & platform","Historic OS & kernels":"OS & kernel lawas",
   "FOUND":"DITEMUKAN","MISSING":"TIDAK ADA","REFERENCE":"REFERENSI",
   "This is a product reference, not a QEMU device.":"Ini referensi produk fisik, bukan perangkat QEMU.",
   "A hardware profile is a visual reference only.":"Profil perangkat keras ini hanya sebagai referensi visual.",
   "Physical panel specifications do not change the guest display adapter.":"Spesifikasi panel fisik tidak mengubah adapter display guest.",
   "These are workflow documents, not installed executable tools.":"Ini dokumen alur kerja, bukan tool executable yang terpasang.",
-  "The selected profile is a QEMU machine model, not a retail computer emulation.":"Profil yang dipilih adalah model mesin QEMU, bukan emulasi komputer komersial."
+  "The selected profile is a QEMU machine model, not a retail computer emulation.":"Profil yang dipilih adalah model mesin QEMU, bukan emulasi komputer komersial.",
+  "Kelompok referensi: ":"Reference group: ","Reference group: ":"Kelompok referensi: ",
+  "Konteks historis / hardware: ":"Historical / hardware context: ","Historical / hardware context: ":"Konteks historis / hardware: "
  };
- const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
- const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ const reverse=Object.fromEntries(Object.entries(copy).map(([english,indonesian])=>[indonesian,english]));
+ const map=id?copy:reverse;
+ const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(node=>{
   const trimmed=node.nodeValue.trim();
-  if(copy[trimmed]){node.nodeValue=node.nodeValue.replace(trimmed,copy[trimmed]);return;}
-  const pageMatch=trimmed.match(/^Page ([0-9]+).*?Showing ([0-9]+)–([0-9]+) of ([0-9,]+)$/);
-  if(pageMatch){node.nodeValue=node.nodeValue.replace(trimmed,"Halaman "+pageMatch[1]+" · Menampilkan "+pageMatch[2]+"–"+pageMatch[3]+" dari "+pageMatch[4]);return;}
-  if(trimmed.startsWith("Reference group: ")){node.nodeValue=node.nodeValue.replace("Reference group: ","Kelompok referensi: ");return;}
-  if(trimmed.startsWith("Historical / hardware context: ")){node.nodeValue=node.nodeValue.replace("Historical / hardware context: ","Konteks historis / hardware: ");return;}
-  if(trimmed.includes("source topics")&&trimmed.includes("reference blueprints"))node.nodeValue=node.nodeValue.replace("source topics","topik sumber").replace("working formats","format kerja").replace("reference blueprints","rancangan referensi").replace("These are combinations of sourced topics and editable study formats, not independently verified datasheets or executable drivers.","Jumlah tersebut adalah kombinasi topik dan format kerja, bukan datasheet terverifikasi atau driver siap pakai.");
-  if(trimmed.includes("curated examples for x86-64 NASM"))node.nodeValue=node.nodeValue.replace("curated examples for","contoh terkurasi untuk").replace("and linker scripts. Each starter is editable and labels platform requirements.","dan linker script. Setiap starter dapat diedit serta mencantumkan kebutuhan platform.");
+  if(map[trimmed]){node.nodeValue=node.nodeValue.replace(trimmed,map[trimmed]);return;}
+  if(id){
+   const page=trimmed.match(/^Page ([0-9]+) \/ ([0-9]+) · Showing ([0-9]+)–([0-9]+) of ([0-9,]+)$/);
+   if(page){node.nodeValue=node.nodeValue.replace(trimmed,"Halaman "+page[1]+" · Menampilkan "+page[3]+"–"+page[4]+" dari "+page[5]);return;}
+   if(trimmed.includes("source topics")&&trimmed.includes("reference blueprints"))node.nodeValue=node.nodeValue.replace("source topics","topik sumber").replace("working formats","format kerja").replace("reference blueprints","rancangan referensi").replace("These are combinations of sourced topics and editable study formats, not independently verified datasheets or executable drivers.","Jumlah tersebut adalah kombinasi topik dan format kerja, bukan datasheet terverifikasi atau driver siap pakai.");
+   if(trimmed.includes("curated examples for x86-64 NASM"))node.nodeValue=node.nodeValue.replace("curated examples for","contoh terkurasi untuk").replace("and linker scripts. Each starter is editable and labels platform requirements.","dan linker script. Setiap starter dapat diedit serta mencantumkan kebutuhan platform.");
+  }else{
+   const page=trimmed.match(/^Halaman ([0-9]+) · Menampilkan ([0-9]+)–([0-9]+) dari ([0-9,]+)$/);
+   if(page){node.nodeValue=node.nodeValue.replace(trimmed,"Page "+page[1]+" · Showing "+page[2]+"–"+page[3]+" of "+page[4]);return;}
+   if(trimmed.includes("topik sumber")&&trimmed.includes("rancangan referensi"))node.nodeValue=node.nodeValue.replace("topik sumber","source topics").replace("format kerja","working formats").replace("rancangan referensi","reference blueprints").replace("Jumlah tersebut adalah kombinasi topik dan format kerja, bukan datasheet terverifikasi atau driver siap pakai.","These are combinations of sourced topics and editable study formats, not independently verified datasheets or executable drivers.");
+   if(trimmed.includes("contoh terkurasi untuk x86-64 NASM"))node.nodeValue=node.nodeValue.replace("contoh terkurasi untuk","curated examples for").replace("dan linker script. Setiap starter dapat diedit serta mencantumkan kebutuhan platform.","and linker scripts. Each starter is editable and labels platform requirements.");
+  }
  });
- scope.querySelectorAll("[placeholder]").forEach(node=>{if(copy[node.placeholder])node.placeholder=copy[node.placeholder];});
- scope.querySelectorAll("[title]").forEach(node=>{if(copy[node.title])node.title=copy[node.title];});
+ const dictionary=id?copy:reverse;
+ scope.querySelectorAll("[placeholder]").forEach(node=>{if(dictionary[node.placeholder])node.placeholder=dictionary[node.placeholder];});
+ scope.querySelectorAll("[title]").forEach(node=>{if(dictionary[node.title])node.title=dictionary[node.title];});
 }
 function renderActive(){
  const p=project(),host=$('[data-studio-panel="'+activeTab+'"]');if(!host)return;
