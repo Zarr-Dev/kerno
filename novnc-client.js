@@ -65,3 +65,5 @@ window.KernoNoVNC = Object.freeze({
   connect,
   disconnect: disconnectCurrent
 });
+
+window.dispatchEvent(new Event("kerno-novnc-ready"));
