@@ -25,15 +25,15 @@ const DEFAULTS = {
   projectArchitecture:"x86_64", projectFirmware:"bios", projectBootloader:"grub",
   projectKernelLanguage:"cpp", projectOptimization:"debug",
   projectGuestMemoryMiB:512, projectHeapReserveMiB:16, projectStackReserveKiB:512,
-  projectPageSize:"4KiB", projectKernelBase:"0x00100000",
-  projectQemuBinary:"qemu-system-x86_64", projectQemuMachine:"q35", projectQemuDisplay:"std",
+  projectPageSize:"4KiB", projectKernelBase:"0x00100000", projectPmmLimitMiB:512,
+  projectQemuBinary:"qemu-system-x86_64", projectQemuMachine:"q35", projectQemuDisplay:"std", projectQemuDisplayMode:"1024x768x32", projectQemuUsbTablet:true,
   projectQemuVcpus:2, projectQemuVncPort:5901, projectQemuAcceleration:"auto",
   projectQemuCpuModel:"max", projectQemuNetwork:"none",
   projectGrubTimeout:3, projectGrubDefault:0, projectKernelCommandLine:"",
   defaultArchitecture:"x86_64", defaultFirmware:"bios", defaultBootloader:"grub",
   defaultKernelLanguage:"cpp", optimization:"debug",
-  guestMemoryMiB:512, heapReserveMiB:16, stackReserveKiB:512, pageSize:"4KiB", kernelBase:"0x00100000",
-  qemuBinary:"qemu-system-x86_64", qemuMachine:"q35", qemuDisplay:"std", qemuVcpus:2, qemuCpuModel:"max", qemuNetwork:"none",
+  guestMemoryMiB:512, heapReserveMiB:16, stackReserveKiB:512, pageSize:"4KiB", kernelBase:"0x00100000", pmmLimitMiB:512,
+  qemuBinary:"qemu-system-x86_64", qemuMachine:"q35", qemuDisplay:"std", qemuDisplayMode:"1024x768x32", qemuUsbTablet:true, qemuVcpus:2, qemuCpuModel:"max", qemuNetwork:"none",
   qemuVncPort:5901, qemuAcceleration:"auto",
   localServiceUrl:"http://127.0.0.1:8765", localServiceToken:"",
   assembler:"nasm", crossCompiler:"x86_64-elf-g++", cCompiler:"x86_64-elf-gcc", linker:"x86_64-elf-ld", isoBuilder:"grub-mkrescue", objcopy:"x86_64-elf-objcopy", readelf:"x86_64-elf-readelf"
@@ -785,8 +785,8 @@ async function refreshRecent(){try{const hidden=await get("meta","hiddenRecent")
 function configFor(name){const s=state.settings;return {
   name:name,architecture:s.defaultArchitecture,firmware:s.defaultFirmware,bootloader:s.defaultBootloader,
   kernelLanguage:s.defaultKernelLanguage,optimization:s.optimization,
-  memory:{guestMiB:s.guestMemoryMiB,heapReserveMiB:s.heapReserveMiB,stackReserveKiB:s.stackReserveKiB,pageSize:s.pageSize,kernelBase:s.kernelBase},
-  qemu:{binary:s.qemuBinary,machine:s.qemuMachine,display:s.qemuDisplay,vcpus:s.qemuVcpus,vncPort:s.qemuVncPort,acceleration:s.qemuAcceleration,cpuModel:s.qemuCpuModel,network:s.qemuNetwork},
+  memory:{guestMiB:s.guestMemoryMiB,pmmLimitMiB:s.pmmLimitMiB||Math.min(s.guestMemoryMiB,1024),heapReserveMiB:s.heapReserveMiB,stackReserveKiB:s.stackReserveKiB,pageSize:s.pageSize,kernelBase:s.kernelBase},
+  qemu:{binary:s.qemuBinary,machine:s.qemuMachine,display:s.qemuDisplay,displayMode:s.qemuDisplayMode||"1024x768x32",usbTablet:s.qemuUsbTablet!==false,vcpus:s.qemuVcpus,vncPort:s.qemuVncPort,acceleration:s.qemuAcceleration,cpuModel:s.qemuCpuModel,network:s.qemuNetwork},
   boot:{grubTimeout:s.grubTimeout,grubDefault:s.grubDefault,kernelCommandLine:s.kernelCommandLine},
   diagnostics:{debugSymbols:s.debugSymbols,warningsAsErrors:s.warningsAsErrors,logLevel:s.kernelLogLevel,serialBackend:s.serialBackend,retainBuildLogs:s.retainBuildLogs}
 };}
