@@ -31,6 +31,7 @@ jobs:
         run: |
           node --check script.js
           node --check enhancements.js
+          node --check studio.js
           node --check local-agent.js
           node --input-type=module --check < novnc-client.js
 
@@ -42,6 +43,28 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
+
+          const studio = fs.readFileSync('studio.js', 'utf8');
+          const domainBlock = studio.match(/const WORKFLOW_DOMAINS=\[([\s\S]*?)\n\];/);
+          const actionBlock = studio.match(/const WORKFLOW_ACTIONS=\[([\s\S]*?)\n\];/);
+          if (!domainBlock || !actionBlock) throw new Error('Architecture Studio workflow catalog is missing.');
+          const domainCount = (domainBlock[1].match(/^\["/gm) || []).length;
+          const actionCount = (actionBlock[1].match(/^\["/gm) || []).length;
+          if (domainCount * actionCount !== 1024) {
+            throw new Error('Workflow library must contain exactly 1,024 combinations; got ' + domainCount + ' × ' + actionCount + '.');
+          }
+          for (const marker of ['function renderMachineReference()', 'function createWorkflowDocument(', 'function renderStudioMath(', 'function setTitleRename()']) {
+            if (!studio.includes(marker)) throw new Error('Missing Architecture Studio feature: ' + marker);
+          }
+          for (const marker of ['machineDeviceReference', 'architectureWorkspace']) {
+            if (!html.includes('id="' + marker + '"')) throw new Error('Missing UI mount: ' + marker);
+          }
+          if ((html.match(/src="\\.\\/studio\\.js"/g) || []).length !== 1 ||
+              (html.match(/href="\\.\\/studio\\.css"/g) || []).length !== 1) {
+            throw new Error('Architecture Studio assets must be linked exactly once.');
+          }
+          console.log('Architecture Studio audit passed: ' + domainCount + ' domains × ' + actionCount + ' actions = 1,024 templates.');
+
           const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
           if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
