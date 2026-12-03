@@ -81,7 +81,7 @@ function assert(condition, message) {
     assert(heroGeometry.borderWidth === "0px", "The nested hero frame must be removed.");
     assert(heroGeometry.paddingLeft >= 20 && heroGeometry.paddingRight >= 20,
       "Hero content needs safe inner spacing away from the shell edge.");
-    if (window.innerWidth > 1000) {
+    if ((page.viewportSize()?.width || 0) > 1000) {
       assert(heroGeometry.previewLeft - heroGeometry.introRight >= 20,
         "The hero preview overlaps the text column: " + JSON.stringify(heroGeometry));
     }
