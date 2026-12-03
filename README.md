@@ -29,6 +29,20 @@ A local build service can run the configured assembler, C/C++ cross-compilers, l
 
 **Current native build gate:** x86_64 + BIOS + GRUB + Multiboot2. The i686, AArch64 and RISC-V selections remain editable scaffolds; they are not currently claimed to produce bootable images.
 
+## Architecture Studio
+
+The Architecture workspace adds a searchable physical-device reference catalog with model, manufacturer, screen class, panel technology, size, resolution, refresh rate and selected manufacturer/specification links. A selected display reference is also shown in the Machine sidebar. These product records describe real display hardware; they do not cause QEMU to emulate the physical panel, EDID, refresh behavior or the original device electronics.
+
+The same workspace exposes the current QEMU guest configuration separately: x86_64 machine profile (q35/pc), CPU model, vCPU count, guest RAM, VGA adapter, initial GRUB graphics mode and optional USB tablet pointer. QEMU's VGA adapters include standard VGA, Virtio VGA, QXL, Cirrus and headless. QXL guest drivers are needed for the best integration and QXL is primarily recommended with SPICE; Kerno's current display stream uses VNC. The initial GRUB graphics mode is a request that depends on the selected adapter and guest support, not a guarantee that a kernel framebuffer driver has initialized that resolution.
+
+The Developer Toolbox contains a curated set of real tool/documentation references and a separate **1,024-entry OS Engineering Workflow Library** (64 engineering domains × 16 document actions). Selecting a workflow creates an editable Markdown design/checklist file in the current project. These are workflow documents, not 1,024 installed executable programs. Host tool scans call Kerno Local Service and report executable detection; they do not install tools.
+
+### Memory, drivers and storage scope
+
+The Memory panel persists guest RAM, PMM address cap, heap/stack planning budgets and kernel link base. The native build validates the PMM cap against guest RAM and compiles the cap into the existing 4 KiB bitmap physical-frame allocator. Heap and stack values are budgets only; dynamic heap allocation/free, general page-table management, reclaim, swap, NUMA and DMA mapping remain incomplete.
+
+The Driver and Storage panels can generate starter source/header files for PCI matching, PS/2, Virtio block/network, DMA, ACPI, VFS, RAMFS, FAT32 and Ext2. These are explicitly scaffolds unless a subsystem is marked implemented in the status map. Creating a starter does not silently claim hardware detection, DMA or filesystem read/write behavior.
+
 ## Virtual Labs and diagnostics
 
 The landing page includes a Quick Panel with global Dark, Light and Black & White theme selection plus an optional Aero interface layer. Theme styling covers the landing page, tutorial center, settings, source editor, machine workspace and build views. The visual preferences for Aero and the virtual device frame are stored in the browser's Kerno IndexedDB metadata.
