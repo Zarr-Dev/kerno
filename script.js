@@ -614,6 +614,17 @@ function translateWizardControls(){
    const pair=labels[idKey][option.value];if(pair)option.textContent=pair[id?1:0];
   });
  });
+ const sectionLabels=[
+  ["01 / FOUNDATION","01 / DASAR"],["02 / MACHINE TARGET","02 / TARGET MESIN"],
+  ["03 / PLATFORM CONTRACT","03 / KONTRAK PLATFORM"],["04 / KERNEL DESIGN","04 / DESAIN KERNEL"],
+  ["05 / MACHINE CAPACITY","05 / KAPASITAS MESIN"],["06 / REVIEW & CREATE","06 / TINJAU & BUAT"]
+ ];
+ $("[data-wizard-step-content] .wizard-section-heading > span").forEach(node=>{
+  const pair=sectionLabels.find(x=>x[0]===node.dataset.originalWizardLabel||x[0]===node.textContent.trim());
+  if(pair){if(!node.dataset.originalWizardLabel)node.dataset.originalWizardLabel=pair[0];node.textContent=id?pair[1]:pair[0];}
+ });
+ const buildHeading=$("#wizardBootCompatibility strong");
+ if(buildHeading)buildHeading.textContent=id?"Jalur build native":"Native build path";
  const minimum=$("#wizardRangeMinimumLabel"),maximum=$("#wizardRangeMaximumLabel");
  if(minimum)minimum.textContent=id?"64 MiB · Minimum":"64 MiB · Minimum";
  if(maximum)maximum.textContent=id?"32 GiB · Maksimum":"32 GiB · Maximum";
@@ -1654,14 +1665,17 @@ function defineLanguages(m){
 m.languages.register({id:"kerno-gas",extensions:[".s",".S"],aliases:["GNU Assembler","GAS"]});
 m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
 [/#.*$/,"comment"],
-[/\.section|\.global|\.globl|\.align|\.type|\.size|\.word|\.quad|\.zero|\.space|\.text|\.data|\.bss/,"keyword"],
-[/\b(mov|add|sub|mul|div|cmp|jmp|call|ret|push|pop|wfi|wfe|mrs|msr|ldr|str|la|li|csrw|csrr)\b/i,"keyword"],
-[/\b(x[0-9]+|a[0-7]|s[0-9]+|t[0-6]|sp|ra|gp|tp|eax|rax|rsp|rbp)\b/i,"variable"],
-[/0x[0-9a-f]+|\b[0-9]+\b/i,"number"],
-[/[a-zA-Z_][\w]*:/,"type"],
-[/".*?"/,"string"]
-]}});
-m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
+[/^\s*%[A-Za-z_][\w.]*/,"macro"],
+[/^\s*[A-Za-z_.$][\w.$]*:/,"label"],
+[/\.(section|text|data|bss|global|globl|type|size|align|p2align|balign|byte|short|word|long|quad|zero|space|skip|ascii|asciz|string|comm|lcomm|macro|endm|if|endif|include)\b/i,"directive"],
+[/\b(mov|movq|movl|movw|movb|movz|movk|adr|adrp|lea|leaq|add|addq|adds|sub|subq|subs|adc|sbb|mul|muls|imul|madd|msub|udiv|sdiv|div|idiv|cmp|cmpl|cmn|test|and|or|xor|xchg|inc|dec|neg|not|shl|shr|sal|sar|rol|ror|jmp|je|jz|jne|jnz|ja|jae|jb|jbe|jg|jge|jl|jle|jo|jno|js|jns|jp|jnp|jc|jnc|b|bl|br|blr|ret|cbz|cbnz|tbz|tbnz|call|leave|push|pop|pushq|popq|pushf|popf|int|int3|iret|iretq|cli|sti|hlt|nop|pause|wfi|wfe|mrs|msr|ld|ldr|ldp|ldrb|ldrh|ldrsw|sd|str|stp|strb|strh|svc|eret|dsb|dmb|isb|tlbi|fence|fencei|ecall|ebreak|mret|sret|sfence|csrr|csrw|csrrw|csrrs|csrrc|la|li|lui|auipc|addi|addiw|addw|subw|lw|sw|sd|slli|srli|srai|beq|bne|blt|bge|bltu|bgeu|syscall|sysret|sysenter|sysexit|swapgs|cpuid|rdtsc|rdmsr|wrmsr|in|out|inb|outb|rep|movsb|movsq|cld|std|mfence|lfence|sfence|xsave|xrstor|vaddps|vsubps|vmulps|vdivps)\b/i,"instruction"],
+[/\b(%?(rax|rbx|rcx|rdx|rsi|rdi|rsp|rbp|r8|r9|r10|r11|r12|r13|r14|r15|eax|ebx|ecx|edx|esi|edi|esp|ebp|ax|bx|cx|dx|si|di|sp|bp|al|ah|bl|bh|cl|ch|dl|dh|cs|ds|es|fs|gs|ss|cr[0-8]|dr[0-7]|xmm\d+|ymm\d+|zmm\d+|mm\d+|x\d+|w\d+|v\d+|q\d+|d\d+|a[0-7]|s\d+|t[0-6]|zero|xzr|wzr|ra|gp|tp|fp|lr|pc|rip|eip))\b/i,"register"],
+[/\b(true|false|null)\b/i,"constant"],
+[/0x[0-9a-f]+|\$[0-9a-f]+|[0-9a-f]+h|\b\d+\b/i,"number"],
+[/".*?"|'.*?'/,"string"],
+[/[()[\]{}:+\-*/%,#$]/,"operator"],
+[/[A-Za-z_.$][\w.$]*/,"identifier"]
+]}});m.languages.register({id:"kerno-asm",extensions:[".asm",".inc"],aliases:["NASM","Assembly"]});
 m.languages.setMonarchTokensProvider("kerno-asm",{tokenizer:{root:[
 [/;.*$/,"comment"],
 [/^\s*%[A-Za-z_][\w.]*/,"macro"],
@@ -2197,6 +2211,7 @@ async function renderSettings(category){
       row("Strings",'<span class="syntax-color-sample">"serial ready"</span>',input("editorColorString","color"))+
       row("Numbers",'<span class="syntax-color-sample">0xB8000 · 4096</span>',input("editorColorNumber","color"))+
       row("Labels",'<span class="syntax-color-sample">_start: · .halt:</span>',input("editorColorLabel","color"))
+      row("Types",'<span class="syntax-color-sample">uint64_t · descriptor · struct</span>',input("editorColorType","color"))+
     ,"Custom colors are applied to Dark and Light editor themes. Black & White keeps a strict grayscale palette.");
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
