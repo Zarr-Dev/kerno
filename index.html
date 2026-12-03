@@ -191,6 +191,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
             <label class="field-label" for="wizardDeviceProfile" data-i18n="wizard.deviceProfile">Virtual machine profile</label>
             <select class="text-field" id="wizardDeviceProfile">
               <option value="q35-modern">Modern PC · Q35 / PCIe</option>
+              <option value="q35-uefi">Modern PC · Q35 / UEFI · scaffold</option>
               <option value="i440fx-legacy">Legacy PC · i440FX / PIIX</option>
               <option value="i686-compat">32-bit PC · i686 scaffold</option>
               <option value="virt-aarch64">ARM virtual platform · AArch64</option>
@@ -327,7 +328,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
       <div class="machine-layout">
         <section class="machine-main">
           <div class="machine-heading"><div><span class="section-kicker" data-i18n="machine.kicker">KELUARAN MESIN VIRTUAL</span><h1 data-i18n="machineDisplay">Machine display</h1><p data-i18n="machineDesc">Live guest output is streamed from the connected local QEMU service.</p></div><div class="machine-status"><i id="qemuStatusDot"></i><span id="qemuStatusText" data-i18n="machine.notConnected">QEMU belum terhubung</span></div></div>
-          <div class="machine-viewport" id="machineViewport"><div class="viewport-empty"><div class="monitor-glyph">▣</div><strong data-i18n="noMachineSession">No machine session</strong><p data-i18n="connectQemuPrompt">Connect Kerno Local Service to launch and display a QEMU guest.</p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div></div>
+          <div class="machine-viewport" id="machineViewport"><div class="viewport-empty"><div class="monitor-glyph">▣</div><strong data-i18n="noMachineSession">No machine session</strong><p data-i18n="connectQemuPrompt">Connect Kerno Local Service to launch and display a QEMU guest.</p><span class="viewport-hint">QEMU / VNC OUTPUT · <span id="qemuDisplayText" aria-live="polite">VNC belum terhubung</span></span></div></div>
           <div class="machine-console"><div class="console-head"><span data-i18n="machine.serial">SERIAL / COM1</span><button class="mini-button" id="clearSerialButton" data-i18n="machine.clear">Bersihkan</button></div><pre id="serialOutput">Serial output is unavailable until a real QEMU session is connected.</pre></div>
         </section>
         <aside class="machine-controls">
