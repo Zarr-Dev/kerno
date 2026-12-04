@@ -62,3 +62,6 @@ jobs:
 
       - name: Audit OS wizard and machine profiles
         run: node tests/audit-machine-wizard.cjs
+
+      - name: Audit startup and click interactions
+        run: node tests/audit-interactions.cjs
