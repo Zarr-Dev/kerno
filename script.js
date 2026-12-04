@@ -138,6 +138,37 @@ const UI_COPY = {
     "landing.footer.academy": "Academy",
     "landing.footer.repo": "GitHub",
     "landing.footer.docs": "Local Service guide",
+    "wizard.project": "Project",
+    "wizard.target": "Target",
+    "wizard.machine": "Machine",
+    "wizard.review": "Review",
+    "wizard.panel.project": "STEP 01 · PROJECT IDENTITY",
+    "wizard.panel.target": "STEP 02 · BOOT TARGET",
+    "wizard.panel.machine": "STEP 03 · VIRTUAL HARDWARE",
+    "wizard.panel.review": "STEP 04 · FINAL CHECK",
+    "wizard.projectHeading": "Name your operating system",
+    "wizard.projectCopy": "Choose a workspace name and the starting kernel foundation.",
+    "wizard.templateNote": "Templates generate editable starter files and documentation. They do not replace a native toolchain.",
+    "wizard.targetHeading": "Choose the platform",
+    "wizard.targetCopy": "Set the CPU architecture, firmware handoff, kernel language and boot loader.",
+    "wizard.machineHeading": "Set up your first machine",
+    "wizard.machineCopy": "These settings create the first saved QEMU profile. You can add more machine profiles inside the project.",
+    "wizard.machineNote": "QEMU runs on your own computer through Kerno Local Service. The web page does not run virtual machines by itself.",
+    "wizard.reviewHeading": "Review your OS workspace",
+    "wizard.reviewCopy": "Check the project, target and first machine profile before creating the files.",
+    "wizard.previous": "Previous",
+    "wizard.next": "Continue",
+    "wizard.previewCaption": "FILES THAT WILL BE CREATED",
+    "wizard.nativeGate": "NATIVE BUILD TARGET",
+    "wizard.nativeTargetNote": "Validated native ISO pipeline",
+    "machine.profiles": "SAVED MACHINE PROFILES",
+    "machine.chooseProfile": "Choose a virtual machine",
+    "machine.newProfile": "+ New profile",
+    "machine.profileSummary": "Profiles are saved with this OS project.",
+    "machine.duplicate": "Duplicate",
+    "machine.delete": "Delete",
+    "machine.profileName": "Profile name",
+    "machine.singleRuntime": "One QEMU guest runs at a time. Stop the current guest before changing profiles",
     "academy.header.back": "← Project Hub",
     "academy.header.label": "LEARNING PATH",
     "academy.header.level": "BEGINNER → BUILDER",
@@ -377,6 +408,37 @@ const UI_COPY = {
     "landing.footer.academy": "Akademi",
     "landing.footer.repo": "GitHub",
     "landing.footer.docs": "Panduan Local Service",
+    "wizard.project": "Proyek",
+    "wizard.target": "Target",
+    "wizard.machine": "Mesin",
+    "wizard.review": "Tinjau",
+    "wizard.panel.project": "LANGKAH 01 · IDENTITAS PROYEK",
+    "wizard.panel.target": "LANGKAH 02 · TARGET BOOT",
+    "wizard.panel.machine": "LANGKAH 03 · PERANGKAT KERAS VIRTUAL",
+    "wizard.panel.review": "LANGKAH 04 · PEMERIKSAAN AKHIR",
+    "wizard.projectHeading": "Beri nama sistem operasi",
+    "wizard.projectCopy": "Tentukan nama workspace dan fondasi awal kernel.",
+    "wizard.templateNote": "Template menghasilkan source awal dan dokumentasi yang dapat diedit. Toolchain native tetap diperlukan.",
+    "wizard.targetHeading": "Pilih platform",
+    "wizard.targetCopy": "Atur arsitektur CPU, firmware, bahasa kernel, dan bootloader.",
+    "wizard.machineHeading": "Siapkan mesin pertama",
+    "wizard.machineCopy": "Pengaturan ini membuat profil QEMU pertama. Profil mesin lain dapat ditambahkan setelah proyek dibuat.",
+    "wizard.machineNote": "QEMU berjalan di komputer kamu melalui Kerno Local Service. Situs web tidak menjalankan mesin virtual sendirian.",
+    "wizard.reviewHeading": "Periksa workspace OS",
+    "wizard.reviewCopy": "Periksa proyek, target, dan profil mesin pertama sebelum membuat berkas.",
+    "wizard.previous": "Sebelumnya",
+    "wizard.next": "Lanjutkan",
+    "wizard.previewCaption": "BERKAS YANG AKAN DIBUAT",
+    "wizard.nativeGate": "TARGET BUILD NATIVE",
+    "wizard.nativeTargetNote": "Pipeline ISO native tervalidasi",
+    "machine.profiles": "PROFIL MESIN TERSIMPAN",
+    "machine.chooseProfile": "Pilih mesin virtual",
+    "machine.newProfile": "+ Profil baru",
+    "machine.profileSummary": "Profil disimpan bersama proyek OS ini.",
+    "machine.duplicate": "Duplikasi",
+    "machine.delete": "Hapus",
+    "machine.profileName": "Nama profil",
+    "machine.singleRuntime": "QEMU hanya menjalankan satu guest pada satu waktu. Hentikan guest sebelum mengganti profil",
     "academy.header.back": "← Beranda proyek",
     "academy.header.label": "JALUR PEMBELAJARAN",
     "academy.header.level": "PEMULA → PEMBANGUN",
@@ -538,7 +600,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -1139,10 +1201,26 @@ f["docs/architecture.md"]=[
 ""
 ].join("\n");
 f["README.md"]="# "+c.name+"\n\nKerno kernel workspace. Review docs/architecture.md and validate the selected boot protocol before using native builds.\n";
+const templateGuide={
+ "kernel-text":"Text-kernel starter. Uses the current VGA text console and COM1 serial output as the first observable kernel interfaces.",
+ "kernel-framebuffer":"Framebuffer learning scaffold. The project keeps its validated text-console boot path; a working framebuffer driver and framebuffer handoff are not included yet.",
+ "kernel-minimal":"Minimal learning foundation. The starter keeps the small support modules required by the current native build pipeline, while leaving higher-level OS subsystems to the developer."
+};
+f["docs/starter-template.md"]="# Starter template: "+(template||"kernel-text")+"\n\n"+(templateGuide[template]||templateGuide["kernel-text"])+"\n\nThe native ISO build is currently validated only for x86_64 + BIOS + GRUB + Multiboot2.\n";
 return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
-async function createProject(){const name=$("#projectNameInput").value.trim();if(!validName(name)){notify("Invalid project name","Use letters, numbers, spaces, dots, dashes or underscores.");return;}const c=configFor(name);c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;c.memory.guestMiB=Number($("#guestMemoryInput").value);c.qemu.vcpus=Number($("#cpuCountInput").value);c.qemu.machine=["aarch64","riscv64"].includes(c.architecture)?"virt":"q35";if(!Number.isInteger(c.memory.guestMiB)||c.memory.guestMiB<64||c.memory.guestMiB>32768||!Number.isInteger(c.qemu.vcpus)||c.qemu.vcpus<1||c.qemu.vcpus>32){notify("Invalid resources","RAM must be 64–32768 MiB; vCPU must be 1–32.");return;}state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;state.settings.defaultKernelLanguage=c.kernelLanguage;state.settings.guestMemoryMiB=c.memory.guestMiB;state.settings.qemuVcpus=c.qemu.vcpus;await saveSettings();state.project={id:makeId(),name,config:c,files:scaffold(c,$("#templateSelect").value),template:$("#templateSelect").value,createdAt:Date.now(),updatedAt:Date.now()};await saveProject(true);await openProject();notify("OS workspace created",Object.keys(state.project.files).length+" editable source/config files generated.");}
+async function createProject(){
+  for(let step=0;step<3;step++)if(!validateWizardStep(step)){setWizardStep(step,false);return;}
+  const c=wizardConfig(),name=c.name,template=$("#templateSelect").value;if(!validName(name)){setWizardStep(0,false);return;}
+  state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;
+  state.settings.defaultKernelLanguage=c.kernelLanguage;state.settings.guestMemoryMiB=c.memory.guestMiB;state.settings.qemuVcpus=c.qemu.vcpus;
+  state.settings.qemuMachine=c.qemu.machine;state.settings.qemuCpuModel=c.qemu.cpuModel;state.settings.qemuDisplay=c.qemu.display;
+  state.settings.qemuAcceleration=c.qemu.acceleration;state.settings.qemuNetwork=c.qemu.network;state.settings.defaultTemplate=template;await saveSettings();
+  state.project={id:makeId(),name,config:c,files:scaffold(c,template),template,machines:createDefaultMachineProfiles(c),activeMachineId:null,createdAt:Date.now(),updatedAt:Date.now()};
+  state.project.activeMachineId=state.project.machines[0].id;syncMachineProfileToConfig(state.project);
+  await saveProject(true);await openProject();notify(wizardText("Workspace OS berhasil dibuat","OS workspace created"),Object.keys(state.project.files).length+" "+wizardText("berkas awal berhasil dibuat","editable starter files generated")+".");
+}
 function renderTree(){const host=$("#sourceTree");if(!host||!state.project)return;host.innerHTML="";const root={dirs:{},files:[]};Object.keys(state.project.files).sort().forEach(path=>{let n=root;const parts=path.split("/");parts.slice(0,-1).forEach(dir=>{if(!n.dirs[dir])n.dirs[dir]={dirs:{},files:[]};n=n.dirs[dir];});n.files.push({path,name:parts[parts.length-1]});});function draw(parent,node){Object.keys(node.dirs).sort().forEach(name=>{const wrap=document.createElement("div");wrap.className="tree-folder";const head=document.createElement("button");head.className="tree-folder-head";head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';$("span:last-child",head).textContent=name;const content=document.createElement("div");content.className="folder-contents";head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};wrap.append(head,content);draw(content,node.dirs[name]);parent.append(wrap);});node.files.forEach(file=>{const b=document.createElement("button");b.className="tree-file"+(file.path===state.activeFile?" active":"");const ic=fileBadge(file.path);b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);});}draw(host,root);$("#sourceCount").textContent=Object.keys(state.project.files).length+" files";$("#projectStorageSize").textContent=formatBytes(fileSize(state.project));}
 function renderTabs(){const host=$("#sourceTabs");host.innerHTML="";state.tabs.forEach(path=>{if(!(path in state.project.files))return;const b=document.createElement("button");b.className="source-tab"+(path===state.activeFile?" active":"");const ic=fileBadge(path);b.innerHTML='<span class="file-type-mark"></span><span></span><span class="tab-close">×</span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$("span:nth-child(2)",b).textContent=path.split("/").pop();b.onclick=e=>{if(e.target.classList.contains("tab-close"))closeTab(path);else openFile(path);};host.append(b);});}
 function ensureModel(path){
@@ -1178,18 +1256,72 @@ function saveProject(silent){
     return false;
   });
 }
+function wizardText(id,en){return activeLocale()==="id"?id:en;}
+function wizardConfig(){
+  const name=$("#projectNameInput").value.trim()||"New OS",c=configFor(name);
+  c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;
+  const memoryValue=$("#guestMemoryInput").value.trim(),cpuValue=$("#cpuCountInput").value.trim();c.memory.guestMiB=memoryValue===""?NaN:Number(memoryValue);c.qemu.vcpus=cpuValue===""?NaN:Number(cpuValue);
+  c.qemu.machine=$("#wizardMachineType").value||"q35";c.qemu.cpuModel=$("#wizardCpuModel").value||"max";c.qemu.display=$("#wizardDisplay").value||"std";
+  c.qemu.acceleration=$("#wizardAcceleration").value||"auto";c.qemu.network=$("#wizardNetwork").value||"none";return c;
+}
+function wizardNativeSupport(c){return c.architecture==="x86_64"&&c.firmware==="bios"&&c.bootloader==="grub";}
+function renderWizardTarget(){
+  const c=wizardConfig(),supported=wizardNativeSupport(c),notice=$("#wizardTargetNotice");
+  if(notice){notice.classList.toggle("supported",supported);notice.classList.toggle("scaffold-only",!supported);
+    notice.textContent=supported?wizardText("Target ini siap untuk pipeline build native yang tervalidasi.","This target is ready for the validated native build pipeline."):
+      wizardText("Pilihan ini membuat scaffold pembelajaran. Build ISO native saat ini hanya mendukung x86_64 + BIOS + GRUB + Multiboot2.","This selection creates a learning scaffold. Native ISO builds currently support x86_64 + BIOS + GRUB + Multiboot2 only.");}
+  const isX86=["x86_64","i686"].includes(c.architecture),select=$("#wizardMachineType");
+  if(select){Array.from(select.options).forEach(option=>option.disabled=isX86?option.value==="virt":option.value!=="virt");if(isX86&&select.value==="virt")select.value="q35";if(!isX86)select.value="virt";}
+  const gate=$("#wizardNativeTarget");if(gate)gate.textContent=wizardNativeSupport(c)?"x86_64 · BIOS · GRUB · Multiboot2":c.architecture+" · "+c.firmware.toUpperCase()+" · "+c.bootloader.toUpperCase()+" · scaffold only";
+}
+function renderWizardPreview(){
+  const preview=$("#scaffoldPreview");if(!preview)return;const c=wizardConfig(),files=Object.keys(scaffold(c,$("#templateSelect").value)).sort();
+  preview.textContent=[c.name+"/",...files.map((path,index)=>(index===files.length-1?"└── ":"├── ")+path)].join("\n");
+  const count=$("#wizardPreviewCount");if(count)count.textContent=files.length+" "+wizardText("berkas awal","starter files");
+}
+function renderWizardReview(){
+  const c=wizardConfig(),host=$("#wizardReview"),support=$("#wizardReviewSupport");if(!host)return;host.innerHTML="";
+  const rows=[
+    [wizardText("Nama proyek","Project"),c.name],[wizardText("Template","Template"),$("#templateSelect").selectedOptions[0]?.textContent||$("#templateSelect").value],
+    [wizardText("Arsitektur","Architecture"),c.architecture],[wizardText("Firmware / Bootloader","Firmware / Bootloader"),c.firmware.toUpperCase()+" · "+c.bootloader.toUpperCase()],
+    [wizardText("Bahasa kernel","Kernel language"),c.kernelLanguage.toUpperCase()],[wizardText("Memori guest","Guest memory"),c.memory.guestMiB+" MiB"],
+    [wizardText("CPU virtual","Virtual CPUs"),c.qemu.vcpus+" vCPU"],[wizardText("Profil mesin pertama","Initial machine"),c.qemu.machine+" · "+c.qemu.cpuModel+" · "+c.qemu.display]
+  ];
+  rows.forEach(([label,value])=>{const card=document.createElement("div");card.className="wizard-review-card";const small=document.createElement("span");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);host.append(card);});
+  if(support){const native=wizardNativeSupport(c);support.classList.toggle("supported",native);support.classList.toggle("scaffold-only",!native);
+    support.textContent=native?wizardText("Build native tersedia setelah Local Service dan toolchain siap.","Native build is available after the Local Service and toolchain are ready."):
+      wizardText("Proyek akan dibuat sebagai scaffold. Pipeline ISO native belum mendukung kombinasi target ini.","The project will be created as a scaffold. The native ISO pipeline does not support this target combination yet.");}
+}
+function refreshWizard(){renderWizardTarget();renderWizardPreview();renderWizardReview();}
+function wizardError(step,message){
+  const ids=["wizardStepError","wizardTargetError","wizardMachineError","wizardReviewError"];ids.forEach(id=>{const node=$("#"+id);if(node)node.textContent="";});
+  const node=$("#"+ids[step]);if(node)node.textContent=message;
+}
+function validateWizardStep(step){
+  const c=wizardConfig();
+  if(step===0&&!validName($("#projectNameInput").value.trim())){wizardError(step,wizardText("Nama proyek wajib diisi: 1–48 karakter, gunakan huruf, angka, spasi, titik, tanda hubung, atau garis bawah.","Enter a project name (1–48 characters using letters, numbers, spaces, dots, dashes or underscores)."));return false;}
+  if(step===1&&(!["x86_64","i686","aarch64","riscv64"].includes(c.architecture)||!["bios","uefi"].includes(c.firmware)||!["grub","uefi-app","custom"].includes(c.bootloader))){wizardError(step,wizardText("Periksa kembali pilihan target.","Check the target selections."));return false;}
+  if(step===2){
+    if(!Number.isInteger(c.memory.guestMiB)||c.memory.guestMiB<64||c.memory.guestMiB>32768){wizardError(step,wizardText("RAM guest harus antara 64–32768 MiB.","Guest RAM must be between 64 and 32768 MiB."));return false;}
+    if(!Number.isInteger(c.qemu.vcpus)||c.qemu.vcpus<1||c.qemu.vcpus>32){wizardError(step,wizardText("CPU virtual harus antara 1–32.","Virtual CPUs must be between 1 and 32."));return false;}
+    if(["x86_64","i686"].includes(c.architecture)&&!["q35","pc"].includes(c.qemu.machine)){wizardError(step,wizardText("Arsitektur x86 harus menggunakan Q35 atau PC / i440FX.","x86 targets must use Q35 or PC / i440FX."));return false;}
+  }
+  wizardError(step,"");return true;
+}
+function setWizardStep(step,validate=true){
+  const next=Math.max(0,Math.min(3,Number(step)||0));if(validate&&next>state.wizardStep&&!validateWizardStep(state.wizardStep))return;state.wizardStep=next;
+  $(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
+  $(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
+  $("#wizardPrevButton").disabled=next===0;$("#wizardPrevButton").classList.toggle("hidden",next===0);$("#wizardNextButton").classList.toggle("hidden",next===3);$("#createProjectButton").classList.toggle("hidden",next!==3);
+  if(next===3)renderWizardReview();refreshWizardPreview();
+}
 function syncWizardDefaults(){
-  const s=state.settings;
-  $("#projectNameInput").value="My First OS";
-  $("#templateSelect").value=s.defaultTemplate||"kernel-text";
-  $("#architectureSelect").value=s.defaultArchitecture;
-  $("#firmwareSelect").value=s.defaultFirmware;
-  $("#bootloaderSelect").value=s.defaultBootloader;
-  $("#kernelLanguageSelect").value=s.defaultKernelLanguage;
-  $("#guestMemoryInput").value=s.guestMemoryMiB;
-  $("#cpuCountInput").value=s.qemuVcpus;
-  const arch=s.defaultArchitecture;
-  $("#scaffoldPreview").textContent=arch+" target\\n├── boot/\\n│   └── entry.asm\\n├── include/kernel/\\n├── src/\\n│   ├── kernel."+s.defaultKernelLanguage+"\\n│   ├── console."+s.defaultKernelLanguage+"\\n│   └── memory."+s.defaultKernelLanguage+"\\n├── linker.ld\\n└── kerno.project.json";
+  const s=state.settings;$("#projectNameInput").value="My First OS";$("#templateSelect").value=s.defaultTemplate||"kernel-text";$("#architectureSelect").value=s.defaultArchitecture;
+  $("#firmwareSelect").value=s.defaultFirmware;$("#bootloaderSelect").value=s.defaultBootloader;$("#kernelLanguageSelect").value=s.defaultKernelLanguage;
+  $("#guestMemoryInput").value=s.guestMemoryMiB;$("#cpuCountInput").value=s.qemuVcpus;
+  $("#wizardMachineType").value=["aarch64","riscv64"].includes(s.defaultArchitecture)?"virt":(s.qemuMachine==="pc"?"pc":"q35");
+  $("#wizardCpuModel").value=s.qemuCpuModel;$("#wizardDisplay").value=s.qemuDisplay;$("#wizardAcceleration").value=s.qemuAcceleration;$("#wizardNetwork").value=s.qemuNetwork;
+  state.wizardStep=0;wizardError(0,"");setWizardStep(0,false);refreshWizard();
 }
 function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
 function renderEditor(){if(!state.project)return;const empty=!state.activeFile||!(state.activeFile in state.project.files);$("#editorEmpty").classList.toggle("hidden",!empty);if(empty){$("#editorBreadcrumb").textContent=activeLocale()==="id"?"Pilih file source":"No source file selected";$("#plainEditor").style.display="none";$("#editorLoading").classList.add("hidden");$("#editorEngineFallback").classList.add("hidden");return;}$("#editorBreadcrumb").textContent=state.activeFile;$("#languageMode").textContent=langLabel(state.activeFile);const model=state.editor&&window.monaco?ensureModel(state.activeFile):null;if(state.editor&&model){if(state.editor.getModel()!==model)state.editor.setModel(model);$("#plainEditor").style.display="none";}else{$("#plainEditor").value=state.project.files[state.activeFile];$("#plainEditor").style.display="block";}}
@@ -1421,10 +1553,10 @@ async function createSourceFile(){
   state.tabs.push(path);openFile(path);await saveProject(true);notify("Source file created",path);
 }
 function binaryPath(p){return /\.(iso|elf|bin|o|a|so|dll|exe|png|jpe?g|gif|webp|ico|pdf|mp3|mp4|woff2?|ttf)$/i.test(p);}
-async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
+async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(Array.isArray(data.machines))state.project.machines=data.machines;if(data.activeMachineId)state.project.activeMachineId=data.activeMachineId;if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
 async function importMany(list,strip){const files=Array.from(list||[]);let n=0,skip=0,total=fileSize(state.project);const root=files.length&&files.every(f=>f.webkitRelativePath)&&files.map(f=>f.webkitRelativePath.split("/")[0]).every(x=>x===files[0].webkitRelativePath.split("/")[0])?files[0].webkitRelativePath.split("/")[0]:"";for(const f of files){try{if(/\.(zip|kerno)$/i.test(f.name)){const r=await importZip(f);n+=r.n;skip+=r.skip;continue;}let p=f.webkitRelativePath||f.name;if(strip&&root)p=p.split("/").slice(1).join("/");p=normalizePath(p);if(!p||binaryPath(p)||f.size>FILE_LIMIT||total+f.size>PROJECT_LIMIT){skip++;continue;}state.project.files[p]=await f.text();total+=f.size;n++;}catch(_){skip++;}}if(n){const next=Object.keys(state.project.files).find(x=>!state.tabs.includes(x));if(next)openFile(next);renderTree();renderTabs();await saveProject(true);}notify(n+" file(s) imported",skip?skip+" item(s) skipped due to type/path/size limits.":"Project updated.");}
 function exportFile(){if(!state.project||!state.activeFile)return;syncEditor();download(new Blob([state.project.files[state.activeFile]],{type:"text/plain;charset=utf-8"}),state.activeFile.split("/").pop());notify("Source file exported",state.activeFile);}
-async function exportProject(){if(!state.project)return;syncEditor();const manifest={format:"kerno-project",version:1,id:state.project.id,name:state.project.name,config:state.project.config,files:state.project.files,createdAt:state.project.createdAt,exportedAt:new Date().toISOString()};let Zip;try{Zip=await loadJSZip();}catch(_){download(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),safeName(state.project.name)+".kerno-project.json");notify("ZIP library unavailable","A JSON project manifest was exported instead.");return;}const z=new Zip();Object.entries(state.project.files).forEach(([p,v])=>z.file(p,v));z.file("KernoProject.json",JSON.stringify(manifest,null,2));download(await z.generateAsync({type:"blob",compression:"DEFLATE"}),safeName(state.project.name)+".kerno.zip");notify("Project archive exported",Object.keys(state.project.files).length+" files included.");}
+async function exportProject(){if(!state.project)return;syncEditor();const manifest={format:"kerno-project",version:2,id:state.project.id,name:state.project.name,config:state.project.config,machines:state.project.machines||[],activeMachineId:state.project.activeMachineId||null,files:state.project.files,createdAt:state.project.createdAt,exportedAt:new Date().toISOString()};let Zip;try{Zip=await loadJSZip();}catch(_){download(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),safeName(state.project.name)+".kerno-project.json");notify("ZIP library unavailable","A JSON project manifest was exported instead.");return;}const z=new Zip();Object.entries(state.project.files).forEach(([p,v])=>z.file(p,v));z.file("KernoProject.json",JSON.stringify(manifest,null,2));download(await z.generateAsync({type:"blob",compression:"DEFLATE"}),safeName(state.project.name)+".kerno.zip");notify("Project archive exported",Object.keys(state.project.files).length+" files included.");}
 function cleanProjectFiles(files){const out={};let size=0;Object.entries(files).forEach(([raw,text])=>{const p=normalizePath(raw);if(!p||binaryPath(p)||typeof text!=="string")return;const n=new Blob([text]).size;if(n>FILE_LIMIT||size+n>PROJECT_LIMIT)return;size+=n;out[p]=text;});return out;}
 async function renderSettings(category){
   state.category=category;
@@ -2073,6 +2205,18 @@ async function applySettings(){
       if(!updated.some(line=>line.trim().startsWith("set default=")))updated.unshift("set default="+config.boot.grubDefault);
       state.project.files["boot/grub.cfg"]=updated.join("\n");
     }
+    // Keep the active machine profile aligned with project-level Settings.
+    const savedQemu=Object.assign({},config.qemu||{}),savedGuestMemory=Number(config.memory.guestMiB);
+    ensureMachineProfiles(state.project);
+    const activeProfile=state.project.machines.find(profile=>profile.id===state.project.activeMachineId);
+    if(activeProfile){
+      activeProfile.memoryMiB=savedGuestMemory;
+      activeProfile.qemu=Object.assign({},activeProfile.qemu||{},savedQemu);
+      if(["x86_64","i686"].includes(config.architecture)){
+        if(!["q35","pc"].includes(activeProfile.qemu.machine))activeProfile.qemu.machine="q35";
+      }else activeProfile.qemu.machine="virt";
+      syncMachineProfileToConfig(state.project);
+    }
     await saveProject(true);
     updateProjectHeader();renderMachine();renderBuild();renderMemory();renderTree();
   }
@@ -2128,22 +2272,81 @@ async function refreshHostMemoryEstimate(){
     host.textContent="Host available: "+available+" / "+total+" · "+verdict;
   }catch(error){host.textContent="Unavailable · "+error.message;}
 }
-async function exportAll(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",name:p.name,config:p.config,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
+async function exportAll(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
+const MAX_MACHINE_PROFILES=8;
+function nextVncPort(project){const used=new Set((project.machines||[]).map(p=>Number(p.qemu&&p.qemu.vncPort)));for(let port=5901;port<=5999;port++)if(!used.has(port))return port;return 5901;}
+function createDefaultMachineProfiles(config){
+ const source=Object.assign({},config.qemu||{}),x86=["x86_64","i686"].includes(config.architecture),machine=x86?(["q35","pc"].includes(source.machine)?source.machine:"q35"):"virt";
+ return [
+  {id:makeId(),name:"Development machine",description:"Main development profile",memoryMiB:Number(config.memory&&config.memory.guestMiB)||512,qemu:Object.assign({},source,{machine,display:source.display||"std",vcpus:Number(source.vcpus)||2,cpuModel:source.cpuModel||"max",acceleration:source.acceleration||"auto",network:source.network||"none",vncPort:5901})},
+  {id:makeId(),name:x86?"Legacy PC":"Compatibility profile",description:"Low-resource compatibility testing",memoryMiB:256,qemu:Object.assign({},source,{machine:x86?"pc":"virt",display:"std",vcpus:1,cpuModel:"qemu64",acceleration:"tcg",network:"none",vncPort:5902})},
+  {id:makeId(),name:"Headless test",description:"Minimal guest without a graphical display",memoryMiB:128,qemu:Object.assign({},source,{machine,display:"none",vcpus:1,cpuModel:"Nehalem",acceleration:"tcg",network:"none",vncPort:5903})}
+ ];
+}
+function ensureMachineProfiles(project){
+ if(!project||!project.config)return [];
+ if(!Array.isArray(project.machines)||!project.machines.length)project.machines=createDefaultMachineProfiles(project.config);
+ project.machines=project.machines.slice(0,MAX_MACHINE_PROFILES).map((profile,index)=>{
+  const old=profile&&typeof profile==="object"?profile:{},qemu=Object.assign({},project.config.qemu||{},old.qemu||{}),x86=["x86_64","i686"].includes(project.config.architecture);
+  if(x86&&!["q35","pc"].includes(qemu.machine))qemu.machine="q35";if(!x86)qemu.machine="virt";
+  return {id:String(old.id||makeId()),name:String(old.name||("Machine "+(index+1))).slice(0,32),description:String(old.description||"Saved QEMU hardware profile").slice(0,100),memoryMiB:Number.isInteger(Number(old.memoryMiB))?Math.max(64,Math.min(32768,Number(old.memoryMiB))):Number((project.config.memory||{}).guestMiB)||512,qemu:Object.assign({vcpus:2,machine:x86?"q35":"virt",display:"std",cpuModel:"max",acceleration:"auto",network:"none",vncPort:5901},qemu)};
+ });
+ if(!project.activeMachineId||!project.machines.some(p=>p.id===project.activeMachineId))project.activeMachineId=project.machines[0].id;
+ syncMachineProfileToConfig(project);return project.machines;
+}
+function activeMachineProfile(){if(!state.project)return null;const p=ensureMachineProfiles(state.project);return p.find(m=>m.id===state.project.activeMachineId)||p[0]||null;}
+function syncMachineProfileToConfig(project){
+ if(!project||!Array.isArray(project.machines))return;const active=project.machines.find(p=>p.id===project.activeMachineId)||project.machines[0];if(!active)return;
+ project.config.qemu=Object.assign({},project.config.qemu||{},active.qemu||{});
+ project.config.memory=Object.assign({},project.config.memory||{},{guestMiB:Number(active.memoryMiB)||512});project.activeMachineId=active.id;
+}
+function selectMachineProfile(id){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan guest QEMU sebelum mengganti profil mesin.","Stop the QEMU guest before switching machine profiles."),"error");return;}
+ if(!state.project.machines.some(p=>p.id===id))return;state.project.activeMachineId=id;syncMachineProfileToConfig(state.project);
+ saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+function renderMachineProfiles(){
+ const host=$("#machineProfilesList");if(!host||!state.project)return;const profiles=ensureMachineProfiles(state.project);host.innerHTML="";
+ profiles.forEach(profile=>{
+  const card=document.createElement("button");card.type="button";card.className="machine-profile-card"+(profile.id===state.project.activeMachineId?" active":"");card.disabled=!!state.qemuRunning&&profile.id!==state.project.activeMachineId;
+  const top=document.createElement("span");top.className="machine-profile-card-top";const title=document.createElement("strong");title.textContent=profile.name;
+  const tag=document.createElement("small");tag.textContent=profile.id===state.project.activeMachineId?wizardText("AKTIF","ACTIVE"):wizardText("PROFIL","PROFILE");top.append(title,tag);
+  const specs=document.createElement("span");specs.className="machine-profile-card-specs";specs.textContent=(profile.qemu.machine||"q35")+" · "+profile.memoryMiB+" MiB · "+(profile.qemu.vcpus||1)+" vCPU";
+  const desc=document.createElement("span");desc.className="machine-profile-card-sub";desc.textContent=profile.description||"Saved QEMU profile";card.append(top,specs,desc);card.onclick=()=>selectMachineProfile(profile.id);host.append(card);
+ });
+ const summary=$("#machineProfileSummary");if(summary)summary.textContent=profiles.length+" "+wizardText("profil disimpan dalam proyek ini","profiles saved in this project")+(state.qemuRunning?" · "+wizardText("guest sedang berjalan","guest running"):"");
+ $("#machineNewProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDuplicateProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDeleteProfileButton").disabled=!!state.qemuRunning||profiles.length<=1;
+}
 function renderMachine(){
-  if(!state.project)return;
-  const config=state.project.config;
-  const qemu=config.qemu||{};
-  const diagnostics=config.diagnostics||{};
-  $("#machineArchitecture").textContent=config.architecture||"unknown";
-  $("#machineType").textContent=qemu.machine||"q35";
-  $("#machineMemory").textContent=((config.memory||{}).guestMiB||512)+" MiB";
-  $("#machineCpus").textContent=qemu.vcpus||2;
-  $("#machineDisplaySpec").textContent=qemu.display==="std"?"Standard VGA":qemu.display==="virtio"?"Virtio GPU":"Headless";
-  $("#machineCpuModel").textContent=qemu.cpuModel||"max";
-  $("#machineAcceleration").textContent=({auto:"Automatic",kvm:"KVM",whpx:"WHPX",tcg:"Software TCG"})[qemu.acceleration||"auto"];
-  $("#machineNetwork").textContent=qemu.network==="user"?"User-mode NAT":"Disabled";
-  $("#machineSerialBackend").textContent=diagnostics.serialBackend==="null"?"Disabled":"File capture";
+ if(!state.project)return;const project=state.project,config=project.config,diagnostics=config.diagnostics||{},profile=activeMachineProfile();if(!profile)return;const qemu=profile.qemu||{};
+ $("#machineArchitecture").textContent=config.architecture||"unknown";$("#machineSerialBackend").textContent=diagnostics.serialBackend==="null"?"Disabled":"File capture";
+ $("#machineProfileNameInput").value=profile.name;$("#machineMemoryInput").value=profile.memoryMiB;$("#machineVcpusInput").value=qemu.vcpus||2;
+ $("#machineTypeSelect").value=qemu.machine||"q35";$("#machineCpuSelect").value=qemu.cpuModel||"max";$("#machineDisplaySelect").value=qemu.display||"std";
+ $("#machineAccelerationSelect").value=qemu.acceleration||"auto";$("#machineNetworkSelect").value=qemu.network||"none";
+ const locked=!!state.qemuRunning;["#machineProfileNameInput","#machineMemoryInput","#machineVcpusInput","#machineTypeSelect","#machineCpuSelect","#machineDisplaySelect","#machineAccelerationSelect","#machineNetworkSelect"].forEach(id=>$(id).disabled=locked);renderMachineProfiles();
+}
+function machineProfileChanged(){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan QEMU sebelum mengubah konfigurasi profil.","Stop QEMU before editing a machine profile."),"error");renderMachine();return;}
+ const profile=activeMachineProfile();if(!profile)return;const name=$("#machineProfileNameInput").value.trim(),memory=Number($("#machineMemoryInput").value),vcpus=Number($("#machineVcpusInput").value);
+ if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$/.test(name)||!Number.isInteger(memory)||memory<64||memory>32768||!Number.isInteger(vcpus)||vcpus<1||vcpus>32){notify(wizardText("Konfigurasi mesin tidak valid","Invalid machine configuration"),wizardText("Nama profil, RAM, atau jumlah vCPU berada di luar batas yang diizinkan.","The profile name, RAM or vCPU count is outside the allowed range."),"error");renderMachine();return;}
+ const x86=["x86_64","i686"].includes(state.project.config.architecture),machine=$("#machineTypeSelect").value;
+ if((x86&&!["q35","pc"].includes(machine))||(!x86&&machine!=="virt")){notify(wizardText("Jenis mesin tidak cocok","Machine type mismatch"),wizardText("Pilih Q35 atau PC untuk x86; target lain menggunakan scaffold Virt.","Choose Q35 or PC for x86; other targets use the Virt scaffold."),"error");renderMachine();return;}
+ profile.name=name;profile.memoryMiB=memory;profile.qemu=Object.assign({},profile.qemu,{vcpus,machine,cpuModel:$("#machineCpuSelect").value,display:$("#machineDisplaySelect").value,acceleration:$("#machineAccelerationSelect").value,network:$("#machineNetworkSelect").value});
+ syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+function addMachineProfile(duplicate=false){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan guest sebelum mengelola profil mesin.","Stop the guest before managing machine profiles."),"error");return;}
+ const profiles=ensureMachineProfiles(state.project);if(profiles.length>=MAX_MACHINE_PROFILES){notify(wizardText("Batas profil tercapai","Profile limit reached"),"Maximum "+MAX_MACHINE_PROFILES+" profiles per project.");return;}
+ const current=activeMachineProfile(),port=nextVncPort(state.project),n=profiles.length+1;
+ const profile={id:makeId(),name:duplicate?(current.name+" Copy").slice(0,32):"Machine "+n,description:duplicate?"Copy of "+current.name:"Additional QEMU hardware profile",memoryMiB:current?current.memoryMiB:512,qemu:Object.assign({},current&&current.qemu||{},{vncPort:port})};
+ profiles.push(profile);state.project.activeMachineId=profile.id;syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+async function deleteMachineProfile(){
+ if(!state.project||state.qemuRunning)return;const profiles=ensureMachineProfiles(state.project);if(profiles.length<=1)return;
+ if(state.settings.confirmDestructive&&!await confirmInApp(wizardText("Profil mesin ini akan dihapus dari proyek.","This machine profile will be removed from the project."),wizardText("Hapus profil mesin?","Delete machine profile?")))return;
+ const index=profiles.findIndex(p=>p.id===state.project.activeMachineId);profiles.splice(Math.max(0,index),1);state.project.activeMachineId=profiles[Math.max(0,index-1)]?.id||profiles[0].id;syncMachineProfileToConfig(state.project);
+ await saveProject(true);renderMachine();renderBuild();renderMemory();
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
@@ -2159,6 +2362,7 @@ async function pollQemuStatus(){
   try{
     const result=await KernoLocalService.emulatorStatus();
     if(result.status==="running"){
+      const wasRunning=state.qemuRunning;state.qemuRunning=true;state.runningMachineProfileId=state.project&&state.project.activeMachineId||null;if(!wasRunning)renderMachine();
       setServiceStatus(true,state.kernelEntryConfirmed?"QEMU running · kernel entry confirmed":"QEMU running · checking kernel entry");
       if(result.displayUrl&&state.currentDisplayUrl!==result.displayUrl)showDisplay(result.displayUrl);
       const serial=String(result.serialOutput||"");
@@ -2179,6 +2383,7 @@ async function pollQemuStatus(){
       $("#stopQemuButton").disabled=false;
       $("#startQemuButton").disabled=true;
     }else{
+      const wasRunning=state.qemuRunning;state.qemuRunning=false;state.runningMachineProfileId=null;if(wasRunning)renderMachine();
       stopQemuPolling();
       if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
       state.currentDisplayUrl="";
@@ -2252,7 +2457,7 @@ async function startQemu(){
   try{
     const result=await KernoLocalService.startEmulator(payload(),state.settings);
     if(result.status!=="running"&&!result.displayUrl)throw Error(result.message||"The service did not confirm a running QEMU guest.");
-    state.kernelEntryConfirmed=false;
+    state.kernelEntryConfirmed=false;state.qemuRunning=true;state.runningMachineProfileId=state.project.activeMachineId;
     state.qemuStartedAt=Date.now();
     state.qemuBootTimeoutShown=false;
     setServiceStatus(true,"QEMU process running · awaiting kernel entry");
@@ -2279,11 +2484,12 @@ async function stopQemu(){
     if(window.KernoNoVNC)window.KernoNoVNC.disconnect();
     state.currentDisplayUrl="";
     state.lastSerialOutput="";
-    state.kernelEntryConfirmed=false;
+    state.kernelEntryConfirmed=false;state.qemuRunning=false;state.runningMachineProfileId=null;
     state.qemuStartedAt=0;
     state.qemuBootTimeoutShown=false;
     $("#serialOutput").textContent="QEMU stopped. Serial output is closed.";
     renderMachineEmpty("QEMU was stopped by Kerno Local Service.");
+    renderMachine();
     setServiceStatus(true,"Service connected · machine stopped");
     $("#startQemuButton").disabled=false;
     notify("QEMU stopped");
@@ -2518,7 +2724,7 @@ function cycleEditorTab(direction){
   const index=Math.max(0,state.tabs.indexOf(state.activeFile));
   openFile(state.tabs[(index+direction+state.tabs.length)%state.tabs.length]);
 }
-async function loadArchive(file){const p={id:makeId(),name:file.name.replace(/\.(zip|kerno|json)$/i,""),config:configFor("Imported OS"),files:{},createdAt:Date.now(),updatedAt:Date.now()};state.project=p;if(file.name.toLowerCase().endsWith(".json")){const m=JSON.parse(await file.text());if(m.format!=="kerno-project"||!m.files)throw Error("Not a Kerno project manifest.");p.name=m.name||p.name;p.config=Object.assign(p.config,m.config||{});p.files=m.files;}else{const r=await importZip(file);if(!r.n)throw Error("No supported text source files found.");}p.files=cleanFiles(p.files);if(!Object.keys(p.files).length)throw Error("Project archive contains no supported source files.");await saveProject(true);await openProject();notify("Project loaded",p.name);}
+async function loadArchive(file){const p={id:makeId(),name:file.name.replace(/\.(zip|kerno|json)$/i,""),config:configFor("Imported OS"),files:{},createdAt:Date.now(),updatedAt:Date.now()};state.project=p;if(file.name.toLowerCase().endsWith(".json")){const m=JSON.parse(await file.text());if(m.format!=="kerno-project"||!m.files)throw Error("Not a Kerno project manifest.");p.name=m.name||p.name;p.config=Object.assign(p.config,m.config||{});p.machines=Array.isArray(m.machines)?m.machines:[];p.activeMachineId=m.activeMachineId||null;p.files=m.files;}else{const r=await importZip(file);if(!r.n)throw Error("No supported text source files found.");}p.files=cleanFiles(p.files);if(!Object.keys(p.files).length)throw Error("Project archive contains no supported source files.");await saveProject(true);await openProject();notify("Project loaded",p.name);}
 function cleanFiles(files){const out={};let total=0;Object.entries(files).forEach(([raw,text])=>{const path=normalizePath(raw);if(!path||binaryPath(path)||typeof text!=="string")return;const size=new Blob([text]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT)return;total+=size;out[path]=text;});return out;}
 function openSettings(from){
   state.settingsReturn=from||state.screen;
@@ -2577,7 +2783,10 @@ $("#tutorialContents").addEventListener("click",event=>{
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
 $("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>$("#loadProjectInput").click();$("#welcomeLoadFolder").onclick=()=>$("#projectFolderInput").click();$("#welcomeConfigure").onclick=()=>openSettings("welcome");$("#welcomeSettingsButton").onclick=()=>openSettings("welcome");
-$("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#createProjectButton").onclick=createProject;
+$("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
+$("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
+$("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
+$("#createProjectButton").onclick=createProject;
 $("#backFromSettings").onclick=()=>show(state.settingsReturn);$("#saveSettingsButton").onclick=applySettings;
 $("#clearRecentButton").onclick=async()=>{if(state.settings.confirmDestructive&&!await confirmInApp("Saved projects will remain available in browser storage.","Clear recent project list?"))return;await put("meta",{key:"hiddenRecent",value:state.recent.map(p=>p.id)});await refreshRecent();};
 $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await loadArchive(f);}catch(err){state.project=null;show("welcome");notify("Project load failed",err.message);}};
@@ -2591,9 +2800,19 @@ $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.ac
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
 $("#connectLocalServiceButton").onclick=connectService;$("#startQemuButton").onclick=startQemu;$("#stopQemuButton").onclick=stopQemu;$("#clearSerialButton").onclick=()=>$("#serialOutput").textContent="";
+$("#machineNewProfileButton").onclick=()=>addMachineProfile(false);$("#machineDuplicateProfileButton").onclick=()=>addMachineProfile(true);$("#machineDeleteProfileButton").onclick=deleteMachineProfile;
+["#machineProfileNameInput","#machineMemoryInput","#machineVcpusInput","#machineTypeSelect","#machineCpuSelect","#machineDisplaySelect","#machineAccelerationSelect","#machineNetworkSelect"].forEach(id=>$(id).addEventListener("change",machineProfileChanged));
 $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true);};$("#runBuildButton").onclick=()=>nativeBuild(false);$("#openSettingsFromBuild").onclick=()=>{state.category="toolchain";openSettings("app");};
 $$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
-$("#architectureSelect").onchange=()=>{const arch=$("#architectureSelect").value;if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";}$("#scaffoldPreview").textContent=arch+" target\n├── boot/\n│   └── entry.asm\n├── include/kernel/\n├── src/\n│   ├── kernel.cpp\n│   ├── console.cpp\n│   └── memory.cpp\n├── linker.ld\n└── kerno.project.json";};
+$("#architectureSelect").onchange=()=>{
+  const arch=$("#architectureSelect").value;
+  if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";$("#wizardMachineType").value="virt";}
+  else if($("#wizardMachineType").value==="virt")$("#wizardMachineType").value="q35";
+  refreshWizard();
+};
+["#projectNameInput","#templateSelect","#firmwareSelect","#kernelLanguageSelect","#bootloaderSelect","#guestMemoryInput","#cpuCountInput","#wizardMachineType","#wizardCpuModel","#wizardDisplay","#wizardAcceleration","#wizardNetwork"].forEach(id=>{
+  const node=$(id);node.addEventListener("input",refreshWizard);node.addEventListener("change",refreshWizard);
+});
 document.addEventListener("keydown",e=>{
     const mod=e.ctrlKey||e.metaKey;
     if(!mod||e.altKey)return;
@@ -2628,7 +2847,7 @@ document.addEventListener("keydown",e=>{
   });
 }
 function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.selectionStart).split("\n");$("#cursorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);}
-async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",name:p.name,config:p.config,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
+async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every Kerno project stored in this browser.","Delete all projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await all("projects")).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
 async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}

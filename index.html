@@ -149,44 +149,92 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
       <span class="section-kicker" data-i18n="wizard.kicker">PENYUSUNAN PROYEK</span>
       <h1 data-i18n="newOsWorkspace">New operating system workspace</h1>
       <p class="setup-lead" data-i18n="newOsLead">Choose the machine target and kernel foundation. Kerno will create the initial source tree and project configuration.</p>
+      <nav class="wizard-stepper" id="wizardStepper" aria-label="Project creation steps">
+        <button class="wizard-step active" type="button" data-wizard-jump="0"><span>01</span><b data-i18n="wizard.project">Project</b></button>
+        <button class="wizard-step" type="button" data-wizard-jump="1"><span>02</span><b data-i18n="wizard.target">Target</b></button>
+        <button class="wizard-step" type="button" data-wizard-jump="2"><span>03</span><b data-i18n="wizard.machine">Machine</b></button>
+        <button class="wizard-step" type="button" data-wizard-jump="3"><span>04</span><b data-i18n="wizard.review">Review</b></button>
+      </nav>
       <div class="setup-grid">
-        <section class="setup-form">
-          <label class="field-label" for="projectNameInput" data-i18n="projectName">Project name</label>
-          <input class="text-field" id="projectNameInput" value="My First OS" maxlength="48">
-          <label class="field-label" for="templateSelect" data-i18n="starterTemplate">Starter template</label>
-          <select class="text-field" id="templateSelect">
-            <option value="kernel-text">Bare-metal text kernel</option>
-            <option value="kernel-framebuffer">Framebuffer kernel</option>
-            <option value="kernel-minimal">Minimal kernel foundation</option>
-          </select>
-          <div class="form-columns">
-            <div><label class="field-label" for="architectureSelect" data-i18n="architecture">Architecture</label><select class="text-field" id="architectureSelect"><option value="x86_64">x86_64</option><option value="i686">i686</option><option value="aarch64">AArch64</option><option value="riscv64">RISC-V 64</option></select></div>
-            <div><label class="field-label" for="firmwareSelect" data-i18n="firmware">Firmware</label><select class="text-field" id="firmwareSelect"><option value="bios">BIOS / legacy</option><option value="uefi">UEFI</option></select></div>
+        <section class="setup-form wizard-form">
+          <section class="wizard-panel" data-wizard-panel="0">
+            <span class="wizard-panel-index" data-i18n="wizard.panel.project">STEP 01 · PROJECT IDENTITY</span>
+            <h2 data-i18n="wizard.projectHeading">Name your operating system</h2>
+            <p class="wizard-panel-copy" data-i18n="wizard.projectCopy">Choose a workspace name and the starting kernel foundation.</p>
+            <label class="field-label" for="projectNameInput" data-i18n="projectName">Project name</label>
+            <input class="text-field" id="projectNameInput" value="My First OS" maxlength="48" autocomplete="off">
+            <label class="field-label" for="templateSelect" data-i18n="starterTemplate">Starter template</label>
+            <select class="text-field" id="templateSelect">
+              <option value="kernel-text">Bare-metal text kernel</option>
+              <option value="kernel-framebuffer">Framebuffer learning scaffold</option>
+              <option value="kernel-minimal">Minimal kernel foundation</option>
+            </select>
+            <div class="wizard-inline-note" data-i18n="wizard.templateNote">Templates generate editable starter files and documentation. They do not replace a native toolchain.</div>
+            <div class="wizard-error" id="wizardStepError" role="status" aria-live="polite"></div>
+          </section>
+          <section class="wizard-panel hidden" data-wizard-panel="1">
+            <span class="wizard-panel-index" data-i18n="wizard.panel.target">STEP 02 · BOOT TARGET</span>
+            <h2 data-i18n="wizard.targetHeading">Choose the platform</h2>
+            <p class="wizard-panel-copy" data-i18n="wizard.targetCopy">Set the CPU architecture, firmware handoff, kernel language and boot loader.</p>
+            <div class="form-columns">
+              <div><label class="field-label" for="architectureSelect" data-i18n="architecture">Architecture</label><select class="text-field" id="architectureSelect"><option value="x86_64">x86_64</option><option value="i686">i686</option><option value="aarch64">AArch64</option><option value="riscv64">RISC-V 64</option></select></div>
+              <div><label class="field-label" for="firmwareSelect" data-i18n="firmware">Firmware</label><select class="text-field" id="firmwareSelect"><option value="bios">BIOS / legacy</option><option value="uefi">UEFI</option></select></div>
+            </div>
+            <div class="form-columns">
+              <div><label class="field-label" for="kernelLanguageSelect" data-i18n="kernelLanguage">Kernel language</label><select class="text-field" id="kernelLanguageSelect"><option value="cpp">C++</option><option value="c">C</option></select></div>
+              <div><label class="field-label" for="bootloaderSelect" data-i18n="bootloader">Bootloader</label><select class="text-field" id="bootloaderSelect"><option value="grub">GRUB</option><option value="uefi-app">UEFI application</option><option value="custom">Custom boot stage</option></select></div>
+            </div>
+            <div class="wizard-target-notice" id="wizardTargetNotice" role="status" aria-live="polite"></div><div class="wizard-error" id="wizardTargetError" role="status" aria-live="polite"></div>
+          </section>
+          <section class="wizard-panel hidden" data-wizard-panel="2">
+            <span class="wizard-panel-index" data-i18n="wizard.panel.machine">STEP 03 · VIRTUAL HARDWARE</span>
+            <h2 data-i18n="wizard.machineHeading">Set up your first machine</h2>
+            <p class="wizard-panel-copy" data-i18n="wizard.machineCopy">These settings create the first saved QEMU profile. You can add more machine profiles inside the project.</p>
+            <div class="form-columns">
+              <div><label class="field-label" for="guestMemoryInput" data-i18n="guestMemory">Guest RAM (MiB)</label><input class="text-field" type="number" id="guestMemoryInput" min="64" max="32768" step="64" value="512"></div>
+              <div><label class="field-label" for="cpuCountInput" data-i18n="virtualCpus">Virtual CPUs</label><input class="text-field" type="number" id="cpuCountInput" min="1" max="32" value="2"></div>
+            </div>
+            <div class="form-columns">
+              <div><label class="field-label" for="wizardMachineType" data-i18n="machine.type">Machine type</label><select class="text-field" id="wizardMachineType"><option value="q35">Q35 · modern chipset</option><option value="pc">PC · i440FX legacy</option><option value="virt">Virt · generic platform</option></select></div>
+              <div><label class="field-label" for="wizardCpuModel" data-i18n="machine.cpu">CPU model</label><select class="text-field" id="wizardCpuModel"><option value="max">max · host feature set</option><option value="qemu64">qemu64 · compatibility</option><option value="Nehalem">Nehalem · legacy x86</option></select></div>
+            </div>
+            <div class="form-columns">
+              <div><label class="field-label" for="wizardDisplay" data-i18n="machine.display">Display</label><select class="text-field" id="wizardDisplay"><option value="std">Standard VGA</option><option value="virtio">Virtio GPU</option><option value="none">Headless</option></select></div>
+              <div><label class="field-label" for="wizardAcceleration" data-i18n="machine.acceleration">Acceleration</label><select class="text-field" id="wizardAcceleration"><option value="auto">Automatic</option><option value="tcg">Software TCG</option><option value="whpx">WHPX · Windows</option><option value="kvm">KVM · Linux</option></select></div>
+            </div>
+            <label class="field-label" for="wizardNetwork" data-i18n="machine.network">Network</label>
+            <select class="text-field" id="wizardNetwork"><option value="none">Disabled</option><option value="user">User-mode NAT</option></select>
+            <div class="wizard-inline-note" data-i18n="wizard.machineNote">QEMU runs on your own computer through Kerno Local Service. The web page does not run virtual machines by itself.</div><div class="wizard-error" id="wizardMachineError" role="status" aria-live="polite"></div>
+          </section>
+          <section class="wizard-panel hidden" data-wizard-panel="3">
+            <span class="wizard-panel-index" data-i18n="wizard.panel.review">STEP 04 · FINAL CHECK</span>
+            <h2 data-i18n="wizard.reviewHeading">Review your OS workspace</h2>
+            <p class="wizard-panel-copy" data-i18n="wizard.reviewCopy">Check the project, target and first machine profile before creating the files.</p>
+            <div class="wizard-review-grid" id="wizardReview"></div>
+            <div class="wizard-target-notice" id="wizardReviewSupport" role="status" aria-live="polite"></div><div class="wizard-error" id="wizardReviewError" role="status" aria-live="polite"></div>
+          </section>
+          <div class="wizard-actions">
+            <button class="quiet-button" id="wizardPrevButton" type="button" data-i18n="wizard.previous">Previous</button>
+            <div class="wizard-actions-right">
+              <button class="quiet-button" id="cancelNewProject" data-i18n="cancel">Cancel</button>
+              <button class="primary-button" id="wizardNextButton" type="button" data-i18n="wizard.next">Continue</button>
+              <button class="primary-button hidden" id="createProjectButton" data-i18n="createWorkspace">Create workspace</button>
+            </div>
           </div>
-          <div class="form-columns">
-            <div><label class="field-label" for="kernelLanguageSelect" data-i18n="kernelLanguage">Kernel language</label><select class="text-field" id="kernelLanguageSelect"><option value="cpp">C++</option><option value="c">C</option></select></div>
-            <div><label class="field-label" for="bootloaderSelect" data-i18n="bootloader">Bootloader</label><select class="text-field" id="bootloaderSelect"><option value="grub">GRUB</option><option value="uefi-app">UEFI application</option><option value="custom">Custom boot stage</option></select></div>
-          </div>
-          <div class="form-columns">
-            <div><label class="field-label" for="guestMemoryInput" data-i18n="guestMemory">Guest RAM (MiB)</label><input class="text-field" type="number" id="guestMemoryInput" min="64" max="32768" step="64" value="512"></div>
-            <div><label class="field-label" for="cpuCountInput" data-i18n="virtualCpus">Virtual CPUs</label><input class="text-field" type="number" id="cpuCountInput" min="1" max="32" value="2"></div>
-          </div>
-          <div class="setup-actions"><button class="quiet-button" id="cancelNewProject" data-i18n="cancel">Cancel</button><button class="primary-button" id="createProjectButton" data-i18n="createWorkspace">Create workspace</button></div>
         </section>
-        <aside class="setup-aside">
-          <div class="aside-title" data-i18n="wizard.aside">STRUKTUR PROYEK</div>
+        <aside class="setup-aside wizard-aside">
+          <div class="aside-title" data-i18n="wizard.aside">PROJECT STRUCTURE</div>
+          <div class="wizard-preview-caption" data-i18n="wizard.previewCaption">FILES THAT WILL BE CREATED</div><span class="wizard-preview-count" id="wizardPreviewCount">— starter files</span>
           <pre id="scaffoldPreview">My First OS/
 ├── boot/
-│   ├── entry.asm
-│   └── grub.cfg
-├── include/
-│   └── kernel/
+├── include/kernel/
 ├── src/
-│   ├── kernel.cpp
-│   ├── console.cpp
-│   └── memory.cpp
+├── docs/
 ├── linker.ld
 └── kerno.project.json</pre>
+          <div class="wizard-aside-divider"></div>
+          <div class="wizard-preview-caption" data-i18n="wizard.nativeGate">NATIVE BUILD TARGET</div>
+          <div class="wizard-native-target"><strong id="wizardNativeTarget">x86_64 · BIOS · GRUB · Multiboot2</strong><small data-i18n="wizard.nativeTargetNote">Validated native ISO pipeline</small></div>
           <div class="aside-note"><span>i</span><p data-i18n="scaffoldNote">These are real editable source files. A validated boot image still requires a matching native toolchain and boot protocol.</p></div>
         </aside>
       </div>
@@ -241,26 +289,39 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     <section class="workspace-view hidden" id="machineWorkspace">
       <div class="machine-layout">
         <section class="machine-main">
-          <div class="machine-heading"><div><span class="section-kicker" data-i18n="machine.kicker">KELUARAN MESIN VIRTUAL</span><h1 data-i18n="machineDisplay">Machine display</h1><p data-i18n="machineDesc">Live guest output is streamed from the connected local QEMU service.</p></div><div class="machine-status"><i id="qemuStatusDot"></i><span id="qemuStatusText" data-i18n="machine.notConnected">QEMU belum terhubung</span></div></div>
+          <div class="machine-heading"><div><span class="section-kicker" data-i18n="machine.kicker">VIRTUAL MACHINE WORKSPACE</span><h1 data-i18n="machineDisplay">Machine display</h1><p data-i18n="machineDesc">Live guest output is streamed from the connected local QEMU service.</p></div><div class="machine-status"><i id="qemuStatusDot"></i><span id="qemuStatusText" data-i18n="machine.notConnected">QEMU belum terhubung</span></div></div>
+          <section class="machine-profile-manager">
+            <div class="machine-profile-heading"><div><span class="section-kicker" data-i18n="machine.profiles">SAVED MACHINE PROFILES</span><strong data-i18n="machine.chooseProfile">Choose a virtual machine</strong></div><button class="primary-button small-button" id="machineNewProfileButton" type="button" data-i18n="machine.newProfile">+ New profile</button></div>
+            <div class="machine-profiles-list" id="machineProfilesList" aria-label="Machine profiles"></div>
+            <div class="machine-profile-toolbar"><span id="machineProfileSummary" data-i18n="machine.profileSummary">Profiles are saved with this OS project.</span><div><button class="quiet-button" id="machineDuplicateProfileButton" type="button" data-i18n="machine.duplicate">Duplicate</button><button class="quiet-button" id="machineDeleteProfileButton" type="button" data-i18n="machine.delete">Delete</button></div></div>
+          </section>
           <div class="machine-viewport" id="machineViewport"><div class="viewport-empty"><div class="monitor-glyph">▣</div><strong data-i18n="noMachineSession">No machine session</strong><p data-i18n="connectQemuPrompt">Connect Kerno Local Service to launch and display a QEMU guest.</p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div></div>
           <div class="machine-console"><div class="console-head"><span data-i18n="machine.serial">SERIAL / COM1</span><button class="mini-button" id="clearSerialButton" data-i18n="machine.clear">Bersihkan</button></div><pre id="serialOutput">Serial output is unavailable until a real QEMU session is connected.</pre></div>
         </section>
         <aside class="machine-controls">
-          <span class="section-kicker" data-i18n="machine.profile">PROFIL MESIN</span><h2 data-i18n="machine.hardware">Perangkat keras virtual</h2>
-          <div class="machine-spec"><span data-i18n="machine.architecture">Arsitektur</span><strong id="machineArchitecture">x86_64</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.type">Jenis mesin</span><strong id="machineType">q35</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.memory">Memori guest</span><strong id="machineMemory">512 MiB</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.cpus">Inti vCPU</span><strong id="machineCpus">2</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.display">Tampilan</span><strong id="machineDisplaySpec">std VGA</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.cpu">Model CPU</span><strong id="machineCpuModel">max</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.acceleration">Akselerasi</span><strong id="machineAcceleration">Automatic</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.network">Jaringan</span><strong id="machineNetwork">Disabled</strong></div>
-          <div class="machine-spec"><span data-i18n="machine.backend">Backend serial</span><strong id="machineSerialBackend">File capture</strong></div>
+          <span class="section-kicker" data-i18n="machine.profile">MACHINE PROFILE</span><h2 data-i18n="machine.hardware">Virtual hardware</h2>
+          <label class="field-label" for="machineProfileNameInput" data-i18n="machine.profileName">Profile name</label>
+          <input class="text-field machine-profile-name" id="machineProfileNameInput" maxlength="32" autocomplete="off">
+          <div class="machine-config-grid">
+            <div><label class="field-label" for="machineMemoryInput" data-i18n="machine.memory">Guest RAM (MiB)</label><input class="text-field" id="machineMemoryInput" type="number" min="64" max="32768" step="64"></div>
+            <div><label class="field-label" for="machineVcpusInput" data-i18n="machine.cpus">Virtual CPUs</label><input class="text-field" id="machineVcpusInput" type="number" min="1" max="32"></div>
+            <div><label class="field-label" for="machineTypeSelect" data-i18n="machine.type">Machine type</label><select class="text-field" id="machineTypeSelect"><option value="q35">Q35</option><option value="pc">PC / i440FX</option><option value="virt">Virt</option></select></div>
+            <div><label class="field-label" for="machineCpuSelect" data-i18n="machine.cpu">CPU model</label><select class="text-field" id="machineCpuSelect"><option value="max">max</option><option value="qemu64">qemu64</option><option value="Nehalem">Nehalem</option></select></div>
+            <div><label class="field-label" for="machineDisplaySelect" data-i18n="machine.display">Display</label><select class="text-field" id="machineDisplaySelect"><option value="std">Standard VGA</option><option value="virtio">Virtio GPU</option><option value="none">Headless</option></select></div>
+            <div><label class="field-label" for="machineAccelerationSelect" data-i18n="machine.acceleration">Acceleration</label><select class="text-field" id="machineAccelerationSelect"><option value="auto">Automatic</option><option value="tcg">Software TCG</option><option value="whpx">WHPX</option><option value="kvm">KVM</option></select></div>
+          </div>
+          <label class="field-label" for="machineNetworkSelect" data-i18n="machine.network">Network</label>
+          <select class="text-field" id="machineNetworkSelect"><option value="none">Disabled</option><option value="user">User-mode NAT</option></select>
+          <div class="machine-readout-grid">
+            <div class="machine-spec"><span data-i18n="machine.architecture">Architecture</span><strong id="machineArchitecture">x86_64</strong></div>
+            <div class="machine-spec"><span data-i18n="machine.backend">Serial backend</span><strong id="machineSerialBackend">File capture</strong></div>
+          </div>
           <div class="control-divider"></div>
-          <button class="primary-button full-button" id="connectLocalServiceButton" data-i18n="machine.connect">Hubungkan layanan lokal</button>
-          <button class="primary-button full-button" id="startQemuButton" data-i18n="machine.start">Jalankan QEMU</button>
-          <button class="quiet-button full-button" id="stopQemuButton" disabled data-i18n="machine.stop">Hentikan mesin</button>
-          <p class="control-note" id="machineControlNote" data-i18n="machine.note">QEMU dikelola oleh Kerno Local Service. Browser tidak menjalankan proses emulator native.</p>
+          <button class="primary-button full-button" id="connectLocalServiceButton" data-i18n="machine.connect">Connect local service</button>
+          <button class="primary-button full-button" id="startQemuButton" data-i18n="machine.start">Start QEMU</button>
+          <button class="quiet-button full-button" id="stopQemuButton" disabled data-i18n="machine.stop">Stop machine</button>
+          <p class="control-note" id="machineControlNote" data-i18n="machine.note">QEMU is managed by Kerno Local Service. The browser does not execute native emulator processes.</p>
+          <p class="machine-runtime-limit" data-i18n="machine.singleRuntime">One QEMU guest runs at a time. Stop the current guest before changing profiles.</p>
         </aside>
       </div>
     </section>
