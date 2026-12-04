@@ -39,7 +39,7 @@ for (const snippet of [
   "async function importIso(file, projectId)",
   '"/api/v1/iso/import"',
   '"X-Kerno-Project-Id"',
-  "MAX ISO import limit"
+  "const maxBytes = 8 * 1024 * 1024 * 1024;"
 ]) {
   // The size-limit copy is in the bridge, while the API route constant is
   // enforced by the local agent.
@@ -52,7 +52,7 @@ for (const snippet of [
   "def receive_iso_import(",
   'path == "/api/v1/iso/import"',
   "MAX_ISO_IMPORT_BYTES",
-  'metadata["kind"] = "imported-iso"',
+  '"kind": "imported-iso"',
   'metadata.get("kind") == "imported-iso"',
   "imported_report[\"bootableBios\"]",
   "hashlib.sha256()",
