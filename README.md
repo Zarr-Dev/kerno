@@ -64,6 +64,18 @@ A recognized ISO can be data-only, EFI-only or BIOS-bootable. Only a valid x86 B
 
 Importing an ISO does **not** reverse-engineer it into editable C/C++/Assembly source. The import attaches the original image for inspection and QEMU testing. Kerno's **Native Build** action remains a separate pipeline that compiles the project's source into a new ISO.
 
+## Local Service troubleshooting
+
+The Local Service is a native process on the same computer as the browser; deploying the website to Vercel does not start that process. Run `local-agent/start-local-agent.bat` on Windows or `local-agent/start-local-agent.sh` on Linux/macOS, keep the terminal running, and paste the current pairing token into **Settings → Advanced → Pairing token**.
+
+Kerno distinguishes common connection failures:
+- **Pairing token missing:** paste the token printed by the Local Agent terminal.
+- **HTTP 401:** the Local Agent responded, but the token is incorrect or stale; copy the current token again.
+- **HTTP 403 / CORS:** restart Local Agent 0.4.0. Custom domains or local-dev origins must be explicitly added to `KERNO_ALLOWED_ORIGINS`.
+- **Network / fetch failure:** the Local Agent is not answering at the configured loopback URL, the process is stopped, or the configured port/URL is wrong.
+
+Local Agent 0.4.0 recognizes this project's HTTPS Vercel deployment hosts; unrelated origins remain rejected. Native builds and QEMU still require the host executables documented under `local-agent/README.md`.
+
 ## Build health and ISO verification
 
 The editor provides syntax highlighting, indentation, snippets, completions and debounced structural diagnostics for unmatched brackets and unfinished strings/comments. JSON files also receive syntax validation. These lightweight editor checks are not a C/C++ compiler or a semantic language server: misspelled identifiers, type errors and target-specific issues are confirmed by the native compiler during a build. The Local Agent build pipeline reports explicit stages and health checks. Before registering an ISO artifact it validates:
