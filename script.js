@@ -3057,8 +3057,8 @@ function renderIsoImportReport(report,artifact){
   const mark=document.createElement("span");mark.className="iso-import-report-mark";mark.textContent=report.bootableBios?"✓":"i";
   const copy=document.createElement("div");copy.className="iso-import-report-copy";
   const heading=document.createElement("strong");heading.textContent=report.bootableBios
-    ?(activeLocale()==="id"?"ISO dikenali · boot BIOS tersedia":"ISO recognized · BIOS boot available")
-    :(activeLocale()==="id"?"ISO dikenali · belum bootable BIOS":"ISO recognized · not BIOS-bootable");
+    ?(activeLocale()==="id"?"ISO dikenali · entry BIOS terdeteksi":"ISO recognized · BIOS entry detected")
+    :(activeLocale()==="id"?"ISO dikenali · boot entry BIOS tidak tersedia":"ISO recognized · no BIOS boot entry");
   copy.append(heading);
   const summary=document.createElement("div");summary.className="iso-import-summary-grid";
   const fields=[
@@ -3067,7 +3067,7 @@ function renderIsoImportReport(report,artifact){
     [activeLocale()==="id"?"Ukuran":"Image size",formatBytes(report.sizeBytes||0)],
     [activeLocale()==="id"?"Sektor":"Sectors",Number(report.sectorCount||0).toLocaleString()],
     [activeLocale()==="id"?"Boot catalog":"Boot catalog",report.elToritoCatalogValid?(report.elToritoPlatform||"Valid"):"Not valid / absent"],
-    [activeLocale()==="id"?"Boot BIOS":"BIOS boot",report.bootableBios?(activeLocale()==="id"?"Siap diuji":"Ready to test"):(activeLocale()==="id"?"Tidak tersedia":"Not available")]
+    [activeLocale()==="id"?"Boot BIOS":"BIOS boot",report.bootableBios?(activeLocale()==="id"?"Entry terdeteksi · perlu uji QEMU":"Entry detected · QEMU test required"):(activeLocale()==="id"?"Entry tidak tersedia":"Entry not available")]
   ];
   fields.forEach(([label,value])=>{const cell=document.createElement("div"),key=document.createElement("small"),val=document.createElement("strong");key.textContent=label;val.textContent=String(value);cell.append(key,val);summary.append(cell);});
   copy.append(summary);
@@ -3075,6 +3075,7 @@ function renderIsoImportReport(report,artifact){
   if(artifact&&artifact.sha256){
     const checksum=document.createElement("code");checksum.className="iso-import-checksum";checksum.textContent="SHA-256 · "+artifact.sha256;copy.append(checksum);
   }
+  if(!report.fileInventoryAvailable){const warning=document.createElement("p");warning.className="iso-import-inventory-warning";warning.textContent=activeLocale()==="id"?"Daftar file dan ekstensi di dalam ISO belum dipindai: pasang xorriso di komputer Local Agent untuk mengaktifkan inventaris isi ISO.":"The ISO file and extension inventory was not scanned: install xorriso on the Local Agent host to enable content inventory.";copy.append(warning);}
   if(report.extensionCounts&&report.extensionCounts.length){
     const extHeading=document.createElement("strong");extHeading.className="iso-import-subheading";extHeading.textContent=activeLocale()==="id"?"Ekstensi yang ditemukan":"Detected file extensions";
     const extList=document.createElement("div");extList.className="iso-import-extensions";
@@ -3107,6 +3108,7 @@ async function importSelectedIso(){
     const result=await KernoLocalService.importIso(pendingIsoFile,state.project.id);
     if(!result.report||!result.artifact)throw new Error("The Local Agent returned an incomplete ISO report.");
     state.isoArtifact=result.artifact;state.isoReport=result.report;
+    renderArtifactDownload(result.artifact);
     renderIsoImportReport(result.report,result.artifact);
     if(result.report.bootableBios){
       notify(activeLocale()==="id"?"ISO BIOS berhasil dikenali":"BIOS-bootable ISO recognized",result.artifact.name+" · "+formatBytes(result.artifact.sizeBytes));
