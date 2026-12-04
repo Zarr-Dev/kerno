@@ -2205,6 +2205,18 @@ async function applySettings(){
       if(!updated.some(line=>line.trim().startsWith("set default=")))updated.unshift("set default="+config.boot.grubDefault);
       state.project.files["boot/grub.cfg"]=updated.join("\n");
     }
+    // Keep the active machine profile aligned with project-level Settings.
+    const savedQemu=Object.assign({},config.qemu||{}),savedGuestMemory=Number(config.memory.guestMiB);
+    ensureMachineProfiles(state.project);
+    const activeProfile=state.project.machines.find(profile=>profile.id===state.project.activeMachineId);
+    if(activeProfile){
+      activeProfile.memoryMiB=savedGuestMemory;
+      activeProfile.qemu=Object.assign({},activeProfile.qemu||{},savedQemu);
+      if(["x86_64","i686"].includes(config.architecture)){
+        if(!["q35","pc"].includes(activeProfile.qemu.machine))activeProfile.qemu.machine="q35";
+      }else activeProfile.qemu.machine="virt";
+      syncMachineProfileToConfig(state.project);
+    }
     await saveProject(true);
     updateProjectHeader();renderMachine();renderBuild();renderMemory();renderTree();
   }
