@@ -1313,7 +1313,7 @@ function setWizardStep(step,validate=true){
   $$(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
   $$(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
   $("#wizardPrevButton").disabled=next===0;$("#wizardPrevButton").classList.toggle("hidden",next===0);$("#wizardNextButton").classList.toggle("hidden",next===3);$("#createProjectButton").classList.toggle("hidden",next!==3);
-  if(next===3)renderWizardReview();refreshWizardPreview();
+  if(next===3)renderWizardReview();refreshWizard();
 }
 function syncWizardDefaults(){
   const s=state.settings;$("#projectNameInput").value="My First OS";$("#templateSelect").value=s.defaultTemplate||"kernel-text";$("#architectureSelect").value=s.defaultArchitecture;
