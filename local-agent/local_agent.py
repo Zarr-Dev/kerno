@@ -23,15 +23,16 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
 MAX_FILE = 2 * 1024 * 1024
 MAX_PROJECT = 20 * 1024 * 1024
 MAX_FILES = 500
+MAX_ISO_IMPORT_BYTES = 8 * 1024 * 1024 * 1024
 BUILD_TIMEOUT = 150
 ROOT = Path(os.environ.get("KERNO_DATA_DIR", Path.home() / ".kerno-local")).expanduser()
 BUILDS = ROOT / "builds"
@@ -55,6 +56,24 @@ EXTRA_ORIGINS = {
     if item.strip()
 }
 ALLOWED_ORIGINS = DEFAULT_ORIGINS | EXTRA_ORIGINS
+
+
+def origin_allowed(origin: str) -> bool:
+    """Allow configured origins plus this project's own HTTPS Vercel deployments."""
+    if not origin:
+        return False
+    if origin in ALLOWED_ORIGINS:
+        return True
+    try:
+        parsed = urlparse(origin)
+    except ValueError:
+        return False
+    if parsed.scheme != "https" or parsed.path or parsed.params or parsed.query or parsed.fragment:
+        return False
+    hostname = (parsed.hostname or "").lower()
+    # Vercel assigns a new deployment hostname on each preview. Restrict this
+    # exception to the Kerno project in the owner's Vercel team domain only.
+    return bool(re.fullmatch(r"kerno-[a-z0-9-]+-zarr-devs-projects\\.vercel\\.app", hostname)) and parsed.port is None
 
 for folder in (ROOT, BUILDS, ARTIFACTS_DIR, LOGS):
     folder.mkdir(parents=True, exist_ok=True)
@@ -442,6 +461,149 @@ def verify_iso_image(image_path: Path, xorriso: str, cwd: Path, log: list[str]) 
         "elTorito": "validation catalog and bootable default entry valid",
         "bootFiles": ["/boot/kernel.elf", "/boot/grub/grub.cfg"],
         "bootCatalogLba": boot_catalog_lba,
+    }
+
+
+
+def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | None = None, log: list[str] | None = None) -> dict:
+    """Recognize an ISO9660 image and report El Torito BIOS bootability.
+
+    A valid ISO9660 data image is not automatically bootable. BIOS bootability
+    requires a valid El Torito catalog, an x86 platform validation entry and a
+    bootable default entry whose boot image LBA is inside the image.
+    """
+    import struct
+
+    if not image_path.is_file():
+        raise RuntimeError("ISO image does not exist.")
+    size = image_path.stat().st_size
+    if size < 17 * 2048 or size % 2048 != 0:
+        raise RuntimeError("File is not a sector-aligned ISO image (2048-byte sectors).")
+    total_sectors = size // 2048
+    primary = None
+    terminator = False
+    boot_catalog_lba = None
+    descriptor_types = []
+    with image_path.open("rb") as handle:
+        for sector in range(16, min(64, total_sectors)):
+            handle.seek(sector * 2048)
+            descriptor = handle.read(2048)
+            if len(descriptor) != 2048:
+                break
+            if descriptor[1:6] != b"CD001" or descriptor[6] != 1:
+                continue
+            descriptor_type = descriptor[0]
+            descriptor_types.append(descriptor_type)
+            if descriptor_type == 1 and primary is None:
+                primary = descriptor
+            elif descriptor_type == 0 and descriptor[7:30].rstrip(b" \\x00") == b"EL TORITO SPECIFICATION":
+                boot_catalog_lba = struct.unpack_from("<I", descriptor, 71)[0]
+            elif descriptor_type == 255:
+                terminator = True
+                break
+        if primary is None:
+            raise RuntimeError("ISO9660 primary volume descriptor (PVD) is missing.")
+        if not terminator:
+            raise RuntimeError("ISO9660 volume descriptor terminator is missing.")
+
+        volume_blocks_le = struct.unpack_from("<I", primary, 80)[0]
+        volume_blocks_be = struct.unpack_from(">I", primary, 84)[0]
+        if not volume_blocks_le or volume_blocks_le != volume_blocks_be:
+            raise RuntimeError("ISO9660 volume-space size fields are invalid or inconsistent.")
+        if volume_blocks_le > total_sectors:
+            raise RuntimeError("ISO9660 volume-space size exceeds the uploaded image length.")
+
+        def decode_field(value: bytes) -> str:
+            return value.decode("ascii", errors="replace").strip(" \\x00")
+
+        volume_id = decode_field(primary[40:72])
+        system_id = decode_field(primary[8:40])
+        boot_record_present = boot_catalog_lba is not None
+        boot_catalog_valid = False
+        bootable_bios = False
+        platform_id = None
+        platform_label = "Not present"
+        boot_image_lba = None
+        boot_media_type = None
+        bootability_reason = "No El Torito boot record was found."
+        if boot_catalog_lba is not None:
+            if not boot_catalog_lba or boot_catalog_lba >= total_sectors:
+                raise RuntimeError("El Torito boot catalog pointer is outside the ISO image.")
+            handle.seek(boot_catalog_lba * 2048)
+            catalog = handle.read(2048)
+            validation = catalog[:32]
+            if len(validation) == 32 and validation[0] == 1 and validation[30:32] == b"\\x55\\xaa":
+                checksum = sum(struct.unpack_from("<H", validation, offset)[0] for offset in range(0, 32, 2)) & 0xFFFF
+                if checksum == 0:
+                    boot_catalog_valid = True
+                    platform_id = validation[1]
+                    platform_label = {0: "x86 BIOS", 1: "PowerPC", 2: "Mac", 0xEF: "EFI"}.get(platform_id, "Unknown (0x" + format(platform_id, "02x") + ")")
+                    default_entry = catalog[32:64]
+                    boot_indicator = default_entry[0] if len(default_entry) == 32 else 0
+                    boot_media_type = default_entry[1] if len(default_entry) == 32 else None
+                    boot_image_lba = struct.unpack_from("<I", default_entry, 8)[0] if len(default_entry) == 32 else None
+                    if boot_indicator == 0x88 and boot_image_lba is not None and 0 < boot_image_lba < total_sectors:
+                        bootable_bios = platform_id == 0
+                        bootability_reason = (
+                            "Valid El Torito x86 BIOS boot catalog and in-range boot image."
+                            if bootable_bios else
+                            "El Torito default entry is bootable, but its platform is not x86 BIOS."
+                        )
+                    else:
+                        bootability_reason = "El Torito catalog is valid, but its default entry is not a usable bootable image."
+                else:
+                    bootability_reason = "El Torito validation-entry checksum is invalid."
+            else:
+                bootability_reason = "El Torito validation entry or 0x55AA signature is invalid."
+
+    inventory_available = False
+    file_paths: list[str] = []
+    inventory_note = "File inventory was not scanned."
+    if xorriso:
+        try:
+            listing_log = log if log is not None else []
+            listing = run_capture(
+                [xorriso, "-indev", str(image_path), "-find", "/", "-type", "f", "-print"],
+                cwd or image_path.parent, listing_log, timeout=90
+            )
+            file_paths = sorted({
+                line.strip() for line in listing.splitlines()
+                if line.strip().startswith("/") and "\\x00" not in line
+            })
+            inventory_available = True
+            inventory_note = "File inventory read by xorriso."
+        except (RuntimeError, OSError) as error:
+            inventory_note = "ISO recognized, but xorriso could not list files: " + str(error)
+
+    extension_counts: dict[str, int] = {}
+    for item in file_paths:
+        suffix = PurePosixPath(item).suffix.lower() or "[no extension]"
+        extension_counts[suffix] = extension_counts.get(suffix, 0) + 1
+    common_extensions = sorted(extension_counts.items(), key=lambda entry: (-entry[1], entry[0]))[:24]
+
+    return {
+        "format": "ISO9660",
+        "sizeBytes": size,
+        "sectorSizeBytes": 2048,
+        "sectorCount": total_sectors,
+        "volumeBlocks": volume_blocks_le,
+        "volumeId": volume_id,
+        "systemId": system_id,
+        "descriptorTypes": descriptor_types,
+        "volumeDescriptorTerminator": terminator,
+        "elToritoPresent": boot_record_present,
+        "elToritoCatalogValid": boot_catalog_valid,
+        "elToritoPlatform": platform_label,
+        "bootCatalogLba": boot_catalog_lba,
+        "bootImageLba": boot_image_lba,
+        "bootMediaType": boot_media_type,
+        "bootableBios": bootable_bios,
+        "bootabilityReason": bootability_reason,
+        "fileInventoryAvailable": inventory_available,
+        "fileCount": len(file_paths),
+        "fileSample": file_paths[:160],
+        "extensionCounts": [{"extension": extension, "count": count} for extension, count in common_extensions],
+        "inventoryNote": inventory_note,
     }
 
 
