@@ -31,7 +31,7 @@ for (const snippet of [
   '$(\"#importIsoButton\").onclick=importSelectedIso',
   '$(\"#launchImportedIsoButton\").onclick=launchImportedIso',
   "function localServiceGuidance(error)",
-  "Pairing token belum diisi"
+  "Token pairing belum diisi"
 ]) {
   assert(script.includes(snippet), "Missing ISO/local-service browser behavior: " + snippet);
 }
