@@ -19,6 +19,7 @@ for(const name of ["wizardText","wizardConfig","wizardNativeSupport","renderWiza
  assert(script.includes("function "+name+"(")||script.includes("async function "+name+"("),"Missing wizard function: "+name);
 for(const name of ["createDefaultMachineProfiles","ensureMachineProfiles","activeMachineProfile","syncMachineProfileToConfig","renderMachineProfiles","machineProfileChanged","addMachineProfile","deleteMachineProfile"])
  assert(script.includes("function "+name+"(")||script.includes("async function "+name+"("),"Missing machine profile function: "+name);
+assert(script.includes("const current=profiles.find(profile=>profile.id===state.project.activeMachineId)||profiles[0]"),"Adding or duplicating a machine must use the same normalized project profile array, not a stale list reference.");
 assert(script.includes("const MAX_MACHINE_PROFILES=8;"),"Machine profile cap must be explicit.");
 for(const preset of ["Development machine","Legacy PC","Headless test"])assert(script.includes('"'+preset+'"'),"Missing machine preset: "+preset);
 assert(script.includes('machines:state.project.machines||[]')&&script.includes('activeMachineId:state.project.activeMachineId||null'),"Project export must include machine profiles and active selection.");
