@@ -1260,7 +1260,7 @@ function wizardText(id,en){return activeLocale()==="id"?id:en;}
 function wizardConfig(){
   const name=$("#projectNameInput").value.trim()||"New OS",c=configFor(name);
   c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;
-  c.memory.guestMiB=Number($("#guestMemoryInput").value)||512;c.qemu.vcpus=Number($("#cpuCountInput").value)||2;
+  const memoryValue=$("#guestMemoryInput").value.trim(),cpuValue=$("#cpuCountInput").value.trim();c.memory.guestMiB=memoryValue===""?NaN:Number(memoryValue);c.qemu.vcpus=cpuValue===""?NaN:Number(cpuValue);
   c.qemu.machine=$("#wizardMachineType").value||"q35";c.qemu.cpuModel=$("#wizardCpuModel").value||"max";c.qemu.display=$("#wizardDisplay").value||"std";
   c.qemu.acceleration=$("#wizardAcceleration").value||"auto";c.qemu.network=$("#wizardNetwork").value||"none";return c;
 }
@@ -2477,6 +2477,7 @@ async function stopQemu(){
     state.qemuBootTimeoutShown=false;
     $("#serialOutput").textContent="QEMU stopped. Serial output is closed.";
     renderMachineEmpty("QEMU was stopped by Kerno Local Service.");
+    renderMachine();
     setServiceStatus(true,"Service connected · machine stopped");
     $("#startQemuButton").disabled=false;
     notify("QEMU stopped");
