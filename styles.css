@@ -1128,3 +1128,27 @@ body.light-theme .machine-runtime-limit{color:#617781}
  .machine-config-grid{gap:7px}
 }
 @media(prefers-reduced-motion:reduce){.wizard-panel{animation:none}.machine-profile-card{transition:none}}
+
+
+/* Reliable click layers and consistent workspace gutters */
+.hero-banner:before{pointer-events:none}
+.hero-layout{position:relative;z-index:2}
+.hero-cta-row{position:relative;z-index:3;pointer-events:auto}
+.hero-primary-cta{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+.setup-content{width:min(1120px,calc(100% - clamp(28px,6vw,72px)))}
+.setup-grid{align-items:start;gap:clamp(18px,2.5vw,30px)}
+.setup-form,.setup-aside,.wizard-panel,.wizard-review-card{min-width:0}
+.wizard-stepper{position:relative;z-index:1;width:100%}
+.wizard-panel-copy,.wizard-inline-note,.wizard-target-notice,.machine-runtime-limit{overflow-wrap:anywhere}
+.wizard-actions,.wizard-actions-right{min-width:0}
+@media(max-width:620px){
+  .setup-content{width:calc(100% - 28px);padding-top:25px}
+  .setup-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .setup-form,.setup-aside{padding:15px}
+  .wizard-actions-right{width:100%}
+}
+@media(max-width:390px){
+  .hero-cta-row{align-items:stretch}
+  .hero-primary-cta,.hero-secondary-cta{max-width:100%;white-space:normal;text-align:left}
+  .wizard-step b{white-space:normal}
+}
