@@ -1,8 +1,11 @@
 import importlib.util
+import json
 import os
 import struct
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -66,6 +69,67 @@ class OriginPolicyTests(unittest.TestCase):
         self.assertFalse(AGENT.origin_allowed("https://kerno-fake.vercel.app"))
         self.assertFalse(AGENT.origin_allowed("http://kerno-local-zarr-devs-projects.vercel.app"))
         self.assertFalse(AGENT.origin_allowed("https://kerno-fake-zarr-devs-projects.vercel.app:444"))
+
+
+class IsoImportApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="kerno-iso-api-test-")
+        self.image = Path(self.temp.name) / "api-import.iso"
+        make_iso(self.image)
+        self.server = AGENT.ThreadingHTTPServer(("127.0.0.1", 0), AGENT.Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.url = "http://127.0.0.1:" + str(self.server.server_address[1])
+        self.origin = "https://kerno-f866gcqxf-zarr-devs-projects.vercel.app"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temp.cleanup()
+
+    def test_options_preflight_allows_kerno_preview_and_iso_headers(self):
+        request = urllib.request.Request(
+            self.url + "/api/v1/iso/import",
+            headers={
+                "Origin": self.origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,x-kerno-token,x-kerno-filename,x-kerno-project-id",
+            },
+            method="OPTIONS",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), self.origin)
+            self.assertIn("X-Kerno-Filename", response.headers.get("Access-Control-Allow-Headers", ""))
+
+    def test_authenticated_iso_stream_is_registered_for_active_project(self):
+        body = self.image.read_bytes()
+        request = urllib.request.Request(
+            self.url + "/api/v1/iso/import",
+            data=body,
+            headers={
+                "Content-Type": "application/octet-stream",
+                "X-Kerno-Token": AGENT.PAIRING_TOKEN,
+                "X-Kerno-Filename": "synthetic.iso",
+                "X-Kerno-Project-Id": "test-project-123",
+                "Origin": self.origin,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            self.assertEqual(response.status, 200)
+            result = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(result["status"], "success")
+        self.assertTrue(result["report"]["bootableBios"])
+        self.assertEqual(result["artifact"]["name"], "synthetic.iso")
+        self.assertEqual(result["artifact"]["kind"], "imported-iso")
+        artifact_id = result["artifact"]["id"]
+        metadata = AGENT.ARTIFACTS[artifact_id]
+        self.assertEqual(metadata["project_id"], "test-project-123")
+        self.assertTrue(Path(metadata["path"]).is_file())
+        self.assertEqual(AGENT.PROJECT_ARTIFACTS["test-project-123"], artifact_id)
+        self.assertEqual(AGENT.sha256_file(Path(metadata["path"])), result["artifact"]["sha256"])
 
 
 class IsoRecognitionTests(unittest.TestCase):
