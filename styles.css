@@ -1222,3 +1222,10 @@ body.light-theme .tools-asset-tags span{background:#f7faf9}
   .machine-profile-toolbar{margin-top:9px}
 }
 @media(prefers-reduced-motion:reduce){.tools-asset-card,.rename-project-button{transition:none}}
+
+
+/* Tools library progressive loading */
+.tools-load-more-row{display:flex;justify-content:center;align-items:center;min-height:58px;padding:9px 0 3px}
+.tools-load-more-button{min-width:190px;min-height:36px;padding:0 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:11px}
+.tools-load-more-button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.tools-load-more-button[hidden],.tools-load-more-row[hidden]{display:none}
