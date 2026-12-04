@@ -2729,8 +2729,12 @@ async function useToolAsset(id){
     if(insertToolSnippet(item.content||""))notify("Snippet disisipkan",item.title+" → "+state.activeFile);
     return;
   }
-  const content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
+  let content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
     "\n\n## Catatan belajar\n\n- Catat prasyarat dan istilah utama.\n- Bandingkan dengan dokumentasi resmi.\n- Uji satu konsep pada proyek kecil sebelum mengintegrasikannya ke kernel.\n");
+  if(item.exampleCode&&item.kind!=="template"&&item.kind!=="snippet"){
+    const codeLanguage=String(item.filename||"").endsWith(".asm")?"nasm":String(item.filename||"").endsWith(".S")?"asm":"asm";
+    content+="\n\n## Contoh instruksi\n\n\x60\x60\x60"+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n\x60\x60\x60\n";
+  }
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
   const path=resolveSourcePath(suggested,null);
   const created=await createProjectFile(path,content);
