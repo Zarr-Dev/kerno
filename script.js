@@ -2049,10 +2049,40 @@ async function renderSettings(category){
   $("#exportAllProjectsButton")&&$("#exportAllProjectsButton").addEventListener("click",exportAll);
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
+function renderMemory(){
+  const ramKey=state.project?"projectGuestMemoryMiB":"guestMemoryMiB";
+  const heapKey=state.project?"projectHeapReserveMiB":"heapReserveMiB";
+  const stackKey=state.project?"projectStackReserveKiB":"stackReserveKiB";
+  const ram=Number(state.settings[ramKey]),heap=Number(state.settings[heapKey]),stackKiB=Number(state.settings[stackKey]);
+  const fill=$("#memoryMeterFill"),reservedLabel=$("#memoryReservedLabel"),availableLabel=$("#memoryAvailableLabel");
+  if(!fill&&!reservedLabel&&!availableLabel)return;
+  const valid=Number.isFinite(ram)&&ram>0&&Number.isFinite(heap)&&heap>=0&&Number.isFinite(stackKiB)&&stackKiB>=0;
+  if(!valid){
+    if(fill)fill.style.width="0%";
+    if(reservedLabel)reservedLabel.textContent=activeLocale()==="id"?"Periksa nilai RAM dan reservasi":"Check RAM and reservation values";
+    if(availableLabel)availableLabel.textContent="";
+    return;
+  }
+  // This is a planning estimate, not allocated memory. Reserve a small 1 MiB
+  // early-boot allowance in addition to the configured heap and initial stack.
+  const stackMiB=stackKiB/1024,reservedMiB=heap+stackMiB+1,availableMiB=ram-reservedMiB;
+  const percentage=Math.max(0,Math.min(100,reservedMiB/ram*100));
+  if(fill){
+    fill.style.width=percentage.toFixed(2)+"%";
+    fill.setAttribute("aria-valuenow",String(Math.round(percentage)));
+    fill.setAttribute("aria-label",activeLocale()==="id"?"Estimasi reservasi memori":"Estimated memory reservation");
+  }
+  const format=value=>Number(value.toFixed(2)).toLocaleString(activeLocale()==="id"?"id-ID":"en-US",{maximumFractionDigits:2});
+  if(reservedLabel)reservedLabel.textContent=activeLocale()==="id"?"Rencana reservasi: "+format(reservedMiB)+" MiB ("+Math.round(percentage)+"%)":"Planned reservation: "+format(reservedMiB)+" MiB ("+Math.round(percentage)+"%)";
+  if(availableLabel)availableLabel.textContent=activeLocale()==="id"?"Estimasi tersisa: "+format(availableMiB)+" MiB":"Estimated remaining: "+format(availableMiB)+" MiB";
+  const outOfRange=availableMiB<=0;
+  if(reservedLabel)reservedLabel.classList.toggle("has-error",outOfRange);
+  if(availableLabel)availableLabel.classList.toggle("has-error",outOfRange);
+}
 function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
   if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
   if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
-  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
+  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB","projectGuestMemoryMiB","projectHeapReserveMiB","projectStackReserveKiB"].includes(k))renderMemory();}
 function validateSettings(){
   const s=state.settings;
   const requireInteger=(key,min,max,step=1)=>{
