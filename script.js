@@ -2368,7 +2368,9 @@ function machineProfileChanged(){
 function addMachineProfile(duplicate=false){
  if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan guest sebelum mengelola profil mesin.","Stop the guest before managing machine profiles."),"error");return;}
  const profiles=ensureMachineProfiles(state.project);if(profiles.length>=MAX_MACHINE_PROFILES){notify(wizardText("Batas profil tercapai","Profile limit reached"),"Maximum "+MAX_MACHINE_PROFILES+" profiles per project.");return;}
- const current=activeMachineProfile(),port=nextVncPort(state.project),n=profiles.length+1;
+ // Resolve the active profile from this exact array. activeMachineProfile()
+ // normalizes and replaces project.machines, which would stale this reference.
+ const current=profiles.find(profile=>profile.id===state.project.activeMachineId)||profiles[0],port=nextVncPort(state.project),n=profiles.length+1;
  const profile={id:makeId(),name:duplicate?(current.name+" Copy").slice(0,32):"Machine "+n,description:duplicate?"Copy of "+current.name:"Additional QEMU hardware profile",memoryMiB:current?current.memoryMiB:512,qemu:Object.assign({},current&&current.qemu||{},{vncPort:port})};
  profiles.push(profile);state.project.activeMachineId=profile.id;syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
 }
