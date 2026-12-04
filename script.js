@@ -3010,6 +3010,110 @@ function renderArtifactDownload(artifact){
   host.append(button);
 }
 
+function showIsoImportReport(title,detail,kind){
+  const host=$("#isoImportReport");if(!host)return;
+  host.innerHTML="";
+  const mark=document.createElement("span");mark.className="iso-import-report-mark";mark.textContent=kind==="error"?"!":kind==="success"?"✓":"i";
+  const copy=document.createElement("div");copy.className="iso-import-report-copy";
+  const heading=document.createElement("strong");heading.textContent=title;
+  const message=document.createElement("p");message.textContent=detail||"";
+  copy.append(heading,message);host.append(mark,copy);host.classList.toggle("is-error",kind==="error");host.classList.toggle("is-success",kind==="success");
+}
+function setPendingIsoFile(file){
+  pendingIsoFile=file||null;
+  const label=$("#isoImportSelectedFile"),button=$("#importIsoButton");
+  if(!label||!button)return;
+  label.innerHTML="";
+  const name=document.createElement("strong"),detail=document.createElement("small");
+  if(!pendingIsoFile){
+    name.textContent=tr("isoImport.noFile");detail.textContent=tr("isoImport.fileHint");button.disabled=true;
+  }else{
+    name.textContent=pendingIsoFile.name||"selected-image.iso";
+    detail.textContent=formatBytes(pendingIsoFile.size)+" · "+(pendingIsoFile.type||"application/octet-stream")+" · "+(pendingIsoFile.size>8*1024*1024*1024?"Exceeds 8 GiB limit":"Ready for local inspection");
+    button.disabled=!pendingIsoFile.size||pendingIsoFile.size>8*1024*1024*1024;
+  }
+  label.append(name,detail);
+  $("#launchImportedIsoButton").hidden=true;
+}
+function renderIsoImportReport(report,artifact){
+  const host=$("#isoImportReport");if(!host||!report)return;
+  host.innerHTML="";
+  const mark=document.createElement("span");mark.className="iso-import-report-mark";mark.textContent=report.bootableBios?"✓":"i";
+  const copy=document.createElement("div");copy.className="iso-import-report-copy";
+  const heading=document.createElement("strong");heading.textContent=report.bootableBios
+    ?(activeLocale()==="id"?"ISO dikenali · boot BIOS tersedia":"ISO recognized · BIOS boot available")
+    :(activeLocale()==="id"?"ISO dikenali · belum bootable BIOS":"ISO recognized · not BIOS-bootable");
+  copy.append(heading);
+  const summary=document.createElement("div");summary.className="iso-import-summary-grid";
+  const fields=[
+    [activeLocale()==="id"?"Format":"Format",report.format||"Unknown"],
+    [activeLocale()==="id"?"Volume ID":"Volume ID",report.volumeId||"(unnamed)"],
+    [activeLocale()==="id"?"Ukuran":"Image size",formatBytes(report.sizeBytes||0)],
+    [activeLocale()==="id"?"Sektor":"Sectors",Number(report.sectorCount||0).toLocaleString()],
+    [activeLocale()==="id"?"Boot catalog":"Boot catalog",report.elToritoCatalogValid?(report.elToritoPlatform||"Valid"):"Not valid / absent"],
+    [activeLocale()==="id"?"Boot BIOS":"BIOS boot",report.bootableBios?(activeLocale()==="id"?"Siap diuji":"Ready to test"):(activeLocale()==="id"?"Tidak tersedia":"Not available")]
+  ];
+  fields.forEach(([label,value])=>{const cell=document.createElement("div"),key=document.createElement("small"),val=document.createElement("strong");key.textContent=label;val.textContent=String(value);cell.append(key,val);summary.append(cell);});
+  copy.append(summary);
+  const reason=document.createElement("p");reason.textContent=report.bootabilityReason||"";copy.append(reason);
+  if(artifact&&artifact.sha256){
+    const checksum=document.createElement("code");checksum.className="iso-import-checksum";checksum.textContent="SHA-256 · "+artifact.sha256;copy.append(checksum);
+  }
+  if(report.extensionCounts&&report.extensionCounts.length){
+    const extHeading=document.createElement("strong");extHeading.className="iso-import-subheading";extHeading.textContent=activeLocale()==="id"?"Ekstensi yang ditemukan":"Detected file extensions";
+    const extList=document.createElement("div");extList.className="iso-import-extensions";
+    report.extensionCounts.slice(0,12).forEach(entry=>{const chip=document.createElement("span");chip.textContent=entry.extension+" · "+entry.count;extList.append(chip);});
+    copy.append(extHeading,extList);
+  }
+  if(report.fileSample&&report.fileSample.length){
+    const filesHeading=document.createElement("strong");filesHeading.className="iso-import-subheading";filesHeading.textContent=activeLocale()==="id"?"Contoh path di dalam ISO":"Sample paths inside the ISO";
+    const files=document.createElement("pre");files.className="iso-import-file-list";files.textContent=report.fileSample.slice(0,24).join("\n")+(report.fileCount>24?"\n…":"");
+    copy.append(filesHeading,files);
+  }
+  const storage=document.createElement("p");storage.className="iso-import-storage-note";
+  storage.textContent=activeLocale()==="id"
+    ?"Salinan impor disimpan oleh Local Agent di ~/.kerno-local/artifacts (Windows: %USERPROFILE%\\.kerno-local\\artifacts). Image ini ditautkan ke proyek aktif sebagai artefak QEMU; isi binary ISO tidak diubah menjadi source C/C++/Assembly."
+    :"The imported copy is stored by Local Agent in ~/.kerno-local/artifacts (Windows: %USERPROFILE%\\.kerno-local\\artifacts). It is attached to the active project as a QEMU artifact; binary ISO contents are not decompiled into C/C++/Assembly source.";
+  copy.append(storage);host.append(mark,copy);
+  host.classList.toggle("is-error",false);host.classList.toggle("is-success",!!report.bootableBios);
+  $("#launchImportedIsoButton").hidden=!report.bootableBios;
+}
+async function importSelectedIso(){
+  if(!state.project){notify(activeLocale()==="id"?"Buka proyek terlebih dahulu":"Open a project first","ISO will be attached to the active project's Local Agent artifact list.","error");return;}
+  if(!pendingIsoFile){notify("Choose an ISO file first");return;}
+  if(pendingIsoFile.size>8*1024*1024*1024){notify("ISO exceeds the 8 GiB import limit");return;}
+  const button=$("#importIsoButton"),chooser=$("#chooseIsoImportButton");
+  button.disabled=true;chooser.disabled=true;button.textContent=activeLocale()==="id"?"Mengunggah & memeriksa…":"Uploading & inspecting…";
+  showIsoImportReport(activeLocale()==="id"?"Memeriksa ISO di komputer ini":"Inspecting ISO on this computer",activeLocale()==="id"?"File dialirkan ke Kerno Local Service. Validasi format dan boot catalog dilakukan di komputer host.":"The file is streamed to Kerno Local Service. Format and boot-catalog validation run on the host computer.","info");
+  try{
+    if(!state.localConnected&&!await testService())throw new Error(activeLocale()==="id"?"Hubungkan Kerno Local Service sebelum mengimpor ISO.":"Connect Kerno Local Service before importing an ISO.");
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const result=await KernoLocalService.importIso(pendingIsoFile,state.project.id);
+    if(!result.report||!result.artifact)throw new Error("The Local Agent returned an incomplete ISO report.");
+    state.isoArtifact=result.artifact;state.isoReport=result.report;
+    renderIsoImportReport(result.report,result.artifact);
+    if(result.report.bootableBios){
+      notify(activeLocale()==="id"?"ISO BIOS berhasil dikenali":"BIOS-bootable ISO recognized",result.artifact.name+" · "+formatBytes(result.artifact.sizeBytes));
+    }else{
+      notify(activeLocale()==="id"?"ISO dikenali, tetapi bukan boot BIOS":"ISO recognized, but not BIOS-bootable",result.report.bootabilityReason,"error");
+    }
+  }catch(error){
+    state.isoArtifact=null;state.isoReport=null;
+    showIsoImportReport(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",localServiceGuidance(error),"error");
+    notify(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",localServiceGuidance(error),"error");
+  }finally{
+    button.disabled=!pendingIsoFile||pendingIsoFile.size>8*1024*1024*1024;
+    chooser.disabled=false;
+    button.textContent=tr("isoImport.import");
+  }
+}
+async function launchImportedIso(){
+  if(!state.isoArtifact||!state.isoReport||!state.isoReport.bootableBios){
+    notify(activeLocale()==="id"?"ISO belum siap untuk boot BIOS":"ISO is not ready for BIOS boot","Import and validate a BIOS-bootable ISO first.","error");return;
+  }
+  switchWorkspace("machine");
+  await startQemu();
+}
 async function nativeBuild(bootAfter){
   if(!state.project)return;
   if(!state.localConnected&&!await testService())return;
