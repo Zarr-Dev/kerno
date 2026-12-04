@@ -65,3 +65,9 @@ jobs:
 
       - name: Audit startup and click interactions
         run: node tests/audit-interactions.cjs
+
+      - name: Audit project rename and ordered files
+        run: node tests/audit-project-files.cjs
+
+      - name: Audit Tools catalog and workspace
+        run: node tests/audit-tool-catalog.cjs
