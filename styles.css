@@ -1152,3 +1152,73 @@ body.light-theme .machine-runtime-limit{color:#617781}
   .hero-primary-cta,.hero-secondary-cta{max-width:100%;white-space:normal;text-align:left}
   .wizard-step b{white-space:normal}
 }
+
+
+/* Machine profile actions stay together; the summary remains a separate quiet row. */
+.machine-profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.machine-profile-heading{align-items:center}
+.machine-profile-toolbar{justify-content:flex-start}
+.machine-profile-toolbar>span{min-width:0}
+.rename-project-button{display:inline-grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.rename-project-button:hover{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.rename-project-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Tools resource library */
+.tools-layout{width:min(1320px,calc(100% - clamp(28px,5vw,64px)));margin:0 auto;padding:clamp(24px,4vw,42px) 0 40px;min-width:0}
+.tools-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:23px}
+.tools-heading h1{margin:6px 0 8px;font:700 clamp(25px,3vw,34px) var(--heading);letter-spacing:-.6px;color:var(--text)}
+.tools-heading p{max-width:740px;margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.tools-library-badge{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap}
+.tools-library-badge strong{font:700 20px var(--mono);color:var(--accent)}
+.tools-library-badge span{color:var(--muted);font-size:10px}
+.tools-search-row{display:flex;align-items:center;margin-bottom:13px}
+.tools-search-box{display:flex;align-items:center;gap:10px;width:min(100%,680px);min-height:43px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted)}
+.tools-search-box>span{font-size:20px;line-height:1}
+.tools-search-box input{width:100%;min-width:0;height:41px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13px}
+.tools-search-box input::placeholder{color:var(--muted)}
+.tools-search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent)}
+.tools-category-filters{display:flex;align-items:center;gap:7px;max-width:100%;overflow-x:auto;padding:2px 0 9px;scrollbar-width:thin}
+.tools-filter{flex:0 0 auto;min-height:31px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}
+.tools-filter:hover{border-color:var(--accent);color:var(--text)}
+.tools-filter.active{border-color:color-mix(in srgb,var(--accent) 65%,var(--line));background:color-mix(in srgb,var(--accent) 15%,var(--panel));color:var(--text)}
+.tools-results-line{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:8px 0 13px;color:var(--muted);font-size:10px}
+.tools-results-line span:last-child{text-align:right}
+.tools-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.tools-asset-card{display:flex;flex-direction:column;min-width:0;min-height:190px;padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--panel);transition:border-color .15s,transform .15s,background .15s}
+.tools-asset-card:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));transform:translateY(-1px)}
+.tools-asset-top{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:11px}
+.tools-asset-type{color:var(--accent);font:600 9px var(--mono);letter-spacing:.7px}
+.tools-asset-category{max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:9px}
+.tools-asset-card h3{margin:0 0 7px;color:var(--text);font:650 14px var(--heading);line-height:1.35}
+.tools-asset-card p{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.tools-asset-tags{display:flex;flex-wrap:wrap;gap:5px;margin:auto 0 12px}
+.tools-asset-tags span{padding:3px 7px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:9px}
+.tools-asset-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.tools-asset-footer small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:9px var(--mono)}
+.tools-asset-footer button{flex:0 0 auto;min-height:29px;padding:0 10px;font-size:10px}
+.tools-empty-state{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;padding:25px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
+.tools-empty-state strong{color:var(--text);font-size:14px}
+.tools-empty-state p{margin:7px 0 0;font-size:11px}
+.tools-library-footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.6}
+body.light-theme .tools-library-badge,body.light-theme .tools-search-box,body.light-theme .tools-asset-card{background:#fff}
+body.light-theme .tools-asset-tags span{background:#f7faf9}
+@media(max-width:1050px){.tools-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-layout{width:calc(100% - 36px)}}
+@media(max-width:800px){.machine-profile-actions{gap:5px}.machine-profile-actions .quiet-button,.machine-profile-actions .primary-button{min-height:30px;padding:0 9px;font-size:10px}}
+@media(max-width:620px){
+  .tools-layout{width:calc(100% - 28px);padding-top:20px}
+  .tools-heading{gap:12px;margin-bottom:17px}
+  .tools-heading h1{font-size:23px}
+  .tools-heading p{font-size:11px}
+  .tools-library-badge{padding:8px 9px}
+  .tools-library-badge strong{font-size:16px}
+  .tools-library-badge span{font-size:8px}
+  .tools-catalog-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .tools-asset-card{min-height:160px;padding:13px}
+  .tools-results-line{align-items:flex-start;flex-direction:column;gap:4px}
+  .tools-results-line span:last-child{text-align:left}
+  .machine-profile-heading{align-items:flex-start;flex-direction:column}
+  .machine-profile-actions{width:100%;justify-content:flex-start}
+  .machine-profile-actions .primary-button{margin-left:auto}
+  .machine-profile-toolbar{margin-top:9px}
+}
+@media(prefers-reduced-motion:reduce){.tools-asset-card,.rename-project-button{transition:none}}
