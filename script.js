@@ -2375,9 +2375,17 @@ function addMachineProfile(duplicate=false){
  profiles.push(profile);state.project.activeMachineId=profile.id;syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
 }
 async function deleteMachineProfile(){
- if(!state.project||state.qemuRunning)return;const profiles=ensureMachineProfiles(state.project);if(profiles.length<=1)return;
+ if(!state.project||state.qemuRunning||ensureMachineProfiles(state.project).length<=1)return;
  if(state.settings.confirmDestructive&&!await confirmInApp(wizardText("Profil mesin ini akan dihapus dari proyek.","This machine profile will be removed from the project."),wizardText("Hapus profil mesin?","Delete machine profile?")))return;
- const index=profiles.findIndex(p=>p.id===state.project.activeMachineId);profiles.splice(Math.max(0,index),1);state.project.activeMachineId=profiles[Math.max(0,index-1)]?.id||profiles[0].id;syncMachineProfileToConfig(state.project);
+ // Confirmation yields to the event loop. A pending profile save may normalize
+ // project.machines during that time, so resolve the live list only afterward.
+ if(!state.project||state.qemuRunning)return;
+ const profiles=ensureMachineProfiles(state.project);if(profiles.length<=1)return;
+ const index=profiles.findIndex(p=>p.id===state.project.activeMachineId);
+ if(index<0)return;
+ profiles.splice(index,1);
+ state.project.activeMachineId=profiles[Math.max(0,index-1)]?.id||profiles[0].id;
+ syncMachineProfileToConfig(state.project);
  await saveProject(true);renderMachine();renderBuild();renderMemory();
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
