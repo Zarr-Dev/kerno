@@ -2574,7 +2574,9 @@ function toolAssetExtension(path){
 function renderToolAssetDetails(item,card,idLocale){
   const detail=document.createElement("section");detail.className="tools-asset-details";
   const heading=document.createElement("strong");heading.textContent=idLocale?"Detail aset":"Asset details";
-  const path=toolAssetFilePath(item),extension=toolAssetExtension(path);
+  const path=toolAssetFilePath(item);
+  const effectivePath=item.kind==="snippet"&&state.project&&state.activeFile?state.activeFile:path;
+  const extension=toolAssetExtension(effectivePath);
   const pathLabel=document.createElement("span");pathLabel.className="tools-detail-label";pathLabel.textContent=idLocale?"Lokasi / path proyek":"Project destination";
   const pathValue=document.createElement("code");pathValue.className="tools-detail-path";
   let destination;
@@ -2732,7 +2734,7 @@ async function useToolAsset(id){
   let content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
     "\n\n## Catatan belajar\n\n- Catat prasyarat dan istilah utama.\n- Bandingkan dengan dokumentasi resmi.\n- Uji satu konsep pada proyek kecil sebelum mengintegrasikannya ke kernel.\n");
   if(item.exampleCode&&item.kind!=="template"&&item.kind!=="snippet"){
-    const codeLanguage=String(item.filename||"").endsWith(".asm")?"nasm":String(item.filename||"").endsWith(".S")?"asm":"asm";
+    const codeLanguage=item.id.startsWith("x86-")?"nasm":item.id.startsWith("a64-")?"asm":item.id.startsWith("riscv-")?"asm":String(item.filename||"").endsWith(".asm")?"nasm":"text";
     content+="\n\n## Contoh instruksi\n\n\x60\x60\x60"+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n\x60\x60\x60\n";
   }
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
