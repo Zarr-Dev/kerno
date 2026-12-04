@@ -12,6 +12,8 @@ let jszipLoad = null;
 let monacoAssistRegistered = false;
 let activeToolCategory = "all";
 let activeToolSearch = "";
+let activeToolPage = 1;
+const TOOLS_PAGE_SIZE = 30;
 const externalScriptLoads = new Map();
 const quickCheckTimers = new WeakMap();
 
@@ -2558,46 +2560,55 @@ function toolCatalog(){return Array.isArray(window.KernoToolCatalog)?window.Kern
 function renderTools(){
   const catalog=toolCatalog(),filters=$("#toolsCategoryFilters"),grid=$("#toolsCatalogGrid");
   if(!filters||!grid)return;
-  const categories=Array.isArray(window.KernoToolCategories)?window.KernoToolCategories:[{id:"all",label:"Semua"}];
-  const total=$("#toolsCatalogCount");if(total)total.textContent=catalog.length.toLocaleString("id-ID");
+  const idLocale=activeLocale()==="id";
+  const categories=Array.isArray(window.KernoToolCategories)?window.KernoToolCategories:[{id:"all",label:idLocale?"Semua":"All"}];
+  const total=$("#toolsCatalogCount");if(total)total.textContent=catalog.length.toLocaleString(idLocale?"id-ID":"en-US");
   filters.innerHTML="";
   categories.forEach(category=>{
     const button=document.createElement("button");button.type="button";
     button.className="tools-filter"+(activeToolCategory===category.id?" active":"");
     button.textContent=category.label;button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
-    button.onclick=()=>{activeToolCategory=category.id;renderTools();};filters.append(button);
+    button.onclick=()=>{activeToolCategory=category.id;activeToolPage=1;renderTools();};filters.append(button);
   });
   const query=activeToolSearch.trim().toLowerCase();
   const matches=catalog.filter(item=>{
     if(activeToolCategory!=="all"&&item.category!==activeToolCategory)return false;
     if(!query)return true;
-    return [item.title,item.summary,item.category,item.source,...(item.tags||[])].filter(Boolean).join(" ").toLowerCase().includes(query);
+    return [item.title,item.titleId,item.titleEn,item.summary,item.summaryId,item.summaryEn,item.category,item.source,...(item.tags||[])].filter(Boolean).join(" ").toLowerCase().includes(query);
   });
+  const visibleCount=Math.min(matches.length,activeToolPage*TOOLS_PAGE_SIZE);
   const result=$("#toolsResultCount");
-  if(result)result.textContent="Menampilkan "+matches.length+" dari "+catalog.length+" aset terindeks";
+  if(result)result.textContent=idLocale
+    ?"Menampilkan "+visibleCount+" dari "+matches.length+" hasil · "+catalog.length+" aset terindeks"
+    :"Showing "+visibleCount+" of "+matches.length+" results · "+catalog.length+" indexed assets";
+  const more=$("#toolsLoadMoreButton");
+  if(more){
+    more.hidden=visibleCount>=matches.length;
+    more.textContent=idLocale?"Muat "+Math.min(TOOLS_PAGE_SIZE,matches.length-visibleCount)+" aset lagi":"Load "+Math.min(TOOLS_PAGE_SIZE,matches.length-visibleCount)+" more assets";
+  }
   grid.innerHTML="";
   if(!matches.length){
     const empty=document.createElement("div");empty.className="tools-empty-state";
-    const title=document.createElement("strong");title.textContent="Tidak ada hasil yang cocok";
-    const detail=document.createElement("p");detail.textContent="Coba kata kunci atau kategori lain.";
+    const title=document.createElement("strong");title.textContent=idLocale?"Tidak ada hasil yang cocok":"No matching results";
+    const detail=document.createElement("p");detail.textContent=idLocale?"Coba kata kunci atau kategori lain.":"Try another search term or category.";
     empty.append(title,detail);grid.append(empty);return;
   }
-  matches.forEach(item=>{
+  matches.slice(0,visibleCount).forEach(item=>{
     const card=document.createElement("article");card.className="tools-asset-card";
     const top=document.createElement("div");top.className="tools-asset-top";
     const type=document.createElement("span");type.className="tools-asset-type";
-    type.textContent=item.kind==="template"?"TEMPLATE":item.kind==="snippet"?"ASSEMBLY / CODE":item.kind==="guide"?"LEARNING NOTE":"REFERENCE";
+    type.textContent=item.kind==="template"?"TEMPLATE":item.kind==="snippet"?"ASSEMBLY / CODE":item.kind==="guide"?(idLocale?"CATATAN BELAJAR":"LEARNING NOTE"):"REFERENCE";
     const category=document.createElement("span");category.className="tools-asset-category";
     category.textContent=categories.find(entry=>entry.id===item.category)?.label||item.category;
     top.append(type,category);
-    const title=document.createElement("h3");title.textContent=item.title;
-    const summary=document.createElement("p");summary.textContent=item.summary||"";
+    const title=document.createElement("h3");title.textContent=(idLocale?item.titleId:item.titleEn)||item.title;
+    const summary=document.createElement("p");summary.textContent=(idLocale?item.summaryId:item.summaryEn)||item.summary||"";
     const tags=document.createElement("div");tags.className="tools-asset-tags";
     (item.tags||[]).slice(0,4).forEach(tag=>{const chip=document.createElement("span");chip.textContent=tag;tags.append(chip);});
     const footer=document.createElement("div");footer.className="tools-asset-footer";
     const source=document.createElement("small");source.textContent=item.source||item.filename||"Kerno local";
     const action=document.createElement("button");action.type="button";action.className=item.url?"quiet-button":"primary-button small-button";
-    action.textContent=item.url?"Buka dokumentasi ↗":item.kind==="snippet"?"Sisipkan kode":item.kind==="template"?"Buat berkas":"Buat catatan";
+    action.textContent=item.url?(idLocale?"Buka dokumentasi ↗":"Open documentation ↗"):item.kind==="snippet"?(idLocale?"Sisipkan kode":"Insert code"):item.kind==="template"?(idLocale?"Buat berkas":"Create file"):(idLocale?"Buat catatan":"Create note");
     action.onclick=()=>useToolAsset(item.id);
     footer.append(source,action);card.append(top,title,summary,tags,footer);grid.append(card);
   });
@@ -2637,14 +2648,14 @@ async function useToolAsset(id){
     if(insertToolSnippet(item.content||""))notify("Snippet disisipkan",item.title+" → "+state.activeFile);
     return;
   }
-  const content=item.content||("# "+item.title+"\n\n"+(item.summary||"")+
+  const content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
     "\n\n## Catatan belajar\n\n- Catat prasyarat dan istilah utama.\n- Bandingkan dengan dokumentasi resmi.\n- Uji satu konsep pada proyek kecil sebelum mengintegrasikannya ke kernel.\n");
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
   const path=resolveSourcePath(suggested,null);
   const created=await createProjectFile(path,content);
   if(created)notify(item.kind==="guide"?"Catatan belajar dibuat":"Template ditambahkan",created);
 }
-function clearToolsSearch(){activeToolSearch="";const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
+function clearToolsSearch(){activeToolSearch="";activeToolPage=1;const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
 function switchWorkspace(name){
   ["source","machine","tools","build"].forEach(view=>$("#"+view+"Workspace").classList.toggle("hidden",view!==name));
   $$(".workspace-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
@@ -3100,8 +3111,9 @@ $("#renameProjectButton").onclick=renameProject;$("#appSettingsButton").onclick=
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
 $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
-$("#toolsSearchInput").oninput=event=>{activeToolSearch=event.target.value||"";renderTools();};
+$("#toolsSearchInput").oninput=event=>{activeToolSearch=event.target.value||"";activeToolPage=1;renderTools();};
 $("#toolsSearchClear").onclick=clearToolsSearch;
+$("#toolsLoadMoreButton").onclick=()=>{activeToolPage++;renderTools();};
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
 $("#connectLocalServiceButton").onclick=connectService;$("#startQemuButton").onclick=startQemu;$("#stopQemuButton").onclick=stopQemu;$("#clearSerialButton").onclick=()=>$("#serialOutput").textContent="";
 $("#machineNewProfileButton").onclick=()=>addMachineProfile(false);$("#machineDuplicateProfileButton").onclick=()=>addMachineProfile(true);$("#machineDeleteProfileButton").onclick=deleteMachineProfile;
