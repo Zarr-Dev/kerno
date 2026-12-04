@@ -12,8 +12,10 @@ let jszipLoad = null;
 let monacoAssistRegistered = false;
 let activeToolCategory = "all";
 let activeToolSearch = "";
+let activeToolDetailId = "";
 let activeToolPage = 1;
 const TOOLS_PAGE_SIZE = 30;
+let pendingIsoFile = null;
 const externalScriptLoads = new Map();
 const quickCheckTimers = new WeakMap();
 
@@ -604,7 +606,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,isoArtifact:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -1275,6 +1277,7 @@ return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
 async function createProject(){
+  state.isoArtifact=null;
   for(let step=0;step<3;step++)if(!validateWizardStep(step)){setWizardStep(step,false);return;}
   const c=wizardConfig(),name=c.name,template=$("#templateSelect").value;if(!validName(name)){setWizardStep(0,false);return;}
   state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;
@@ -1635,7 +1638,7 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){ensureProjectFileOrder(state.project);show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(){state.isoArtifact=null;ensureProjectFileOrder(state.project);show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
 async function createSourceFile(){
   if(!state.project)return;
@@ -2557,6 +2560,59 @@ async function renameProject(){
 }
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
 function toolCatalog(){return Array.isArray(window.KernoToolCatalog)?window.KernoToolCatalog:[];}
+function toolAssetFilePath(item){
+  if(item.filename)return item.filename;
+  if(item.kind==="guide")return "docs/learning/"+safeName(item.id)+".md";
+  if(item.kind==="snippet")return "src/"+safeName(item.id)+".asm";
+  return "docs/references/"+safeName(item.id)+".md";
+}
+function toolAssetExtension(path){
+  if(!path)return "—";
+  const name=String(path).split("/").pop(),dot=name.lastIndexOf(".");
+  return dot>0?name.slice(dot).toLowerCase():"(tanpa ekstensi)";
+}
+function renderToolAssetDetails(item,card,idLocale){
+  const detail=document.createElement("section");detail.className="tools-asset-details";
+  const heading=document.createElement("strong");heading.textContent=idLocale?"Detail aset":"Asset details";
+  const path=toolAssetFilePath(item),extension=toolAssetExtension(path);
+  const pathLabel=document.createElement("span");pathLabel.className="tools-detail-label";pathLabel.textContent=idLocale?"Lokasi / path proyek":"Project destination";
+  const pathValue=document.createElement("code");pathValue.className="tools-detail-path";
+  let destination;
+  if(item.url){
+    destination=idLocale
+      ?"Referensi eksternal. Kerno membuka sumber aslinya; tidak menyalin halaman tersebut ke proyek."
+      :"External reference. Kerno opens the original source; it does not copy the webpage into the project.";
+    pathValue.textContent=item.url;
+  }else if(item.kind==="snippet"&&state.project&&state.activeFile){
+    destination=idLocale
+      ?"Kode disisipkan pada posisi kursor/seleksi di file aktif. Jika tidak ada file aktif, path cadangannya digunakan."
+      :"Code is inserted at the cursor/selection in the active editor file. The fallback path is used when no file is active.";
+    pathValue.textContent=state.activeFile;
+  }else{
+    destination=idLocale
+      ?"Berkas dibuat di dalam root proyek Kerno; lihat Source → Project files. Ini bukan unduhan ke folder Downloads browser."
+      :"The file is created inside the Kerno project root; open Source → Project files. This is not a browser Downloads-folder download.";
+    pathValue.textContent=path;
+  }
+  const extValue=document.createElement("span");extValue.className="tools-detail-extension";
+  extValue.textContent=item.url?(idLocale?"Tautan HTTPS · ekstensi file mengikuti sumber":"HTTPS reference · file extension is determined by the source"):extension;
+  const kind=document.createElement("span");kind.className="tools-detail-kind";
+  kind.textContent=(item.kind||"reference").toUpperCase()+" · "+(item.source||"Kerno local");
+  const explanation=document.createElement("p");explanation.textContent=destination;
+  detail.append(heading,pathLabel,pathValue,extValue,kind,explanation);
+  const snippet=(idLocale?item.contentId:item.contentEn)||item.content;
+  if(snippet){
+    const codeTitle=document.createElement("span");codeTitle.className="tools-detail-label";
+    codeTitle.textContent=idLocale?"Isi / contoh kode":"Content / code example";
+    const pre=document.createElement("pre");pre.className="tools-detail-code";pre.textContent=String(snippet).slice(0,1800);
+    if(String(snippet).length>1800){const more=document.createElement("small");more.className="tools-detail-truncated";more.textContent=idLocale?"Pratinjau dipotong; berkas yang dibuat akan berisi isi lengkap.":"Preview truncated; the created project file contains the full content.";detail.append(codeTitle,pre,more);}
+    else detail.append(codeTitle,pre);
+  }else if(item.url){
+    const source=document.createElement("a");source.href=item.url;source.target="_blank";source.rel="noopener noreferrer";
+    source.className="tools-detail-source";source.textContent=idLocale?"Buka dokumentasi sumber ↗":"Open source documentation ↗";detail.append(source);
+  }
+  card.append(detail);
+}
 function renderTools(){
   const catalog=toolCatalog(),filters=$("#toolsCategoryFilters"),grid=$("#toolsCatalogGrid");
   if(!filters||!grid)return;
@@ -2567,14 +2623,15 @@ function renderTools(){
   categories.forEach(category=>{
     const button=document.createElement("button");button.type="button";
     button.className="tools-filter"+(activeToolCategory===category.id?" active":"");
-    button.textContent=idLocale?(category.label||category.id):(category.labelEn||category.label||category.id);button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
-    button.onclick=()=>{activeToolCategory=category.id;activeToolPage=1;renderTools();};filters.append(button);
+    button.textContent=idLocale?(category.label||category.id):(category.labelEn||category.label||category.id);
+    button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
+    button.onclick=()=>{activeToolCategory=category.id;activeToolPage=1;activeToolDetailId="";renderTools();};filters.append(button);
   });
   const query=activeToolSearch.trim().toLowerCase();
   const matches=catalog.filter(item=>{
     if(activeToolCategory!=="all"&&item.category!==activeToolCategory)return false;
     if(!query)return true;
-    return [item.title,item.titleId,item.titleEn,item.summary,item.summaryId,item.summaryEn,item.category,item.source,...(item.tags||[])].filter(Boolean).join(" ").toLowerCase().includes(query);
+    return [item.title,item.titleId,item.titleEn,item.summary,item.summaryId,item.summaryEn,item.category,item.source,item.filename,item.kind,...(item.tags||[])].filter(Boolean).join(" ").toLowerCase().includes(query);
   });
   const visibleCount=Math.min(matches.length,activeToolPage*TOOLS_PAGE_SIZE);
   const result=$("#toolsResultCount");
@@ -2605,12 +2662,26 @@ function renderTools(){
     const summary=document.createElement("p");summary.textContent=(idLocale?item.summaryId:item.summaryEn)||item.summary||"";
     const tags=document.createElement("div");tags.className="tools-asset-tags";
     (item.tags||[]).slice(0,4).forEach(tag=>{const chip=document.createElement("span");chip.textContent=tag;tags.append(chip);});
+    const location=document.createElement("div");location.className="tools-asset-meta";
+    const locationText=document.createElement("span");
+    if(item.url)locationText.textContent=idLocale?"Sumber eksternal · HTTPS":"External source · HTTPS";
+    else{
+      const path=toolAssetFilePath(item);
+      locationText.textContent=(idLocale?"File: ":"File: ")+path+" · "+toolAssetExtension(path);
+    }
+    location.append(locationText);
     const footer=document.createElement("div");footer.className="tools-asset-footer";
     const source=document.createElement("small");source.textContent=item.source||item.filename||"Kerno local";
+    const detailButton=document.createElement("button");detailButton.type="button";detailButton.className="quiet-button tools-detail-button";
+    detailButton.textContent=activeToolDetailId===item.id?(idLocale?"Tutup detail":"Hide details"):(idLocale?"Detail & lokasi":"Details & location");
+    detailButton.setAttribute("aria-expanded",String(activeToolDetailId===item.id));
+    detailButton.onclick=()=>{activeToolDetailId=activeToolDetailId===item.id?"":item.id;renderTools();};
     const action=document.createElement("button");action.type="button";action.className=item.url?"quiet-button":"primary-button small-button";
     action.textContent=item.url?(idLocale?"Buka dokumentasi ↗":"Open documentation ↗"):item.kind==="snippet"?(idLocale?"Sisipkan kode":"Insert code"):item.kind==="template"?(idLocale?"Buat berkas":"Create file"):(idLocale?"Buat catatan":"Create note");
     action.onclick=()=>useToolAsset(item.id);
-    footer.append(source,action);card.append(top,title,summary,tags,footer);grid.append(card);
+    footer.append(source,detailButton,action);card.append(top,title,summary,tags,location,footer);
+    if(activeToolDetailId===item.id)renderToolAssetDetails(item,card,idLocale);
+    grid.append(card);
   });
 }
 function insertToolSnippet(content){
@@ -2655,7 +2726,7 @@ async function useToolAsset(id){
   const created=await createProjectFile(path,content);
   if(created)notify(item.kind==="guide"?"Catatan belajar dibuat":"Template ditambahkan",created);
 }
-function clearToolsSearch(){activeToolSearch="";activeToolPage=1;const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
+function clearToolsSearch(){activeToolSearch="";activeToolPage=1;activeToolDetailId="";const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
 function switchWorkspace(name){
   ["source","machine","tools","build"].forEach(view=>$("#"+view+"Workspace").classList.toggle("hidden",view!==name));
   $$(".workspace-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
@@ -2665,8 +2736,51 @@ function switchWorkspace(name){
   if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}
 }
 function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
-function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
-async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
+function setServiceStatus(on,msg){
+  state.localConnected=on;
+  $("#qemuStatusText").textContent=msg;
+  $(".machine-status").classList.toggle("connected",on);
+  $("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";
+  $("#machineControlNote").textContent=on
+    ?"Local service is reachable. QEMU runs on this computer through the native Local Agent."
+    :"Local Agent is not connected. Start it on this computer and check the endpoint and pairing token.";
+}
+function localServiceGuidance(error){
+  const message=String(error&&error.message||error||"Unknown connection error.");
+  const url=String(state.settings.localServiceUrl||"http://127.0.0.1:8765");
+  if(/pairing token is missing/i.test(message)||!String(state.settings.localServiceToken||"").trim())
+    return activeLocale()==="id"
+      ?"Token pairing belum diisi. Jalankan local-agent/start-local-agent.bat (Windows) atau start-local-agent.sh (Linux/macOS), lalu salin token dari terminal ke Pengaturan → Lanjutan → Pairing token."
+      :"The pairing token is missing. Start local-agent/start-local-agent.bat (Windows) or start-local-agent.sh (Linux/macOS), then paste the terminal token into Settings → Advanced → Pairing token.";
+  if(error&&error.status===401)
+    return activeLocale()==="id"?"Local Agent merespons, tetapi token pairing salah/kedaluwarsa. Salin ulang token dari terminal Local Agent.":"The Local Agent responded, but the pairing token is invalid or outdated. Copy the current token from its terminal.";
+  if(error&&error.status===403)
+    return activeLocale()==="id"?"Local Agent menolak origin website ini. Restart Local Agent versi 0.4.0 atau tambahkan origin Kerno yang tepat ke KERNO_ALLOWED_ORIGINS.":"The Local Agent rejected this website origin. Restart Local Agent 0.4.0 or add this exact Kerno origin to KERNO_ALLOWED_ORIGINS.";
+  if(/cannot reach|failed to fetch|networkerror/i.test(message))
+    return activeLocale()==="id"
+      ?"Tidak ada respons dari "+url+". Pastikan Local Agent sedang berjalan pada komputer yang membuka browser. Jika terminal sudah aktif, perbarui/restart Local Agent 0.4.0 agar aturan CORS preview Kerno terbaru diterapkan."
+      :"No response from "+url+". Make sure the Local Agent is running on the same computer as this browser. If its terminal is already open, update/restart Local Agent 0.4.0 to apply the current Kerno preview CORS policy.";
+  if(/timed out|timeout/i.test(message))
+    return activeLocale()==="id"?"Local Agent tidak merespons dalam batas waktu. Periksa terminal, endpoint, dan proses lain yang memakai port 8765.":"The Local Agent did not respond before the timeout. Check its terminal, endpoint and any process already using port 8765.";
+  return message;
+}
+async function testService(){
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const h=await KernoLocalService.health();
+    setServiceStatus(true,"Local service connected · API "+(h.apiVersion||"unknown"));
+    if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");
+    notify("Local service connected","Native build and QEMU capabilities depend on tools installed on this computer.");
+    return true;
+  }catch(error){
+    const guidance=localServiceGuidance(error);
+    setServiceStatus(false,"Local service unavailable");
+    $("#machineControlNote").textContent=guidance;
+    if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+guidance;
+    notify(activeLocale()==="id"?"Local Service belum terhubung":"Local Service unavailable",guidance,"error");
+    return false;
+  }
+}
 function stopQemuPolling(){
   if(state.qemuPollTimer){clearInterval(state.qemuPollTimer);state.qemuPollTimer=null;}
 }
@@ -2768,7 +2882,9 @@ async function startQemu(){
   if(!state.localConnected&&!await testService())return;
   $("#startQemuButton").disabled=true;
   try{
-    const result=await KernoLocalService.startEmulator(payload(),state.settings);
+    const requestPayload=payload();
+    if(state.isoArtifact&&state.isoArtifact.id)requestPayload.buildArtifact=state.isoArtifact;
+    const result=await KernoLocalService.startEmulator(requestPayload,state.settings);
     if(result.status!=="running"&&!result.displayUrl)throw Error(result.message||"The service did not confirm a running QEMU guest.");
     state.kernelEntryConfirmed=false;state.qemuRunning=true;state.runningMachineProfileId=state.project.activeMachineId;
     state.qemuStartedAt=Date.now();
@@ -2926,6 +3042,7 @@ async function nativeBuild(bootAfter){
       $("#buildStateLabel").textContent="CHECKSUM MISSING";
       throw Error("The Local Agent did not return a valid SHA-256 checksum for the ISO.");
     }
+    state.isoArtifact=result.artifact;
     notify("Native build completed",result.artifact.name||"Artifact returned by Kerno Local Service.");
     $("#buildLog").textContent+="Verified artifact: "+(result.artifact.name||"unnamed")+" ("+Number(result.artifact.sizeBytes||0)+" bytes)\\n";
     renderArtifactDownload(result.artifact);
