@@ -374,13 +374,10 @@
     {id:"docs",label:"Dokumentasi",labelEn:"Documentation"}
   ]);
 
-  const ids = new Set(existing.map(item=>item.id));
-  const unique = additions.filter(item=>!ids.has(item.id));
-  globalThis.KernoToolCatalog = Object.freeze([...existing, ...unique]);
   globalThis.KernoToolCatalogMeta = Object.freeze({
     baseCount:existing.length,
     expandedCount:unique.length,
-    totalCount:existing.length+unique.length,
+    totalCount:combined.length,
     pack:"Kerno OS Development Reference Pack"
   });
 })();
