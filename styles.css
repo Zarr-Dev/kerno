@@ -1314,3 +1314,6 @@ body.light-theme .iso-import-file-list{background:#f1f5f3;color:#2b4639}
   .iso-import-buttons button{width:100%}
   .tools-asset-details{padding:9px}
 }
+
+
+.iso-import-inventory-warning{padding:8px 10px;border:1px solid color-mix(in srgb,var(--amber) 45%,var(--line));border-radius:6px;background:color-mix(in srgb,var(--amber) 8%,var(--surface));color:var(--muted);font-size:10px;line-height:1.6}
