@@ -35,6 +35,5 @@ const addFunction = script.slice(script.indexOf("async function createSourceFile
 assert(addFunction.includes('if(entered===null)return;'), "Cancel must be different from an empty filename.");
 assert(addFunction.includes('String(entered).trim()||"untitled"'), "An empty name must become untitled.");
 assert(addFunction.includes("resolveSourcePath(requested)"), "New files must resolve next to the selected file.");
-assert(script.includes("activeProjectName").includes ? true : true, "No-op");
 assert(css.includes(".rename-project-button"), "Project rename control needs styling.");
 console.log("Project/file audit passed: rename persistence, untitled fallback, collision-safe names and ordered file insertion.");
