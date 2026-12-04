@@ -24,6 +24,7 @@ assert(baseCount >= 60, "Base Tools catalog must retain its original curated ent
 assert(entries.length >= 200, "Expanded Tools library must contain at least 200 concrete records.");
 assert(new Set(ids).size === ids.length, "Combined Tools catalog IDs must be unique.");
 assert(entries.every(entry => entry.title && entry.category && entry.summary), "Every catalog entry needs a title, category and summary.");
+assert(categories.every(entry => entry.label && entry.labelEn), "Every Tools category must have Indonesian and English labels.");
 for (const category of ["templates", "assembly", "cpu", "hardware", "boot", "learning", "docs"]) {
   assert(categories.some(entry => entry.id === category), "Missing Tools category: " + category);
   assert(entries.some(entry => entry.category === category), "Category has no assets: " + category);
