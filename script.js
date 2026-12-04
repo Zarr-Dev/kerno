@@ -3003,7 +3003,7 @@ function renderArtifactDownload(artifact){
   const button=document.createElement("button");
   button.type="button";
   button.className="artifact-download-link";
-  button.textContent="Download verified ISO · "+(artifact.name||"kernel.iso");
+  button.textContent="Download ISO artifact · "+(artifact.name||"kernel.iso");
   button.addEventListener("click",async()=>{
     button.disabled=true;
     button.textContent="Preparing ISO download…";
@@ -3013,7 +3013,7 @@ function renderArtifactDownload(artifact){
       if(artifact.sha256&&window.crypto&&crypto.subtle){
         const digest=await crypto.subtle.digest("SHA-256",await blob.arrayBuffer());
         const actual=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
-        if(actual.toLowerCase()!==String(artifact.sha256).toLowerCase())throw Error("Downloaded ISO checksum does not match the verified build artifact.");
+        if(actual.toLowerCase()!==String(artifact.sha256).toLowerCase())throw Error("Downloaded ISO checksum does not match the registered artifact.");
       }
       download(blob,artifact.name||"kerno-kernel.iso");
       button.textContent="ISO downloaded · "+(artifact.name||"kernel.iso");
