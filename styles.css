@@ -1229,3 +1229,25 @@ body.light-theme .tools-asset-tags span{background:#f7faf9}
 .tools-load-more-button{min-width:190px;min-height:36px;padding:0 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:11px}
 .tools-load-more-button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
 .tools-load-more-button[hidden],.tools-load-more-row[hidden]{display:none}
+
+
+/* Tools workspace owns its vertical scroll area inside the fixed IDE shell. */
+#toolsWorkspace{
+  display:block;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  scrollbar-gutter:stable;
+  scrollbar-width:thin;
+  scrollbar-color:var(--accent-2) var(--surface);
+}
+#toolsWorkspace::-webkit-scrollbar{width:10px}
+#toolsWorkspace::-webkit-scrollbar-track{background:var(--surface)}
+#toolsWorkspace::-webkit-scrollbar-thumb{border:2px solid var(--surface);border-radius:20px;background:var(--accent-2)}
+#toolsWorkspace .tools-layout{min-height:100%;padding-bottom:clamp(48px,7vh,88px)}
+#toolsWorkspace .tools-library-footer{margin-bottom:8px}
+@media(max-width:820px){
+  #toolsWorkspace{min-height:calc(100dvh - 100px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #toolsWorkspace .tools-layout{min-height:0}
+}
