@@ -915,8 +915,8 @@ def stop_qemu_process() -> None:
 def start_qemu(payload: dict) -> dict:
     project = read_project(payload)
     config = project["config"]
-    if config.get("architecture") != "x86_64" or config.get("firmware") != "bios" or config.get("bootloader") != "grub":
-        raise RuntimeError("QEMU boot profile is currently enabled for x86_64 + BIOS + GRUB projects only.")
+    if config.get("architecture") != "x86_64" or config.get("firmware") != "bios":
+        raise RuntimeError("QEMU boot profile currently supports x86_64 + BIOS projects only.")
     settings = payload.get("settings") or {}
     if not isinstance(settings, dict):
         raise ValueError("QEMU settings must be an object.")
@@ -943,14 +943,23 @@ def start_qemu(payload: dict) -> dict:
     preflight_checks: list[dict] = []
     expected_sha256 = str(metadata.get("sha256") or "")
     if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256):
-        raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Rebuild the project with the current Kerno Local Agent.")
-    xorriso = executable("xorriso", "xorriso")
-    verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
+        raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Re-import or rebuild it with the current Kerno Local Agent.")
     actual_sha256 = sha256_file(iso_path)
     if not hmac.compare_digest(actual_sha256.lower(), expected_sha256.lower()):
-        raise RuntimeError("ISO SHA-256 integrity check failed. The artifact may have changed after build.")
-    preflight_checks.append({"stage": "ISO integrity", "status": "passed", "detail": "SHA-256 matches the verified build artifact."})
-    preflight_checks.append({"stage": "ISO boot structure", "status": "passed", "detail": "ISO9660, El Torito and required GRUB/kernel files revalidated."})
+        raise RuntimeError("ISO SHA-256 integrity check failed. The image may have changed after import or build.")
+    if metadata.get("kind") == "imported-iso":
+        imported_report = inspect_iso_image(iso_path, shutil.which("xorriso"), LOGS, preflight_log)
+        if not imported_report["bootableBios"]:
+            raise RuntimeError("This ISO is recognized, but it is not marked as an x86 BIOS bootable El Torito image. " + imported_report["bootabilityReason"])
+        preflight_checks.append({"stage": "Imported ISO recognition", "status": "passed", "detail": "ISO9660 volume " + (imported_report["volumeId"] or "(unnamed)") + " recognized."})
+        preflight_checks.append({"stage": "BIOS boot structure", "status": "passed", "detail": imported_report["bootabilityReason"]})
+    else:
+        if config.get("bootloader") != "grub":
+            raise RuntimeError("Kerno-native ISO builds currently require the GRUB bootloader.")
+        xorriso = executable("xorriso", "xorriso")
+        verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
+        preflight_checks.append({"stage": "ISO boot structure", "status": "passed", "detail": "ISO9660, El Torito and required GRUB/kernel files revalidated."})
+    preflight_checks.append({"stage": "ISO integrity", "status": "passed", "detail": "SHA-256 matches the verified local artifact."})
 
     ram = int((config.get("memory") or {}).get("guestMiB", settings.get("guestMemoryMiB", 512)))
     cpus = int(qemu_cfg.get("vcpus", settings.get("qemuVcpus", 2)))
