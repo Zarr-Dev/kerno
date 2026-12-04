@@ -2609,7 +2609,7 @@ function renderToolAssetDetails(item,card,idLocale){
   if(example){
     const codeTitle=document.createElement("span");codeTitle.className="tools-detail-label";
     codeTitle.textContent=idLocale?"Contoh kode":"Code example";
-    const pre=document.createElement("pre");pre.className="tools-detail-code";pre.textContent=String(example).slice(0,1800);
+    const pre=document.createElement("pre");pre.className="tools-detail-code";pre.textContent=String(example).replace(/\\\\n/g,"\n").slice(0,1800);
     detail.append(codeTitle,pre);
     if(String(example).length>1800){const more=document.createElement("small");more.className="tools-detail-truncated";more.textContent=idLocale?"Pratinjau dipotong; file proyek berisi isi lengkap.":"Preview truncated; the project file contains the full content.";detail.append(more);}
   }
@@ -2724,7 +2724,7 @@ async function useToolAsset(id){
   if(!state.project){notify("Buka proyek terlebih dahulu","Template dan catatan akan ditambahkan ke proyek aktif.");return;}
   if(item.kind==="snippet"){
     if(!state.activeFile){
-      const path=resolveSourcePath(item.filename||"untitled",null),created=await createProjectFile(path,item.content||"");
+      const path=resolveSourcePath(toolAssetFilePath(item),null),created=await createProjectFile(path,item.content||"");
       if(created)notify("Snippet ditambahkan",created);
       return;
     }
