@@ -36,6 +36,9 @@ jobs:
       - name: Validate local service Python
         run: python -m py_compile local-agent/local_agent.py
 
+      - name: Test ISO recognition and local-service origin policy
+        run: python -m unittest discover -s tests -p 'test_*.py'
+
       - name: Audit HTML structure and tutorial stages
         run: |
           node <<'NODE'
