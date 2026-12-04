@@ -74,3 +74,6 @@ jobs:
 
       - name: Audit Tools catalog and workspace
         run: node tests/audit-tool-catalog.cjs
+
+      - name: Audit ISO recognition and import workflow
+        run: node tests/audit-iso-import.cjs
