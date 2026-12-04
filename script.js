@@ -2530,8 +2530,120 @@ async function deleteMachineProfile(){
  await saveProject(true);renderMachine();renderBuild();renderMemory();
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
+async function renameProject(){
+  if(!state.project)return;
+  const entered=await promptInApp("Masukkan nama baru untuk proyek ini.",state.project.name,"Ganti nama proyek");
+  if(entered===null)return;
+  const name=String(entered).trim();
+  if(!validName(name)){notify("Nama proyek tidak valid","Gunakan 1–48 karakter: huruf, angka, spasi, titik, tanda hubung, atau garis bawah.","error");return;}
+  if(name===state.project.name)return;
+  const previous=state.project.name,previousConfigName=state.project.config.name;
+  state.project.name=name;state.project.config.name=name;
+  const saved=await saveProject(true);
+  if(!saved){state.project.name=previous;state.project.config.name=previousConfigName;return;}
+  updateProjectHeader();await refreshRecent();
+  notify("Nama proyek diperbarui",previous+" → "+name);
+}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
-function switchWorkspace(name){["source","machine","build"].forEach(x=>$("#"+x+"Workspace").classList.toggle("hidden",x!==name));$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
+function toolCatalog(){return Array.isArray(window.KernoToolCatalog)?window.KernoToolCatalog:[];}
+function renderTools(){
+  const catalog=toolCatalog(),filters=$("#toolsCategoryFilters"),grid=$("#toolsCatalogGrid");
+  if(!filters||!grid)return;
+  const categories=Array.isArray(window.KernoToolCategories)?window.KernoToolCategories:[{id:"all",label:"Semua"}];
+  const total=$("#toolsCatalogCount");if(total)total.textContent=catalog.length.toLocaleString("id-ID");
+  filters.innerHTML="";
+  categories.forEach(category=>{
+    const button=document.createElement("button");button.type="button";
+    button.className="tools-filter"+(activeToolCategory===category.id?" active":"");
+    button.textContent=category.label;button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
+    button.onclick=()=>{activeToolCategory=category.id;renderTools();};filters.append(button);
+  });
+  const query=activeToolSearch.trim().toLowerCase();
+  const matches=catalog.filter(item=>{
+    if(activeToolCategory!=="all"&&item.category!==activeToolCategory)return false;
+    if(!query)return true;
+    return [item.title,item.summary,item.category,item.source,...(item.tags||[])].filter(Boolean).join(" ").toLowerCase().includes(query);
+  });
+  const result=$("#toolsResultCount");
+  if(result)result.textContent="Menampilkan "+matches.length+" dari "+catalog.length+" aset terindeks";
+  grid.innerHTML="";
+  if(!matches.length){
+    const empty=document.createElement("div");empty.className="tools-empty-state";
+    const title=document.createElement("strong");title.textContent="Tidak ada hasil yang cocok";
+    const detail=document.createElement("p");detail.textContent="Coba kata kunci atau kategori lain.";
+    empty.append(title,detail);grid.append(empty);return;
+  }
+  matches.forEach(item=>{
+    const card=document.createElement("article");card.className="tools-asset-card";
+    const top=document.createElement("div");top.className="tools-asset-top";
+    const type=document.createElement("span");type.className="tools-asset-type";
+    type.textContent=item.kind==="template"?"TEMPLATE":item.kind==="snippet"?"ASSEMBLY / CODE":item.kind==="guide"?"LEARNING NOTE":"REFERENCE";
+    const category=document.createElement("span");category.className="tools-asset-category";
+    category.textContent=categories.find(entry=>entry.id===item.category)?.label||item.category;
+    top.append(type,category);
+    const title=document.createElement("h3");title.textContent=item.title;
+    const summary=document.createElement("p");summary.textContent=item.summary||"";
+    const tags=document.createElement("div");tags.className="tools-asset-tags";
+    (item.tags||[]).slice(0,4).forEach(tag=>{const chip=document.createElement("span");chip.textContent=tag;tags.append(chip);});
+    const footer=document.createElement("div");footer.className="tools-asset-footer";
+    const source=document.createElement("small");source.textContent=item.source||item.filename||"Kerno local";
+    const action=document.createElement("button");action.type="button";action.className=item.url?"quiet-button":"primary-button small-button";
+    action.textContent=item.url?"Buka dokumentasi ↗":item.kind==="snippet"?"Sisipkan kode":item.kind==="template"?"Buat berkas":"Buat catatan";
+    action.onclick=()=>useToolAsset(item.id);
+    footer.append(source,action);card.append(top,title,summary,tags,footer);grid.append(card);
+  });
+}
+function insertToolSnippet(content){
+  if(!state.project||!state.activeFile)return false;
+  syncEditor();
+  const model=state.models[state.activeFile];
+  if(state.editor&&model){
+    const selection=state.editor.getSelection()||model.getFullModelRange();
+    state.editor.executeEdits("kerno-tools-library",[{range:selection,text:content,forceMoveMarkers:true}]);
+    state.editor.focus();state.project.files[state.activeFile]=model.getValue();
+  }else{
+    const editor=$("#plainEditor");if(!editor)return false;
+    const start=Number.isInteger(editor.selectionStart)?editor.selectionStart:editor.value.length;
+    const end=Number.isInteger(editor.selectionEnd)?editor.selectionEnd:start;
+    editor.value=editor.value.slice(0,start)+content+editor.value.slice(end);
+    editor.focus();editor.selectionStart=editor.selectionEnd=start+content.length;
+    state.project.files[state.activeFile]=editor.value;plainCursor();
+  }
+  saveProject(true);renderTree();return true;
+}
+async function useToolAsset(id){
+  const item=toolCatalog().find(entry=>entry.id===id);if(!item)return;
+  if(item.url){
+    try{const url=new URL(item.url);if(url.protocol!=="https:")throw Error("Only HTTPS documentation links are allowed.");window.open(url.href,"_blank","noopener,noreferrer");}
+    catch(error){notify("Referensi tidak dapat dibuka",error.message,"error");}
+    return;
+  }
+  if(!state.project){notify("Buka proyek terlebih dahulu","Template dan catatan akan ditambahkan ke proyek aktif.");return;}
+  if(item.kind==="snippet"){
+    if(!state.activeFile){
+      const path=resolveSourcePath(item.filename||"untitled",null),created=await createProjectFile(path,item.content||"");
+      if(created)notify("Snippet ditambahkan",created);
+      return;
+    }
+    if(insertToolSnippet(item.content||""))notify("Snippet disisipkan",item.title+" → "+state.activeFile);
+    return;
+  }
+  const content=item.content||("# "+item.title+"\n\n"+(item.summary||"")+
+    "\n\n## Catatan belajar\n\n- Catat prasyarat dan istilah utama.\n- Bandingkan dengan dokumentasi resmi.\n- Uji satu konsep pada proyek kecil sebelum mengintegrasikannya ke kernel.\n");
+  const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
+  const path=resolveSourcePath(suggested,null);
+  const created=await createProjectFile(path,content);
+  if(created)notify(item.kind==="guide"?"Catatan belajar dibuat":"Template ditambahkan",created);
+}
+function clearToolsSearch(){activeToolSearch="";const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
+function switchWorkspace(name){
+  ["source","machine","tools","build"].forEach(view=>$("#"+view+"Workspace").classList.toggle("hidden",view!==name));
+  $(".workspace-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
+  if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));
+  if(name==="tools")renderTools();
+  if(name==="build")renderBuild();
+  if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}
+}
 function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
 function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
 async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
