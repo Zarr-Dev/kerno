@@ -615,6 +615,73 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def persist_artifact_metadata(metadata: dict) -> None:
+    """Write the local artifact registry record atomically beside the ISO."""
+    artifact_id = str(metadata.get("id") or "")
+    if not re.fullmatch(r"[a-fA-F0-9]{32}", artifact_id):
+        raise ValueError("Artifact ID is invalid; refusing to persist its registry record.")
+    artifact_path = Path(str(metadata.get("path") or "")).resolve()
+    artifact_root = ARTIFACTS_DIR.resolve()
+    if artifact_root not in artifact_path.parents:
+        raise ValueError("Artifact path must remain inside the Kerno Local Agent artifacts directory.")
+    if not artifact_path.is_file():
+        raise FileNotFoundError("Artifact file is missing; registry metadata was not saved.")
+    record_path = ARTIFACTS_DIR / (artifact_id + ".json")
+    temporary_path = ARTIFACTS_DIR / (artifact_id + ".json.tmp")
+    encoded = json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8")
+    with temporary_path.open("xb") as handle:
+        handle.write(encoded)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary_path, record_path)
+
+
+def restore_artifact_registry() -> dict:
+    """Restore only safe, present and checksum-matching local ISO artifacts."""
+    restored = 0
+    skipped = 0
+    root = ARTIFACTS_DIR.resolve()
+    for record_path in sorted(ARTIFACTS_DIR.glob("*.json")):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            if not isinstance(record, dict):
+                raise ValueError("Artifact registry record must be an object.")
+            artifact_id = str(record.get("id") or "")
+            if not re.fullmatch(r"[a-fA-F0-9]{32}", artifact_id) or record_path.stem != artifact_id:
+                raise ValueError("Artifact registry ID or filename does not match.")
+            artifact_path = Path(str(record.get("path") or "")).resolve()
+            if root not in artifact_path.parents:
+                raise ValueError("Artifact path is outside the Local Agent artifact directory.")
+            if not artifact_path.is_file():
+                raise FileNotFoundError("Artifact file is no longer present.")
+            expected_size = int(record.get("size_bytes", -1))
+            if expected_size != artifact_path.stat().st_size:
+                raise ValueError("Artifact size no longer matches its registry record.")
+            expected_sha = str(record.get("sha256") or "")
+            if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha):
+                raise ValueError("Artifact registry SHA-256 is missing or invalid.")
+            actual_sha = sha256_file(artifact_path)
+            if not hmac.compare_digest(actual_sha.lower(), expected_sha.lower()):
+                raise ValueError("Artifact SHA-256 no longer matches the registry record.")
+            record["path"] = str(artifact_path)
+            if record.get("kind") == "imported-iso":
+                record["iso_report"] = inspect_iso_image(artifact_path, shutil.which("xorriso"), ARTIFACTS_DIR, [])
+            project_id = str(record.get("project_id") or "")
+            if not project_id:
+                raise ValueError("Artifact registry is not linked to a project.")
+            with STATE_LOCK:
+                ARTIFACTS[artifact_id] = record
+                current_id = PROJECT_ARTIFACTS.get(project_id)
+                current = ARTIFACTS.get(current_id or "")
+                if not current or float(record.get("created_at", 0)) >= float(current.get("created_at", 0)):
+                    PROJECT_ARTIFACTS[project_id] = artifact_id
+            restored += 1
+        except (OSError, ValueError, TypeError, RuntimeError, json.JSONDecodeError) as error:
+            skipped += 1
+            print("[Kerno] Skipped artifact registry " + record_path.name + ": " + str(error))
+    return {"restored": restored, "skipped": skipped}
+
+
 def build_project(payload: dict) -> dict:
     if not BUILD_LOCK.acquire(blocking=False):
         return {"status": "failed", "message": "Another Kerno build is already running. Wait for it to finish.", "log": "Build lock is occupied."}
@@ -831,6 +898,7 @@ def build_project(payload: dict) -> dict:
         logs.append("ISO artifact: " + artifact_name + " (" + str(metadata["size_bytes"]) + " bytes)")
         if keep_build_logs:
             build_log_path.write_text("\n".join(logs) + "\n", encoding="utf-8")
+        persist_artifact_metadata(metadata)
         with STATE_LOCK:
             ARTIFACTS[artifact_id] = metadata
             PROJECT_ARTIFACTS[project["id"]] = artifact_id
@@ -1254,6 +1322,7 @@ class Handler(BaseHTTPRequestHandler):
                 "health_checks": health_checks,
                 "created_at": time.time(),
             }
+            persist_artifact_metadata(metadata)
             with STATE_LOCK:
                 ARTIFACTS[artifact_id] = metadata
                 PROJECT_ARTIFACTS[project_id] = artifact_id
@@ -1356,7 +1425,9 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     if not sys.version_info >= (3, 10):
         raise SystemExit("Kerno Local Service requires Python 3.10 or newer.")
+    restored = restore_artifact_registry()
     print("Kerno Local Service " + VERSION)
+    print("Artifact registry: " + str(restored["restored"]) + " restored · " + str(restored["skipped"]) + " skipped")
     print("Listening only on http://" + HOST + ":" + str(PORT))
     print("Pairing token (paste into Kerno Settings → Advanced):")
     print(PAIRING_TOKEN)
