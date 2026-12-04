@@ -136,9 +136,20 @@ These syntax checks do not replace a native toolchain build, QEMU boot test, vis
 1. Expand architecture-specific boot paths and validated toolchain profiles.
 2. Add deeper kernel diagnostics and symbol/debug workflows.
 3. Add robust process supervision, build cancellation and persistent artifact history.
-4. Expand QEMU serial/VNC observability and machine profiles.
+4. Expand QEMU serial/VNC observability and validate additional machine presets.
 5. Validate each target through automated ISO and emulator boot tests.
 
 ## License
 
 To be decided.
+
+
+## OS project wizard and machine profiles
+
+Creating an OS project now follows four steps: project identity and starter template, CPU/firmware/boot target, initial virtual hardware, and a final review. The wizard previews the actual editable files generated for the selected target. It also distinguishes the one currently validated native ISO target (x86_64 + BIOS + GRUB + Multiboot2) from learning scaffolds for other combinations.
+
+Each new project starts with three editable QEMU machine profiles: **Development machine**, **Legacy PC**, and **Headless test**. Profiles can be selected, renamed, reconfigured, duplicated, added, or removed (up to eight per project). RAM, vCPU count, machine chipset, CPU model, display, acceleration and user-mode networking are stored with the project. The active profile is applied to the existing Local Service build/boot configuration.
+
+Kerno currently supervises one QEMU guest process at a time. Switching or editing a profile is locked while that guest is running; stop it before changing the active machine. Machine profiles are planning/configuration presets, not multiple concurrent virtual machines. Native booting remains limited to the validated x86_64 + BIOS + GRUB + Multiboot2 pipeline and requires the local service and native tools on the host PC. Other architectures are clearly marked as scaffolds and are not represented as bootable targets.
+
+Project archive manifests now include the machine profile list and active profile identifier, while older manifests without these fields remain importable and receive default profiles when opened.
