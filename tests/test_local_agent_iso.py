@@ -43,7 +43,7 @@ def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0) -> None
     validation = catalog[:32]
     validation[0] = 1
     validation[1] = platform_id
-    validation[30:32] = b"\\x55\\xaa"
+    validation[30:32] = bytes((0x55, 0xAA))
     words = struct.unpack("<16H", validation)
     struct.pack_into("<H", validation, 28, (-sum(words)) & 0xFFFF)
 
