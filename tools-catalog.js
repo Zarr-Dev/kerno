@@ -222,12 +222,12 @@ Record the bootloader-provided memory map before allocating physical pages.
   {id:"docs-acpi",title:"ACPI specification library",category:"docs",kind:"reference",summary:"Official ACPI specifications and published revisions from the UEFI Forum.",tags:["ACPI","hardware","firmware"],url:"https://uefi.org/specifications",source:"uefi.org"}
 ]);
 globalThis.KernoToolCategories = Object.freeze([
-  {id:"all",label:"Semua"},
-  {id:"templates",label:"Template"},
-  {id:"assembly",label:"Assembly"},
-  {id:"cpu",label:"CPU & Register"},
-  {id:"hardware",label:"Hardware"},
-  {id:"boot",label:"Boot & Firmware"},
-  {id:"learning",label:"Materi"},
-  {id:"docs",label:"Dokumentasi"}
+  {id:"all",label:"Semua",labelEn:"All"},
+  {id:"templates",label:"Template",labelEn:"Templates"},
+  {id:"assembly",label:"Assembly",labelEn:"Assembly"},
+  {id:"cpu",label:"CPU & Register",labelEn:"CPU & Registers"},
+  {id:"hardware",label:"Hardware",labelEn:"Hardware"},
+  {id:"boot",label:"Boot & Firmware",labelEn:"Boot & Firmware"},
+  {id:"learning",label:"Materi",labelEn:"Learning"},
+  {id:"docs",label:"Dokumentasi",labelEn:"Documentation"}
 ]);
