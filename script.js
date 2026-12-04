@@ -2040,7 +2040,7 @@ async function renderSettings(category){
   host.onchange=settingChanged;
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
-  if(category==="storage")renderStorageSettings();
+  if(category==="storage")renderStorage();
   $("#estimateHostMemoryButton")&&$("#estimateHostMemoryButton").addEventListener("click",refreshHostMemoryEstimate);
   $("#testLocalServiceButton")&&$("#testLocalServiceButton").addEventListener("click",testService);
   $("#checkToolchainButton")&&$("#checkToolchainButton").addEventListener("click",checkToolchain);
