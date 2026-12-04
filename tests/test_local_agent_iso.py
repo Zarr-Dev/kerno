@@ -143,6 +143,12 @@ class IsoRecognitionTests(unittest.TestCase):
 
     def test_valid_bios_bootable_iso9660_is_recognized(self):
         make_iso(self.image)
+        raw = self.image.read_bytes()
+        self.assertEqual(raw[17 * 2048 + 71:17 * 2048 + 75], struct.pack("<I", 19))
+        self.assertEqual(raw[19 * 2048], 1)
+        self.assertEqual(raw[19 * 2048 + 30:19 * 2048 + 32], bytes((0x55, 0xAA)))
+        words = struct.unpack("<16H", raw[19 * 2048:19 * 2048 + 32])
+        self.assertEqual(sum(words) & 0xFFFF, 0)
         report = AGENT.inspect_iso_image(self.image)
         self.assertEqual(report["format"], "ISO9660")
         self.assertEqual(report["volumeId"], "KERNO TEST ISO")
