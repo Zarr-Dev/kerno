@@ -2567,7 +2567,7 @@ function renderTools(){
   categories.forEach(category=>{
     const button=document.createElement("button");button.type="button";
     button.className="tools-filter"+(activeToolCategory===category.id?" active":"");
-    button.textContent=category.label;button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
+    button.textContent=idLocale?(category.label||category.id):(category.labelEn||category.label||category.id);button.setAttribute("aria-pressed",String(activeToolCategory===category.id));
     button.onclick=()=>{activeToolCategory=category.id;activeToolPage=1;renderTools();};filters.append(button);
   });
   const query=activeToolSearch.trim().toLowerCase();
@@ -2599,7 +2599,7 @@ function renderTools(){
     const type=document.createElement("span");type.className="tools-asset-type";
     type.textContent=item.kind==="template"?"TEMPLATE":item.kind==="snippet"?"ASSEMBLY / CODE":item.kind==="guide"?(idLocale?"CATATAN BELAJAR":"LEARNING NOTE"):"REFERENCE";
     const category=document.createElement("span");category.className="tools-asset-category";
-    category.textContent=categories.find(entry=>entry.id===item.category)?.label||item.category;
+    const categoryEntry=categories.find(entry=>entry.id===item.category);category.textContent=categoryEntry?(idLocale?categoryEntry.label:(categoryEntry.labelEn||categoryEntry.label)):item.category;
     top.append(type,category);
     const title=document.createElement("h3");title.textContent=(idLocale?item.titleId:item.titleEn)||item.title;
     const summary=document.createElement("p");summary.textContent=(idLocale?item.summaryId:item.summaryEn)||item.summary||"";
