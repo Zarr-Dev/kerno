@@ -353,6 +353,31 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
 
     <section class="workspace-view hidden" id="buildWorkspace">
       <div class="build-layout">
+        <section class="iso-import-panel">
+          <div class="iso-import-heading">
+            <div>
+              <span class="section-kicker" data-i18n="isoImport.kicker">ISO INSPECTION & IMPORT</span>
+              <h2 data-i18n="isoImport.title">Inspect an existing OS ISO</h2>
+              <p data-i18n="isoImport.description">Select an ISO image to identify its ISO9660 volume, El Torito boot catalog, BIOS bootability, file inventory and checksum. A recognized image can be attached to this project and tested in QEMU.</p>
+            </div>
+            <span class="iso-import-limit">MAX 8 GiB</span>
+          </div>
+          <div class="iso-import-controls">
+            <div class="iso-import-file" id="isoImportSelectedFile" aria-live="polite">
+              <strong data-i18n="isoImport.noFile">No ISO selected</strong>
+              <small data-i18n="isoImport.fileHint">Choose a local .iso file. The file stays on your computer until you import it.</small>
+            </div>
+            <div class="iso-import-buttons">
+              <button class="quiet-button" id="chooseIsoImportButton" type="button" data-i18n="isoImport.choose">Choose ISO</button>
+              <button class="primary-button" id="importIsoButton" type="button" disabled data-i18n="isoImport.import">Recognize & import ISO</button>
+              <button class="quiet-button" id="launchImportedIsoButton" type="button" hidden data-i18n="isoImport.launch">Open Machine & boot ISO</button>
+            </div>
+          </div>
+          <div class="iso-import-report" id="isoImportReport" role="status" aria-live="polite">
+            <span class="iso-import-report-mark">i</span>
+            <div><strong data-i18n="isoImport.waitingTitle">Waiting for an ISO image</strong><p data-i18n="isoImport.waitingBody">Recognition will run in Kerno Local Service. The report separates a valid ISO9660 data image from a BIOS-bootable image.</p></div>
+          </div>
+        </section>
         <div class="build-overview"><span class="section-kicker" data-i18n="build.kicker">TOOLCHAIN NATIVE</span><h1 data-i18n="buildConfiguration">Build configuration</h1><p data-i18n="buildConfigurationDesc">Review the project target before invoking the connected native build service.</p><div class="build-config-grid"><div><span data-i18n="build.target">Target</span><strong id="buildTarget">x86_64</strong></div><div><span data-i18n="build.bootloader">Bootloader</span><strong id="buildBootloader">GRUB</strong></div><div><span data-i18n="build.language">Bahasa kernel</span><strong id="buildLanguage">C++</strong></div><div><span data-i18n="build.output">Format keluaran</span><strong>ISO / ELF</strong></div></div><div class="build-actions"><button class="primary-button" id="runBuildButton" data-i18n="build.run">Jalankan build native</button><button class="quiet-button" id="openSettingsFromBuild" data-i18n="build.configure">Konfigurasi toolchain</button></div><p class="build-disclaimer" data-i18n="build.disclaimer">Build hanya dinyatakan berhasil setelah layanan lokal mengembalikan artefak yang telah diverifikasi dan status proses yang sukses.</p></div>
         <div class="build-log-panel"><div class="log-heading"><strong data-i18n="build.events">AKTIVITAS BUILD</strong><span id="buildStateLabel" data-i18n="build.none">BELUM ADA BUILD</span></div><pre id="buildLog" data-i18n="build.empty">Belum ada build yang dijalankan.</pre><div id="buildHealthChecks" class="build-health-list" aria-live="polite"></div><div id="artifactDownloads" class="artifact-downloads"></div></div>
       </div>
@@ -363,6 +388,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <input type="file" id="sourceImportInput" hidden multiple>
   <input type="file" id="sourceFolderInput" hidden multiple webkitdirectory directory>
   <input type="file" id="projectFolderInput" hidden multiple webkitdirectory directory>
+  <input type="file" id="isoImportInput" hidden accept=".iso,application/x-iso9660-image,application/octet-stream">
   <div class="hidden" id="settingsScreenReturn"></div>
   <script type="module" src="./novnc-client.js"></script>
   <script src="./tools-catalog.js"></script>
