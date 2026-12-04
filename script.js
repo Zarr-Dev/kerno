@@ -643,8 +643,8 @@ function translate(){
   const locale=activeLocale(),copy=UI_COPY[locale]||UI_COPY.en;
   $$("[data-i18n]").forEach(node=>{const key=node.dataset.i18n,value=copy[key]??tr(key);if(value!==undefined&&value!==key)node.textContent=value;});
   $$("[data-i18n-aria]").forEach(node=>{const key=node.dataset.i18nAria,value=copy[key]??tr(key);if(value!==key)node.setAttribute("aria-label",value);});
-  $("[data-i18n-title]").forEach(node=>{const key=node.dataset.i18nTitle,value=copy[key]??tr(key);if(value!==key)node.setAttribute("title",value);});
-  $("[data-i18n-placeholder]").forEach(node=>{const key=node.dataset.i18nPlaceholder,value=copy[key]??tr(key);if(value!==key)node.setAttribute("placeholder",value);});
+  $$("[data-i18n-title]").forEach(node=>{const key=node.dataset.i18nTitle,value=copy[key]??tr(key);if(value!==key)node.setAttribute("title",value);});
+  $$("[data-i18n-placeholder]").forEach(node=>{const key=node.dataset.i18nPlaceholder,value=copy[key]??tr(key);if(value!==key)node.setAttribute("placeholder",value);});
   document.documentElement.lang=locale;
   document.documentElement.dir="ltr";
   document.title=copy["meta.title"]||"Kerno — Operating System Builder";
@@ -2647,7 +2647,7 @@ async function useToolAsset(id){
 function clearToolsSearch(){activeToolSearch="";const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
 function switchWorkspace(name){
   ["source","machine","tools","build"].forEach(view=>$("#"+view+"Workspace").classList.toggle("hidden",view!==name));
-  $(".workspace-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
+  $$(".workspace-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
   if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));
   if(name==="tools")renderTools();
   if(name==="build")renderBuild();
