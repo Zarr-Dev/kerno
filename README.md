@@ -35,6 +35,20 @@ The Project Hub now includes a guided Tutorial Center with nine stages: IDE orie
 
 The current course intentionally teaches the validated x86_64 + BIOS + GRUB + Multiboot2 target. The scaffold templates for other architectures are not yet validated native build paths.
 
+## Tools & Resource Library
+
+The **Tools** workspace provides an indexed, searchable reference library for OS development. The base catalogue and the expanded reference pack are loaded as separate files so new learning material can be added without coupling it to the IDE controller.
+
+The current catalogue contains **264 curated entries** across:
+- C/C++ and OS starter templates.
+- x86-64, AArch64 and RISC-V Assembly instruction references.
+- CPU registers, flags, control registers and architecture concepts.
+- Hardware and device references, including UART, interrupt controllers, PCI, DMA, IOMMU, storage and display.
+- BIOS, UEFI, GRUB, Multiboot2 and boot-image concepts.
+- Learning notes, checklists and official documentation links.
+
+The workspace displays 30 cards per page, with search and category filters. Local templates and notes can be added to the active project's source tree; code snippets can be inserted into the selected editor. External references are opened from their HTTPS source. The catalogue is curated rather than an imported 100,000-item corpus; processor and firmware details should always be checked against the linked primary manuals.
+
 ## Build health and ISO verification
 
 The editor provides syntax highlighting, indentation, snippets, completions and debounced structural diagnostics for unmatched brackets and unfinished strings/comments. JSON files also receive syntax validation. These lightweight editor checks are not a C/C++ compiler or a semantic language server: misspelled identifiers, type errors and target-specific issues are confirmed by the native compiler during a build. The Local Agent build pipeline reports explicit stages and health checks. Before registering an ISO artifact it validates:
