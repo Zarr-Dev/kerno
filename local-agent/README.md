@@ -78,7 +78,7 @@ Before registering an image, the service checks:
 - The default boot entry, platform ID and boot-image LBA.
 - A SHA-256 digest calculated during upload.
 
-When `xorriso` is available, the service also inventories file paths and extension counts. The import is limited to 8 GiB per image and checks free disk space before writing. Imported files are stored under `~/.kerno-local/artifacts` (Windows: `%USERPROFILE%\\.kerno-local\\artifacts`). A SHA-256-protected JSON registry record is stored beside each artifact. At Local Agent startup, records are restored only when the file remains inside the artifacts directory and its size and SHA-256 still match. The artifact endpoint can serve the registered image to the browser.
+When `xorriso` is available, the service also inventories file paths and extension counts. The import is limited to 8 GiB per image and checks free disk space before writing. Imported files are stored under `~/.kerno-local/artifacts` (Windows: `%USERPROFILE%\.kerno-local\artifacts`). A SHA-256-protected JSON registry record is stored beside each artifact. At Local Agent startup, records are restored only when the file remains inside the artifacts directory and its size and SHA-256 still match. The artifact endpoint can serve the registered image to the browser.
 
 A recognized ISO is not necessarily bootable. The current QEMU profile accepts imported images only when the image advertises a valid x86 BIOS El Torito boot entry. EFI-only and data-only images can be inspected but are not reported as BIOS-bootable. Importing an ISO does **not** decompile the operating system into C/C++/Assembly source; it registers the original image for inspection and QEMU testing. Native Kerno builds remain a separate source-to-ISO pipeline.
 
