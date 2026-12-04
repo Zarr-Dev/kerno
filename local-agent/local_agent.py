@@ -532,7 +532,7 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
             handle.seek(boot_catalog_lba * 2048)
             catalog = handle.read(2048)
             validation = catalog[:32]
-            if len(validation) == 32 and validation[0] == 1 and validation[30:32] == b"\\x55\\xaa":
+            if len(validation) == 32 and validation[0] == 1 and validation[30:32] == bytes((0x55, 0xAA)):
                 checksum = sum(struct.unpack_from("<H", validation, offset)[0] for offset in range(0, 32, 2)) & 0xFFFF
                 if checksum == 0:
                     boot_catalog_valid = True
