@@ -10,7 +10,7 @@ function assert(condition, message) {
 
 // A querySelector() call returns one Element. Never use it as a collection.
 const invalidCollectionCalls = script.match(
-  /(?<!\\$)\\$\\((["'][^"']+["'])\\)\\.(?:forEach|map|filter|reduce|some|every|find)\\s*\\(/g
+  /(?<!\$)\$\((["'][^"']+["'])\)\.(?:forEach|map|filter|reduce|some|every|find)\s*\(/g
 ) || [];
 assert(
   invalidCollectionCalls.length === 0,
