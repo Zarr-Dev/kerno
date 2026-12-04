@@ -184,7 +184,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
               <div><label class="field-label" for="kernelLanguageSelect" data-i18n="kernelLanguage">Kernel language</label><select class="text-field" id="kernelLanguageSelect"><option value="cpp">C++</option><option value="c">C</option></select></div>
               <div><label class="field-label" for="bootloaderSelect" data-i18n="bootloader">Bootloader</label><select class="text-field" id="bootloaderSelect"><option value="grub">GRUB</option><option value="uefi-app">UEFI application</option><option value="custom">Custom boot stage</option></select></div>
             </div>
-            <div class="wizard-target-notice" id="wizardTargetNotice" role="status" aria-live="polite"></div>
+            <div class="wizard-target-notice" id="wizardTargetNotice" role="status" aria-live="polite"></div><div class="wizard-error" id="wizardTargetError" role="status" aria-live="polite"></div>
           </section>
           <section class="wizard-panel hidden" data-wizard-panel="2">
             <span class="wizard-panel-index" data-i18n="wizard.panel.machine">STEP 03 · VIRTUAL HARDWARE</span>
@@ -204,14 +204,14 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
             </div>
             <label class="field-label" for="wizardNetwork" data-i18n="machine.network">Network</label>
             <select class="text-field" id="wizardNetwork"><option value="none">Disabled</option><option value="user">User-mode NAT</option></select>
-            <div class="wizard-inline-note" data-i18n="wizard.machineNote">QEMU runs on your own computer through Kerno Local Service. The web page does not run virtual machines by itself.</div>
+            <div class="wizard-inline-note" data-i18n="wizard.machineNote">QEMU runs on your own computer through Kerno Local Service. The web page does not run virtual machines by itself.</div><div class="wizard-error" id="wizardMachineError" role="status" aria-live="polite"></div>
           </section>
           <section class="wizard-panel hidden" data-wizard-panel="3">
             <span class="wizard-panel-index" data-i18n="wizard.panel.review">STEP 04 · FINAL CHECK</span>
             <h2 data-i18n="wizard.reviewHeading">Review your OS workspace</h2>
             <p class="wizard-panel-copy" data-i18n="wizard.reviewCopy">Check the project, target and first machine profile before creating the files.</p>
             <div class="wizard-review-grid" id="wizardReview"></div>
-            <div class="wizard-target-notice" id="wizardReviewSupport" role="status" aria-live="polite"></div>
+            <div class="wizard-target-notice" id="wizardReviewSupport" role="status" aria-live="polite"></div><div class="wizard-error" id="wizardReviewError" role="status" aria-live="polite"></div>
           </section>
           <div class="wizard-actions">
             <button class="quiet-button" id="wizardPrevButton" type="button" data-i18n="wizard.previous">Previous</button>
@@ -224,7 +224,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
         </section>
         <aside class="setup-aside wizard-aside">
           <div class="aside-title" data-i18n="wizard.aside">PROJECT STRUCTURE</div>
-          <div class="wizard-preview-caption" data-i18n="wizard.previewCaption">FILES THAT WILL BE CREATED</div>
+          <div class="wizard-preview-caption" data-i18n="wizard.previewCaption">FILES THAT WILL BE CREATED</div><span class="wizard-preview-count" id="wizardPreviewCount">— starter files</span>
           <pre id="scaffoldPreview">My First OS/
 ├── boot/
 ├── include/kernel/
@@ -234,7 +234,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
 └── kerno.project.json</pre>
           <div class="wizard-aside-divider"></div>
           <div class="wizard-preview-caption" data-i18n="wizard.nativeGate">NATIVE BUILD TARGET</div>
-          <div class="wizard-native-target"><strong>x86_64</strong><span>BIOS · GRUB · Multiboot2</span><small data-i18n="wizard.nativeTargetNote">Validated native ISO pipeline</small></div>
+          <div class="wizard-native-target"><strong id="wizardNativeTarget">x86_64 · BIOS · GRUB · Multiboot2</strong><small data-i18n="wizard.nativeTargetNote">Validated native ISO pipeline</small></div>
           <div class="aside-note"><span>i</span><p data-i18n="scaffoldNote">These are real editable source files. A validated boot image still requires a matching native toolchain and boot protocol.</p></div>
         </aside>
       </div>
