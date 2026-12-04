@@ -27,7 +27,7 @@ for (const snippet of [
   "async function launchImportedIso()",
   "renderArtifactDownload(result.artifact)",
   "Entry detected · QEMU test required",
-  "boot BIOS tersedia"
+  "Entry terdeteksi · perlu uji QEMU",
   'KernoLocalService.importIso(pendingIsoFile,state.project.id)',
   'requestPayload.buildArtifact=state.isoArtifact',
   '$(\"#chooseIsoImportButton\").onclick=',
