@@ -992,15 +992,17 @@ def start_qemu(payload: dict) -> dict:
     if not isinstance(qemu_cfg, dict):
         raise ValueError("QEMU machine configuration must be an object.")
     binary = executable(qemu_cfg.get("binary") or settings.get("qemuBinary"), "qemu-system-x86_64")
+    artifact_request = (payload.get("buildArtifact") or {}).get("id")
+    artifact_id = str(artifact_request or PROJECT_ARTIFACTS.get(project["id"]) or "")
     with STATE_LOCK:
         current = RUNTIME.get("process")
         if current and current.poll() is None:
-            if RUNTIME.get("project_id") == project["id"]:
+            if RUNTIME.get("project_id") == project["id"] and RUNTIME.get("artifact_id") == artifact_id:
                 return emulator_status()
+            if RUNTIME.get("project_id") == project["id"]:
+                raise RuntimeError("A QEMU machine is already running this project's different ISO artifact. Stop it before booting another image.")
             raise RuntimeError("A QEMU machine is already running. Stop it before starting another project.")
 
-    artifact_request = (payload.get("buildArtifact") or {}).get("id")
-    artifact_id = str(artifact_request or PROJECT_ARTIFACTS.get(project["id"]) or "")
     metadata = ARTIFACTS.get(artifact_id)
     if not metadata or metadata.get("project_id") != project["id"]:
         raise RuntimeError("No ISO built by this local service was found for this project. Run Build first.")
