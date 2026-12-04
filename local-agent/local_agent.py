@@ -73,7 +73,7 @@ def origin_allowed(origin: str) -> bool:
     hostname = (parsed.hostname or "").lower()
     # Vercel assigns a new deployment hostname on each preview. Restrict this
     # exception to the Kerno project in the owner's Vercel team domain only.
-    return bool(re.fullmatch(r"kerno-[a-z0-9-]+-zarr-devs-projects\\.vercel\\.app", hostname)) and parsed.port is None
+    return bool(re.fullmatch(r"kerno-[a-z0-9-]+-zarr-devs-projects\.vercel\.app", hostname)) and parsed.port is None
 
 for folder in (ROOT, BUILDS, ARTIFACTS_DIR, LOGS):
     folder.mkdir(parents=True, exist_ok=True)
@@ -514,7 +514,7 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
             raise RuntimeError("ISO9660 volume-space size exceeds the uploaded image length.")
 
         def decode_field(value: bytes) -> str:
-            return value.decode("ascii", errors="replace").strip(" \\x00")
+            return value.decode("ascii", errors="replace").strip(" \x00")
 
         volume_id = decode_field(primary[40:72])
         system_id = decode_field(primary[8:40])
