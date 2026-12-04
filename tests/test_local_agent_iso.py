@@ -130,6 +130,17 @@ class IsoImportApiTests(unittest.TestCase):
         self.assertTrue(Path(metadata["path"]).is_file())
         self.assertEqual(AGENT.PROJECT_ARTIFACTS["test-project-123"], artifact_id)
         self.assertEqual(AGENT.sha256_file(Path(metadata["path"])), result["artifact"]["sha256"])
+        self.assertTrue((AGENT.ARTIFACTS_DIR / (artifact_id + ".json")).is_file())
+
+        # Simulate a Local Agent process restart: the ISO and its verified
+        # project association must be recovered from the local registry.
+        AGENT.ARTIFACTS.clear()
+        AGENT.PROJECT_ARTIFACTS.clear()
+        registry = AGENT.restore_artifact_registry()
+        self.assertEqual(registry["restored"], 1)
+        self.assertIn(artifact_id, AGENT.ARTIFACTS)
+        self.assertEqual(AGENT.PROJECT_ARTIFACTS["test-project-123"], artifact_id)
+        self.assertEqual(AGENT.ARTIFACTS[artifact_id]["sha256"], result["artifact"]["sha256"])
 
 
 class IsoRecognitionTests(unittest.TestCase):
