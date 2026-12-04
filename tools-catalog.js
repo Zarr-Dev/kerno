@@ -41,7 +41,7 @@ kernel_idle:
 
 _start:
     cli
-    // Establish a valid stack before calling C/C++ code.
+    # Establish a valid stack before calling C/C++ code.
     // Replace this placeholder with a stack symbol from your linker script.
 1:
     hlt
