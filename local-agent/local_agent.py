@@ -1089,11 +1089,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_cors(self) -> None:
         origin = self.request_origin()
-        if origin in ALLOWED_ORIGINS:
+        if origin_allowed(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Kerno-Token")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Kerno-Token, X-Kerno-Filename, X-Kerno-Project-Id")
             self.send_header("Access-Control-Max-Age", "600")
             self.send_header("Access-Control-Allow-Private-Network", "true")
 
@@ -1112,8 +1112,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(403, {"message": "Kerno Local Service only accepts loopback Host headers."})
             return False
         origin = self.request_origin()
-        if origin and origin not in ALLOWED_ORIGINS:
-            self.send_json(403, {"message": "Origin is not in Kerno Local Service allow-list."})
+        if origin and not origin_allowed(origin):
+            self.send_json(403, {"message": "Origin is not allowed. Add this exact Kerno website origin to KERNO_ALLOWED_ORIGINS, then restart Kerno Local Service."})
             return False
         supplied = self.headers.get("X-Kerno-Token", "")
         if not supplied or not hmac.compare_digest(supplied, PAIRING_TOKEN):
@@ -1135,7 +1135,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         origin = self.request_origin()
-        if origin not in ALLOWED_ORIGINS or not self.valid_host_header():
+        if not origin_allowed(origin) or not self.valid_host_header():
             self.send_response(403)
             self.end_headers()
             return
@@ -1187,10 +1187,101 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_json(404, {"message": "Unknown Kerno Local Service endpoint."})
 
+    def receive_iso_import(self) -> None:
+        """Stream an ISO from the browser, validate it, and register it for this project."""
+        target: Path | None = None
+        try:
+            content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if content_type != "application/octet-stream":
+                raise ValueError("ISO upload must use application/octet-stream.")
+            raw_length = self.headers.get("Content-Length", "").strip()
+            if not raw_length.isdigit():
+                raise ValueError("ISO upload is missing a valid Content-Length header.")
+            length = int(raw_length)
+            if length < 17 * 2048:
+                raise ValueError("Selected file is too small to contain an ISO9660 volume descriptor.")
+            if length > MAX_ISO_IMPORT_BYTES:
+                self.send_json(413, {"status": "failed", "message": "ISO upload exceeds the 8 GiB local import limit."})
+                return
+            project_id = self.headers.get("X-Kerno-Project-Id", "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", project_id):
+                raise ValueError("A valid active Kerno project ID is required for ISO import.")
+            supplied_name = unquote(self.headers.get("X-Kerno-Filename", "imported-os.iso"))
+            display_name = safe_name(Path(supplied_name.replace("\\\\", "/")).name or "imported-os.iso")
+            free_bytes = shutil.disk_usage(ARTIFACTS_DIR).free
+            if free_bytes < length + 128 * 1024 * 1024:
+                self.send_json(507, {"status": "failed", "message": "Not enough free disk space for the ISO plus a 128 MiB safety margin."})
+                return
+            artifact_id = uuid.uuid4().hex
+            target = ARTIFACTS_DIR / ("import-" + artifact_id[:10] + "-" + display_name)
+            digest = hashlib.sha256()
+            remaining = length
+            with target.open("xb") as output:
+                while remaining:
+                    chunk = self.rfile.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise ValueError("ISO upload ended before the declared Content-Length was received.")
+                    output.write(chunk)
+                    digest.update(chunk)
+                    remaining -= len(chunk)
+            iso_sha256 = digest.hexdigest()
+            inventory_log: list[str] = []
+            report = inspect_iso_image(target, shutil.which("xorriso"), ARTIFACTS_DIR, inventory_log)
+            health_checks = [
+                {"stage": "ISO9660 recognition", "status": "passed", "detail": "Primary volume descriptor, sector size and volume descriptor terminator are valid."},
+                {"stage": "ISO file inventory", "status": "passed" if report["fileInventoryAvailable"] else "warning", "detail": report["inventoryNote"]},
+                {"stage": "El Torito BIOS bootability", "status": "passed" if report["bootableBios"] else "warning", "detail": report["bootabilityReason"]},
+                {"stage": "Artifact integrity", "status": "passed", "detail": "SHA-256 calculated while streaming the upload."},
+            ]
+            metadata = {
+                "id": artifact_id,
+                "project_id": project_id,
+                "kind": "imported-iso",
+                "name": display_name,
+                "path": str(target),
+                "size_bytes": length,
+                "sha256": iso_sha256,
+                "iso_report": report,
+                "health_checks": health_checks,
+                "created_at": time.time(),
+            }
+            with STATE_LOCK:
+                ARTIFACTS[artifact_id] = metadata
+                PROJECT_ARTIFACTS[project_id] = artifact_id
+            self.send_json(200, {
+                "status": "success",
+                "message": "ISO9660 image recognized and registered with the active project.",
+                "artifact": {
+                    "id": artifact_id,
+                    "name": display_name,
+                    "sizeBytes": length,
+                    "sha256": iso_sha256,
+                    "kind": "imported-iso",
+                    "downloadUrl": "/api/v1/artifacts/" + artifact_id,
+                },
+                "report": report,
+                "healthChecks": health_checks,
+            })
+        except ValueError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(400, {"status": "failed", "message": str(error)})
+        except RuntimeError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(422, {"status": "failed", "message": str(error)})
+        except OSError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(507, {"status": "failed", "message": "Could not store or read the ISO on this computer: " + str(error)})
+
     def do_POST(self) -> None:
         if not self.authorized():
             return
         path = urlparse(self.path).path
+        if path == "/api/v1/iso/import":
+            self.receive_iso_import()
+            return
         try:
             data = self.read_json()
             if path == "/api/v1/toolchain":
