@@ -4,7 +4,7 @@ const script=fs.readFileSync("script.js","utf8");
 const css=fs.readFileSync("styles.css","utf8");
 const readme=fs.readFileSync("README.md","utf8");
 function assert(value,message){if(!value)throw new Error(message);}
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const duplicates=[...new Set(ids.filter((id,index)=>ids.indexOf(id)!==index))];
 assert(!duplicates.length,"Duplicate HTML IDs: "+duplicates.join(", "));
 const required=[
@@ -13,7 +13,7 @@ const required=[
  "machineTypeSelect","machineCpuSelect","machineDisplaySelect","machineAccelerationSelect","machineNetworkSelect","connectLocalServiceButton","startQemuButton","stopQemuButton"
 ];
 for(const id of required)assert(ids.includes(id),"Missing OS builder control: "+id);
-const wizardSteps=[...html.matchAll(/data-wizard-panel="(\\d+)"/g)].map(match=>Number(match[1]));
+const wizardSteps=[...html.matchAll(/data-wizard-panel="(\d+)"/g)].map(match=>Number(match[1]));
 assert(wizardSteps.length===4&&wizardSteps.every((step,index)=>step===index),"The OS wizard must have four ordered steps (0–3).");
 for(const name of ["wizardText","wizardConfig","wizardNativeSupport","renderWizardPreview","renderWizardReview","validateWizardStep","setWizardStep","createProject"])
  assert(script.includes("function "+name+"(")||script.includes("async function "+name+"("),"Missing wizard function: "+name);
