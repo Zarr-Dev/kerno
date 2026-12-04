@@ -66,7 +66,26 @@ All routes require the X-Kerno-Token header. Browser origins are restricted to t
 - POST /api/v1/emulator/stop
 - GET /api/v1/artifacts/{artifact_id}
 
-## Build health and ISO integrity (Local Agent 0.3.0)
+## ISO inspection and import (Local Agent 0.4.0)
+
+The IDE can send an existing ISO image to the loopback service using the authenticated `POST /api/v1/iso/import` endpoint. The upload is streamed as raw `application/octet-stream` bytes; it is not converted to base64 or placed in the source manifest.
+
+Before registering an image, the service checks:
+- 2048-byte sector alignment and the ISO9660 Primary Volume Descriptor.
+- Both-endian volume-space size fields and the volume-descriptor terminator.
+- An El Torito boot record and validation catalog, including its checksum/signature.
+- The default boot entry, platform ID and boot-image LBA.
+- A SHA-256 digest calculated during upload.
+
+When `xorriso` is available, the service also inventories file paths and extension counts. The import is limited to 8 GiB per image and checks free disk space before writing. Imported files are stored under `~/.kerno-local/artifacts` (Windows: `%USERPROFILE%\\.kerno-local\\artifacts`). The browser can download the registered image from the Local Service artifact endpoint.
+
+A recognized ISO is not necessarily bootable. The current QEMU profile accepts imported images only when the image advertises a valid x86 BIOS El Torito boot entry. EFI-only and data-only images can be inspected but are not reported as BIOS-bootable. Importing an ISO does **not** decompile the operating system into C/C++/Assembly source; it registers the original image for inspection and QEMU testing. Native Kerno builds remain a separate source-to-ISO pipeline.
+
+### Local website origin policy
+
+The service accepts its explicit origin list and HTTPS deployment URLs matching this Kerno project's Vercel team domain. Other websites remain blocked. For a custom domain or local development origin, set `KERNO_ALLOWED_ORIGINS` to a comma-separated list of exact origins, then restart the service.
+
+## Build health and ISO integrity (Local Agent 0.4.0)
 
 Each native build returns phase-by-phase health checks. The builder verifies the ELF64 x86_64 executable and entry segment, Multiboot2 header structure, GRUB compatibility when `grub-file` is available, the staged boot files, ISO9660 descriptors, El Torito validation/catalog entries, and an SHA-256 digest. An ISO is registered for download only after the required validations pass.
 
