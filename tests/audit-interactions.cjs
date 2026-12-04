@@ -20,7 +20,9 @@ assert(
 
 for (const snippet of [
   "function renderMemory(){",
+  "function renderStorage(){",
   "const stackMiB=stackKiB/1024,reservedMiB=heap+stackMiB+1,availableMiB=ram-reservedMiB;",
+  "if(category===\"storage\")renderStorage();",
   '$("[data-tutorial-step]").forEach(card=>',
   '$$("#tutorialContents a").forEach((link,index)=>',
   'const targets=$$(".landing-section,.recent-section",$("#welcomeScreen"));',
