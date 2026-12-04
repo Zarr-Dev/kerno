@@ -33,10 +33,9 @@ for (const snippet of [
   "function insertToolSnippet(content)",
   "async function useToolAsset(id)",
   "if(name===\"tools\")renderTools()",
-  '$$("#toolsCategoryFilters")',
   '$("#toolsSearchInput").oninput='
 ]) {
-  assert(script.includes(snippet) || snippet === '$$("#toolsCategoryFilters")', "Missing Tools workspace behavior: " + snippet);
+  assert(script.includes(snippet), "Missing Tools workspace behavior: " + snippet);
 }
 for (const selector of [".machine-profile-actions", ".tools-catalog-grid", ".tools-asset-card", ".rename-project-button"]) {
   assert(css.includes(selector), "Missing layout rule: " + selector);
