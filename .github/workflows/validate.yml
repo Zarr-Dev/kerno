@@ -59,3 +59,6 @@ jobs:
 
       - name: Audit editor loading and diagnostics
         run: node tests/audit-editor.cjs
+
+      - name: Audit OS wizard and machine profiles
+        run: node tests/audit-machine-wizard.cjs
