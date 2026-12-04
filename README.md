@@ -47,7 +47,22 @@ The current catalogue contains **264 curated entries** across:
 - BIOS, UEFI, GRUB, Multiboot2 and boot-image concepts.
 - Learning notes, checklists and official documentation links.
 
-The workspace displays 30 cards per page, with search and category filters. Local templates and notes can be added to the active project's source tree; code snippets can be inserted into the selected editor. External references are opened from their HTTPS source. The catalogue is curated rather than an imported 100,000-item corpus; processor and firmware details should always be checked against the linked primary manuals.
+Every asset has an expandable **Details & location** panel. It identifies the file extension (for example `.cpp`, `.asm`, `.S`, `.ld`, `.h`, or `.md`), exact destination path, asset kind, source, and—where applicable—an Assembly example and architecture notes.
+
+Actions have explicit destinations:
+- **Create file / Create note:** copies the asset into the active Kerno project's virtual file tree. Open **Source → Project files** to find it at the exact path shown in the asset details. It is part of the project export; it is not silently saved to the browser's Downloads folder.
+- **Insert code:** inserts the snippet at the current editor selection/cursor. When no editor file is active, Kerno creates a new file at the fallback path shown in the asset details.
+- **Open documentation:** opens the original HTTPS source. It is an external reference, not an offline file copied into the project.
+
+The workspace displays 30 cards per page with search and category filters. The catalogue is curated rather than an imported 100,000-item corpus; processor and firmware details should always be checked against the linked primary manuals.
+
+## ISO inspection and import
+
+The **Build** workspace can also inspect an ISO that already exists on the user's computer through the authenticated Kerno Local Agent 0.4.0. The import is streamed to the local computer (8 GiB maximum), then recognized as an ISO9660 volume. The service reports the volume ID, sector size/count, El Torito catalog/platform/boot entry, checksum, and—when `xorriso` is installed—file paths and extension counts.
+
+A recognized ISO can be data-only, EFI-only or BIOS-bootable. Only a valid x86 BIOS El Torito default boot entry can be launched through the current BIOS-only QEMU profile. Imported files are stored in `~/.kerno-local/artifacts` (Windows: `%USERPROFILE%\\.kerno-local\\artifacts`); a local JSON registry record keeps the project association and verified SHA-256 across Local Agent restarts.
+
+Importing an ISO does **not** reverse-engineer it into editable C/C++/Assembly source. The import attaches the original image for inspection and QEMU testing. Kerno's **Native Build** action remains a separate pipeline that compiles the project's source into a new ISO.
 
 ## Build health and ISO verification
 
