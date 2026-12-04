@@ -24,6 +24,12 @@ assert(baseCount >= 60, "Base Tools catalog must retain its original curated ent
 assert(entries.length >= 200, "Expanded Tools library must contain at least 200 concrete records.");
 assert(new Set(ids).size === ids.length, "Combined Tools catalog IDs must be unique.");
 assert(entries.every(entry => entry.title && entry.category && entry.summary), "Every catalog entry needs a title, category and summary.");
+assert(context.KernoToolCatalogMeta?.totalCount === entries.length, "Catalog metadata must match the enriched catalog.");
+assert(entries.every(entry => entry.detailId && entry.detailEn && entry.fileExtension), "Every Tools asset must explain its category, language and file extension.");
+assert(entries.filter(entry => entry.category === "assembly" && entry.exampleCode).length >= 25, "Assembly references must expose concrete code examples.");
+assert(entries.some(entry => entry.filename === "kernel.cpp" && entry.fileExtension === ".cpp"), "C++ starter path/extension metadata is missing.");
+assert(entries.some(entry => entry.filename === "linker.ld" && entry.fileExtension === ".ld"), "Linker script path/extension metadata is missing.");
+assert(entries.some(entry => entry.url && entry.fileExtension === "external"), "External documentation must be identified separately from local files.");
 assert(categories.every(entry => entry.label && entry.labelEn), "Every Tools category must have Indonesian and English labels.");
 for (const category of ["templates", "assembly", "cpu", "hardware", "boot", "learning", "docs"]) {
   assert(categories.some(entry => entry.id === category), "Missing Tools category: " + category);
@@ -51,6 +57,8 @@ assert(baseTag >= 0 && expandedTag > baseTag && controllerTag > expandedTag,
 for (const snippet of [
   "function toolCatalog()",
   "function renderTools()",
+  "function toolAssetFilePath(item)",
+  "function renderToolAssetDetails(item,card,idLocale)",
   "function insertToolSnippet(content)",
   "async function useToolAsset(id)",
   "if(name===\"tools\")renderTools()",
@@ -64,7 +72,7 @@ for (const snippet of [
 ]) {
   assert(script.includes(snippet), "Missing Tools workspace behavior: " + snippet);
 }
-for (const selector of [".machine-profile-actions", ".tools-catalog-grid", ".tools-asset-card", ".tools-load-more-row", ".rename-project-button"]) {
+for (const selector of [".machine-profile-actions", ".tools-catalog-grid", ".tools-asset-card", ".tools-load-more-row", ".tools-asset-details", ".tools-detail-path", ".iso-import-panel", ".iso-import-report", ".rename-project-button"]) {
   assert(css.includes(selector), "Missing layout rule: " + selector);
 }
 assert(/\$\("#toolsSearchInput"\)\.oninput=/.test(script), "Tools search input must be interactive.");
