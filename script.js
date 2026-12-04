@@ -138,6 +138,37 @@ const UI_COPY = {
     "landing.footer.academy": "Academy",
     "landing.footer.repo": "GitHub",
     "landing.footer.docs": "Local Service guide",
+    "wizard.project": "Project",
+    "wizard.target": "Target",
+    "wizard.machine": "Machine",
+    "wizard.review": "Review",
+    "wizard.panel.project": "STEP 01 · PROJECT IDENTITY",
+    "wizard.panel.target": "STEP 02 · BOOT TARGET",
+    "wizard.panel.machine": "STEP 03 · VIRTUAL HARDWARE",
+    "wizard.panel.review": "STEP 04 · FINAL CHECK",
+    "wizard.projectHeading": "Name your operating system",
+    "wizard.projectCopy": "Choose a workspace name and the starting kernel foundation.",
+    "wizard.templateNote": "Templates generate editable starter files and documentation. They do not replace a native toolchain.",
+    "wizard.targetHeading": "Choose the platform",
+    "wizard.targetCopy": "Set the CPU architecture, firmware handoff, kernel language and boot loader.",
+    "wizard.machineHeading": "Set up your first machine",
+    "wizard.machineCopy": "These settings create the first saved QEMU profile. You can add more machine profiles inside the project.",
+    "wizard.machineNote": "QEMU runs on your own computer through Kerno Local Service. The web page does not run virtual machines by itself.",
+    "wizard.reviewHeading": "Review your OS workspace",
+    "wizard.reviewCopy": "Check the project, target and first machine profile before creating the files.",
+    "wizard.previous": "Previous",
+    "wizard.next": "Continue",
+    "wizard.previewCaption": "FILES THAT WILL BE CREATED",
+    "wizard.nativeGate": "NATIVE BUILD TARGET",
+    "wizard.nativeTargetNote": "Validated native ISO pipeline",
+    "machine.profiles": "SAVED MACHINE PROFILES",
+    "machine.chooseProfile": "Choose a virtual machine",
+    "machine.newProfile": "+ New profile",
+    "machine.profileSummary": "Profiles are saved with this OS project.",
+    "machine.duplicate": "Duplicate",
+    "machine.delete": "Delete",
+    "machine.profileName": "Profile name",
+    "machine.singleRuntime": "One QEMU guest runs at a time. Stop the current guest before changing profiles",
     "academy.header.back": "← Project Hub",
     "academy.header.label": "LEARNING PATH",
     "academy.header.level": "BEGINNER → BUILDER",
@@ -377,6 +408,37 @@ const UI_COPY = {
     "landing.footer.academy": "Akademi",
     "landing.footer.repo": "GitHub",
     "landing.footer.docs": "Panduan Local Service",
+    "wizard.project": "Proyek",
+    "wizard.target": "Target",
+    "wizard.machine": "Mesin",
+    "wizard.review": "Tinjau",
+    "wizard.panel.project": "LANGKAH 01 · IDENTITAS PROYEK",
+    "wizard.panel.target": "LANGKAH 02 · TARGET BOOT",
+    "wizard.panel.machine": "LANGKAH 03 · PERANGKAT KERAS VIRTUAL",
+    "wizard.panel.review": "LANGKAH 04 · PEMERIKSAAN AKHIR",
+    "wizard.projectHeading": "Beri nama sistem operasi",
+    "wizard.projectCopy": "Tentukan nama workspace dan fondasi awal kernel.",
+    "wizard.templateNote": "Template menghasilkan source awal dan dokumentasi yang dapat diedit. Toolchain native tetap diperlukan.",
+    "wizard.targetHeading": "Pilih platform",
+    "wizard.targetCopy": "Atur arsitektur CPU, firmware, bahasa kernel, dan bootloader.",
+    "wizard.machineHeading": "Siapkan mesin pertama",
+    "wizard.machineCopy": "Pengaturan ini membuat profil QEMU pertama. Profil mesin lain dapat ditambahkan setelah proyek dibuat.",
+    "wizard.machineNote": "QEMU berjalan di komputer kamu melalui Kerno Local Service. Situs web tidak menjalankan mesin virtual sendirian.",
+    "wizard.reviewHeading": "Periksa workspace OS",
+    "wizard.reviewCopy": "Periksa proyek, target, dan profil mesin pertama sebelum membuat berkas.",
+    "wizard.previous": "Sebelumnya",
+    "wizard.next": "Lanjutkan",
+    "wizard.previewCaption": "BERKAS YANG AKAN DIBUAT",
+    "wizard.nativeGate": "TARGET BUILD NATIVE",
+    "wizard.nativeTargetNote": "Pipeline ISO native tervalidasi",
+    "machine.profiles": "PROFIL MESIN TERSIMPAN",
+    "machine.chooseProfile": "Pilih mesin virtual",
+    "machine.newProfile": "+ Profil baru",
+    "machine.profileSummary": "Profil disimpan bersama proyek OS ini.",
+    "machine.duplicate": "Duplikasi",
+    "machine.delete": "Hapus",
+    "machine.profileName": "Nama profil",
+    "machine.singleRuntime": "QEMU hanya menjalankan satu guest pada satu waktu. Hentikan guest sebelum mengganti profil",
     "academy.header.back": "← Beranda proyek",
     "academy.header.label": "JALUR PEMBELAJARAN",
     "academy.header.level": "PEMULA → PEMBANGUN",
@@ -538,7 +600,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -1139,6 +1201,12 @@ f["docs/architecture.md"]=[
 ""
 ].join("\n");
 f["README.md"]="# "+c.name+"\n\nKerno kernel workspace. Review docs/architecture.md and validate the selected boot protocol before using native builds.\n";
+const templateGuide={
+ "kernel-text":"Text-kernel starter. Uses the current VGA text console and COM1 serial output as the first observable kernel interfaces.",
+ "kernel-framebuffer":"Framebuffer learning scaffold. The project keeps its validated text-console boot path; a working framebuffer driver and framebuffer handoff are not included yet.",
+ "kernel-minimal":"Minimal learning foundation. The starter keeps the small support modules required by the current native build pipeline, while leaving higher-level OS subsystems to the developer."
+};
+f["docs/starter-template.md"]="# Starter template: "+(template||"kernel-text")+"\n\n"+(templateGuide[template]||templateGuide["kernel-text"])+"\n\nThe native ISO build is currently validated only for x86_64 + BIOS + GRUB + Multiboot2.\n";
 return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
@@ -1178,18 +1246,72 @@ function saveProject(silent){
     return false;
   });
 }
+function wizardText(id,en){return activeLocale()==="id"?id:en;}
+function wizardConfig(){
+  const name=$("#projectNameInput").value.trim()||"New OS",c=configFor(name);
+  c.architecture=$("#architectureSelect").value;c.firmware=$("#firmwareSelect").value;c.kernelLanguage=$("#kernelLanguageSelect").value;c.bootloader=$("#bootloaderSelect").value;
+  c.memory.guestMiB=Number($("#guestMemoryInput").value)||512;c.qemu.vcpus=Number($("#cpuCountInput").value)||2;
+  c.qemu.machine=$("#wizardMachineType").value||"q35";c.qemu.cpuModel=$("#wizardCpuModel").value||"max";c.qemu.display=$("#wizardDisplay").value||"std";
+  c.qemu.acceleration=$("#wizardAcceleration").value||"auto";c.qemu.network=$("#wizardNetwork").value||"none";return c;
+}
+function wizardNativeSupport(c){return c.architecture==="x86_64"&&c.firmware==="bios"&&c.bootloader==="grub";}
+function renderWizardTarget(){
+  const c=wizardConfig(),supported=wizardNativeSupport(c),notice=$("#wizardTargetNotice");
+  if(notice){notice.classList.toggle("supported",supported);notice.classList.toggle("scaffold-only",!supported);
+    notice.textContent=supported?wizardText("Target ini siap untuk pipeline build native yang tervalidasi.","This target is ready for the validated native build pipeline."):
+      wizardText("Pilihan ini membuat scaffold pembelajaran. Build ISO native saat ini hanya mendukung x86_64 + BIOS + GRUB + Multiboot2.","This selection creates a learning scaffold. Native ISO builds currently support x86_64 + BIOS + GRUB + Multiboot2 only.");}
+  const isX86=["x86_64","i686"].includes(c.architecture),select=$("#wizardMachineType");
+  if(select){Array.from(select.options).forEach(option=>option.disabled=isX86?option.value==="virt":option.value!=="virt");if(isX86&&select.value==="virt")select.value="q35";if(!isX86)select.value="virt";}
+  const gate=$("#wizardNativeTarget");if(gate)gate.textContent=wizardNativeSupport(c)?"x86_64 · BIOS · GRUB · Multiboot2":c.architecture+" · "+c.firmware.toUpperCase()+" · "+c.bootloader.toUpperCase()+" · scaffold only";
+}
+function renderWizardPreview(){
+  const preview=$("#scaffoldPreview");if(!preview)return;const c=wizardConfig(),files=Object.keys(scaffold(c,$("#templateSelect").value)).sort();
+  preview.textContent=[c.name+"/",...files.map((path,index)=>(index===files.length-1?"└── ":"├── ")+path)].join("\n");
+  const count=$("#wizardPreviewCount");if(count)count.textContent=files.length+" "+wizardText("berkas awal","starter files");
+}
+function renderWizardReview(){
+  const c=wizardConfig(),host=$("#wizardReview"),support=$("#wizardReviewSupport");if(!host)return;host.innerHTML="";
+  const rows=[
+    [wizardText("Nama proyek","Project"),c.name],[wizardText("Template","Template"),$("#templateSelect").selectedOptions[0]?.textContent||$("#templateSelect").value],
+    [wizardText("Arsitektur","Architecture"),c.architecture],[wizardText("Firmware / Bootloader","Firmware / Bootloader"),c.firmware.toUpperCase()+" · "+c.bootloader.toUpperCase()],
+    [wizardText("Bahasa kernel","Kernel language"),c.kernelLanguage.toUpperCase()],[wizardText("Memori guest","Guest memory"),c.memory.guestMiB+" MiB"],
+    [wizardText("CPU virtual","Virtual CPUs"),c.qemu.vcpus+" vCPU"],[wizardText("Profil mesin pertama","Initial machine"),c.qemu.machine+" · "+c.qemu.cpuModel+" · "+c.qemu.display]
+  ];
+  rows.forEach(([label,value])=>{const card=document.createElement("div");card.className="wizard-review-card";const small=document.createElement("span");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);host.append(card);});
+  if(support){const native=wizardNativeSupport(c);support.classList.toggle("supported",native);support.classList.toggle("scaffold-only",!native);
+    support.textContent=native?wizardText("Build native tersedia setelah Local Service dan toolchain siap.","Native build is available after the Local Service and toolchain are ready."):
+      wizardText("Proyek akan dibuat sebagai scaffold. Pipeline ISO native belum mendukung kombinasi target ini.","The project will be created as a scaffold. The native ISO pipeline does not support this target combination yet.");}
+}
+function refreshWizard(){renderWizardTarget();renderWizardPreview();renderWizardReview();}
+function wizardError(step,message){
+  const ids=["wizardStepError","wizardTargetError","wizardMachineError","wizardReviewError"];ids.forEach(id=>{const node=$("#"+id);if(node)node.textContent="";});
+  const node=$("#"+ids[step]);if(node)node.textContent=message;
+}
+function validateWizardStep(step){
+  const c=wizardConfig();
+  if(step===0&&!validName($("#projectNameInput").value.trim())){wizardError(step,wizardText("Nama proyek wajib diisi: 1–48 karakter, gunakan huruf, angka, spasi, titik, tanda hubung, atau garis bawah.","Enter a project name (1–48 characters using letters, numbers, spaces, dots, dashes or underscores)."));return false;}
+  if(step===1&&(!["x86_64","i686","aarch64","riscv64"].includes(c.architecture)||!["bios","uefi"].includes(c.firmware)||!["grub","uefi-app","custom"].includes(c.bootloader))){wizardError(step,wizardText("Periksa kembali pilihan target.","Check the target selections."));return false;}
+  if(step===2){
+    if(!Number.isInteger(c.memory.guestMiB)||c.memory.guestMiB<64||c.memory.guestMiB>32768){wizardError(step,wizardText("RAM guest harus antara 64–32768 MiB.","Guest RAM must be between 64 and 32768 MiB."));return false;}
+    if(!Number.isInteger(c.qemu.vcpus)||c.qemu.vcpus<1||c.qemu.vcpus>32){wizardError(step,wizardText("CPU virtual harus antara 1–32.","Virtual CPUs must be between 1 and 32."));return false;}
+    if(["x86_64","i686"].includes(c.architecture)&&!["q35","pc"].includes(c.qemu.machine)){wizardError(step,wizardText("Arsitektur x86 harus menggunakan Q35 atau PC / i440FX.","x86 targets must use Q35 or PC / i440FX."));return false;}
+  }
+  wizardError(step,"");return true;
+}
+function setWizardStep(step,validate=true){
+  const next=Math.max(0,Math.min(3,Number(step)||0));if(validate&&next>state.wizardStep&&!validateWizardStep(state.wizardStep))return;state.wizardStep=next;
+  $(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
+  $(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
+  $("#wizardPrevButton").disabled=next===0;$("#wizardPrevButton").classList.toggle("hidden",next===0);$("#wizardNextButton").classList.toggle("hidden",next===3);$("#createProjectButton").classList.toggle("hidden",next!==3);
+  if(next===3)renderWizardReview();refreshWizardPreview();
+}
 function syncWizardDefaults(){
-  const s=state.settings;
-  $("#projectNameInput").value="My First OS";
-  $("#templateSelect").value=s.defaultTemplate||"kernel-text";
-  $("#architectureSelect").value=s.defaultArchitecture;
-  $("#firmwareSelect").value=s.defaultFirmware;
-  $("#bootloaderSelect").value=s.defaultBootloader;
-  $("#kernelLanguageSelect").value=s.defaultKernelLanguage;
-  $("#guestMemoryInput").value=s.guestMemoryMiB;
-  $("#cpuCountInput").value=s.qemuVcpus;
-  const arch=s.defaultArchitecture;
-  $("#scaffoldPreview").textContent=arch+" target\\n├── boot/\\n│   └── entry.asm\\n├── include/kernel/\\n├── src/\\n│   ├── kernel."+s.defaultKernelLanguage+"\\n│   ├── console."+s.defaultKernelLanguage+"\\n│   └── memory."+s.defaultKernelLanguage+"\\n├── linker.ld\\n└── kerno.project.json";
+  const s=state.settings;$("#projectNameInput").value="My First OS";$("#templateSelect").value=s.defaultTemplate||"kernel-text";$("#architectureSelect").value=s.defaultArchitecture;
+  $("#firmwareSelect").value=s.defaultFirmware;$("#bootloaderSelect").value=s.defaultBootloader;$("#kernelLanguageSelect").value=s.defaultKernelLanguage;
+  $("#guestMemoryInput").value=s.guestMemoryMiB;$("#cpuCountInput").value=s.qemuVcpus;
+  $("#wizardMachineType").value=["aarch64","riscv64"].includes(s.defaultArchitecture)?"virt":(s.qemuMachine==="pc"?"pc":"q35");
+  $("#wizardCpuModel").value=s.qemuCpuModel;$("#wizardDisplay").value=s.qemuDisplay;$("#wizardAcceleration").value=s.qemuAcceleration;$("#wizardNetwork").value=s.qemuNetwork;
+  state.wizardStep=0;wizardError(0,"");setWizardStep(0,false);refreshWizard();
 }
 function syncEditor(){if(!state.project||!state.activeFile)return;if(state.models[state.activeFile])state.project.files[state.activeFile]=state.models[state.activeFile].getValue();else if($("#plainEditor").style.display==="block")state.project.files[state.activeFile]=$("#plainEditor").value;}
 function renderEditor(){if(!state.project)return;const empty=!state.activeFile||!(state.activeFile in state.project.files);$("#editorEmpty").classList.toggle("hidden",!empty);if(empty){$("#editorBreadcrumb").textContent=activeLocale()==="id"?"Pilih file source":"No source file selected";$("#plainEditor").style.display="none";$("#editorLoading").classList.add("hidden");$("#editorEngineFallback").classList.add("hidden");return;}$("#editorBreadcrumb").textContent=state.activeFile;$("#languageMode").textContent=langLabel(state.activeFile);const model=state.editor&&window.monaco?ensureModel(state.activeFile):null;if(state.editor&&model){if(state.editor.getModel()!==model)state.editor.setModel(model);$("#plainEditor").style.display="none";}else{$("#plainEditor").value=state.project.files[state.activeFile];$("#plainEditor").style.display="block";}}
