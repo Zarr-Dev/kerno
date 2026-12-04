@@ -2595,19 +2595,29 @@ function renderToolAssetDetails(item,card,idLocale){
     pathValue.textContent=path;
   }
   const extValue=document.createElement("span");extValue.className="tools-detail-extension";
-  extValue.textContent=item.url?(idLocale?"Tautan HTTPS · ekstensi file mengikuti sumber":"HTTPS reference · file extension is determined by the source"):extension;
+  extValue.textContent=item.url?(idLocale?"Tautan HTTPS · file unduhan mengikuti sumber":"HTTPS reference · downloaded file type follows the source"):(item.fileExtension||extension);
   const kind=document.createElement("span");kind.className="tools-detail-kind";
   kind.textContent=(item.kind||"reference").toUpperCase()+" · "+(item.source||"Kerno local");
-  const explanation=document.createElement("p");explanation.textContent=destination;
+  const explanation=document.createElement("p");explanation.textContent=(idLocale?item.storageHintId:item.storageHintEn)||destination;
+  const architectureDetail=document.createElement("p");architectureDetail.textContent=(idLocale?item.detailId:item.detailEn)||"";
   detail.append(heading,pathLabel,pathValue,extValue,kind,explanation);
-  const snippet=(idLocale?item.contentId:item.contentEn)||item.content;
-  if(snippet){
+  if(architectureDetail.textContent)detail.append(architectureDetail);
+  const example=item.exampleCode||((item.kind==="template"||item.kind==="snippet")?item.content:"");
+  const notes=(idLocale?item.contentId:item.contentEn)||item.content||"";
+  if(example){
     const codeTitle=document.createElement("span");codeTitle.className="tools-detail-label";
-    codeTitle.textContent=idLocale?"Isi / contoh kode":"Content / code example";
-    const pre=document.createElement("pre");pre.className="tools-detail-code";pre.textContent=String(snippet).slice(0,1800);
-    if(String(snippet).length>1800){const more=document.createElement("small");more.className="tools-detail-truncated";more.textContent=idLocale?"Pratinjau dipotong; berkas yang dibuat akan berisi isi lengkap.":"Preview truncated; the created project file contains the full content.";detail.append(codeTitle,pre,more);}
-    else detail.append(codeTitle,pre);
-  }else if(item.url){
+    codeTitle.textContent=idLocale?"Contoh kode":"Code example";
+    const pre=document.createElement("pre");pre.className="tools-detail-code";pre.textContent=String(example).slice(0,1800);
+    detail.append(codeTitle,pre);
+    if(String(example).length>1800){const more=document.createElement("small");more.className="tools-detail-truncated";more.textContent=idLocale?"Pratinjau dipotong; file proyek berisi isi lengkap.":"Preview truncated; the project file contains the full content.";detail.append(more);}
+  }
+  if(notes&&notes!==example){
+    const notesTitle=document.createElement("span");notesTitle.className="tools-detail-label";
+    notesTitle.textContent=item.kind==="guide"?(idLocale?"Catatan belajar":"Learning note"):(idLocale?"Penjelasan referensi":"Reference notes");
+    const pre=document.createElement("pre");pre.className="tools-detail-code tools-detail-notes";pre.textContent=String(notes).slice(0,1800);
+    detail.append(notesTitle,pre);
+  }
+  if(item.url){
     const source=document.createElement("a");source.href=item.url;source.target="_blank";source.rel="noopener noreferrer";
     source.className="tools-detail-source";source.textContent=idLocale?"Buka dokumentasi sumber ↗":"Open source documentation ↗";detail.append(source);
   }
