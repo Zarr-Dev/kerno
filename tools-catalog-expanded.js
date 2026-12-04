@@ -256,7 +256,124 @@
   ];
   docs.forEach(item=>additions.push(item));
 
+  const instructionExamples = {
+    "x86-mov":"BITS 64\\nmov rax, rbx             ; copy the value in RBX to RAX\\n",
+    "x86-lea":"BITS 64\\nlea rax, [rbx + rcx*4]  ; calculate an address; do not read memory\\n",
+    "x86-add":"BITS 64\\nmov rax, 40\\nadd rax, 2               ; RAX = 42\\n",
+    "x86-sub":"BITS 64\\nmov rax, 42\\nsub rax, 2               ; RAX = 40\\n",
+    "x86-cmp":"BITS 64\\ncmp rax, 0\\nje .is_zero\\n",
+    "x86-test":"BITS 64\\ntest rax, rax\\njnz .nonzero             ; inspect zero/non-zero state\\n",
+    "x86-and":"BITS 64\\nand rax, 0x0F            ; keep the low four bits\\n",
+    "x86-or":"BITS 64\\nor rax, 0x80             ; set bit 7\\n",
+    "x86-xor":"BITS 64\\nxor eax, eax             ; clear EAX (32-bit write zero-extends RAX)\\n",
+    "x86-shl":"BITS 64\\nshl rax, 1               ; shift left by one bit\\n",
+    "x86-shr":"BITS 64\\nshr rax, 1               ; logical right shift\\n",
+    "x86-sar":"BITS 64\\nsar rax, 1               ; arithmetic right shift\\n",
+    "x86-push":"BITS 64\\npush rbp\\nmov rbp, rsp\\n; restore the frame before returning\\n",
+    "x86-pop":"BITS 64\\npop rbp\\nret\\n",
+    "x86-call":"BITS 64\\ncall kernel_log\\nret\\n",
+    "x86-ret":"BITS 64\\nret                       ; return to the saved caller address\\n",
+    "x86-jmp":"BITS 64\\n.loop:\\n    pause\\n    jmp .loop\\n",
+    "x86-jcc":"BITS 64\\ncmp rax, rbx\\nje .equal\\njne .different\\n",
+    "x86-cmovcc":"BITS 64\\ncmp rax, rbx\\ncmovl rax, rbx            ; copy RBX when signed-less condition is true\\n",
+    "x86-setcc":"BITS 64\\ncmp rax, rbx\\nsetne al                 ; AL = 1 when values differ\\n",
+    "x86-cpuid":"BITS 64\\nxor eax, eax             ; leaf 0: vendor string and max basic leaf\\ncpuid\\n; result is returned in EAX, EBX, ECX and EDX\\n",
+    "x86-pause":"BITS 64\\n.spin:\\n    pause\\n    cmp byte [ready], 1\\n    jne .spin\\n",
+    "x86-hlt":"BITS 64\\n.idle:\\n    hlt\\n    jmp .idle                ; kernel idle loop after interrupt state is configured\\n",
+    "x86-cli":"BITS 64\\n; privileged kernel code only: preserve/restore interrupt state around a critical section\\ncli\\n; critical section\\nsti\\n",
+    "x86-sti":"BITS 64\\n; privileged kernel code only: enable maskable interrupts after IDT and handlers are ready\\nsti\\n",
+    "x86-lgdt":"BITS 64\\n; gdt_descriptor must point to a correctly sized GDT descriptor table\\nlgdt [gdt_descriptor]\\n",
+    "x86-lidt":"BITS 64\\n; idt_descriptor must point to a correctly initialized IDT\\nlidt [idt_descriptor]\\n",
+    "x86-mov-cr":"BITS 64\\n; privileged read of the current page-table root\\nmov rax, cr3\\n",
+    "x86-syscall":"BITS 64\\n; example shape only: user-mode syscall ABI must match the kernel entry implementation\\nmov eax, 1\\nsyscall\\n",
+    "a64-mov":"mov x0, #42               // put an immediate value in X0\\n",
+    "a64-add":"add x0, x1, x2            // X0 = X1 + X2\\n",
+    "a64-ldr":"ldr x0, [x1]              // load 64 bits from the address in X1\\n",
+    "a64-str":"str x0, [x1]              // store X0 at the address in X1\\n",
+    "a64-b":"b kernel_idle             // unconditional PC-relative branch\\n",
+    "a64-bl":"bl kernel_log             // call; return address is saved in X30/LR\\n",
+    "a64-ret":"ret                       // return using X30/LR by default\\n",
+    "a64-svc":"svc #0                    // request a synchronous supervisor call\\n",
+    "a64-wfi":"idle_loop:\\nwfi\\nb idle_loop                // wait for an interrupt/event, then check work\\n",
+    "riscv-addi":"addi a0, zero, 42         # set argument register a0 to 42\\n",
+    "riscv-add":"add a0, a1, a2            # a0 = a1 + a2\\n",
+    "riscv-lw":"lw a0, 0(sp)              # load a 32-bit word from the stack\\n",
+    "riscv-sw":"sw a0, 0(sp)              # store a 32-bit word at the stack address\\n",
+    "riscv-beq":"beq a0, a1, equal          # branch when a0 equals a1\\n",
+    "riscv-jal":"jal ra, kernel_log        # call and save return address in ra\\n",
+    "riscv-ecall":"ecall                     # request service from the execution environment\\n",
+    "template-pci-header":"#include <stdint.h>\\nstruct pci_function {\\n    uint16_t vendor_id, device_id;\\n    uint8_t bus, slot, function;\\n};\\n",
+    "template-uart-header":"#include <stdint.h>\\nvoid uart16550_init(uintptr_t base, uint32_t clock_hz, uint32_t baud);\\nint uart16550_putc(char ch);\\n",
+    "template-paging-header":"#include <stdint.h>\\n#define PAGE_SIZE 4096u\\nint paging_map(uint64_t virtual_address, uint64_t physical_address, uint64_t flags);\\n"
+  };
+  const categoryDetails = {
+    assembly:{
+      id:"Referensi instruksi Assembly. Path catatan lokal disimpan di docs/references/assembly/*.md; contoh memakai sintaks arsitektur yang tercantum pada kartu.",
+      en:"Assembly instruction reference. Local notes are stored under docs/references/assembly/*.md; examples use the architecture syntax named by the card."
+    },
+    cpu:{
+      id:"Catatan arsitektur/register CPU. Gunakan bersama ABI, manual vendor, dan dokumentasi privilege level; file lokal berada di docs/references/cpu/*.md.",
+      en:"CPU architecture/register notes. Use with the ABI, vendor manuals and privilege-level documentation; local files live under docs/references/cpu/*.md."
+    },
+    hardware:{
+      id:"Referensi perangkat/platform. Periksa sumber alamat MMIO/PIO, vendor ID, alignment, interrupt dan aturan cache sebelum menulis driver; catatan ada di docs/references/hardware/*.md.",
+      en:"Device/platform reference. Check MMIO/PIO addresses, vendor IDs, alignment, interrupts and cache rules before writing a driver; notes are stored under docs/references/hardware/*.md."
+    },
+    boot:{
+      id:"Catatan firmware dan boot protocol. Bootable ISO, struktur partisi, konfigurasi firmware dan isi initrd adalah hal yang berbeda; catatan ada di docs/references/boot/*.md.",
+      en:"Firmware and boot-protocol notes. Bootable ISOs, partition layouts, firmware configuration and initrd contents are separate concerns; notes are stored under docs/references/boot/*.md."
+    },
+    learning:{
+      id:"Materi belajar dan checklist. File Markdown dibuat di docs/learning/ agar mudah dibaca dan dikembangkan bersama proyek.",
+      en:"Learning notes and checklists. Markdown files are created under docs/learning/ so they can evolve with the project."
+    },
+    templates:{
+      id:"Template yang dapat diedit. Klik Buat berkas untuk menyalin isi ke path proyek yang ditampilkan pada detail kartu.",
+      en:"Editable starter template. Choose Create file to copy its contents to the project path shown in the card details."
+    },
+    docs:{
+      id:"Dokumentasi eksternal. Tombol membuka sumber HTTPS aslinya; Kerno tidak mengunduh atau menyimpan salinan situs secara otomatis.",
+      en:"External documentation. The action opens the original HTTPS source; Kerno does not automatically download or mirror the website."
+    }
+  };
   const existing = Array.isArray(globalThis.KernoToolCatalog) ? globalThis.KernoToolCatalog : [];
+  const ids = new Set(existing.map(item=>item.id));
+  const unique = additions.filter(item=>!ids.has(item.id));
+  const combined = [...existing, ...unique].map(item=>{
+    const path = item.filename || "";
+    const last = path.split("/").pop() || "";
+    const dot = last.lastIndexOf(".");
+    const extension = item.url ? "external" : dot > 0 ? last.slice(dot).toLowerCase() : "(no extension)";
+    const details = categoryDetails[item.category] || {};
+    return Object.freeze(Object.assign({}, item, {
+      fileExtension:extension,
+      exampleCode:instructionExamples[item.id] || "",
+      detailId:details.id || "",
+      detailEn:details.en || "",
+      storageHintId:item.url
+        ?"Sumber eksternal; halaman dibuka dari alamat resminya."
+        :item.kind==="snippet"
+          ?"Sisipkan ke file yang sedang aktif di editor, atau buat file baru menggunakan path cadangan."
+          :"Salin ke root proyek pada path yang tercantum; berkas menjadi bagian dari project tree.",
+      storageHintEn:item.url
+        ?"External source; the original page is opened at its official URL."
+        :item.kind==="snippet"
+          ?"Insert into the active editor file, or create a new file using the fallback path."
+          :"Copied into the project root at the listed path; the file becomes part of the project tree."
+    }));
+  });
+  globalThis.KernoToolCatalog = Object.freeze(combined);
+  globalThis.KernoToolCategories = Object.freeze([
+    {id:"all",label:"Semua",labelEn:"All"},
+    {id:"templates",label:"Template",labelEn:"Templates"},
+    {id:"assembly",label:"Assembly",labelEn:"Assembly"},
+    {id:"cpu",label:"CPU & Register",labelEn:"CPU & Registers"},
+    {id:"hardware",label:"Hardware",labelEn:"Hardware"},
+    {id:"boot",label:"Boot & Firmware",labelEn:"Boot & Firmware"},
+    {id:"learning",label:"Materi",labelEn:"Learning"},
+    {id:"docs",label:"Dokumentasi",labelEn:"Documentation"}
+  ]);
+
   const ids = new Set(existing.map(item=>item.id));
   const unique = additions.filter(item=>!ids.has(item.id));
   globalThis.KernoToolCatalog = Object.freeze([...existing, ...unique]);
