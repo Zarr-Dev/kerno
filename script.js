@@ -643,7 +643,8 @@ function translate(){
   const locale=activeLocale(),copy=UI_COPY[locale]||UI_COPY.en;
   $$("[data-i18n]").forEach(node=>{const key=node.dataset.i18n,value=copy[key]??tr(key);if(value!==undefined&&value!==key)node.textContent=value;});
   $$("[data-i18n-aria]").forEach(node=>{const key=node.dataset.i18nAria,value=copy[key]??tr(key);if(value!==key)node.setAttribute("aria-label",value);});
-  $$("[data-i18n-title]").forEach(node=>{const key=node.dataset.i18nTitle,value=copy[key]??tr(key);if(value!==key)node.setAttribute("title",value);});
+  $("[data-i18n-title]").forEach(node=>{const key=node.dataset.i18nTitle,value=copy[key]??tr(key);if(value!==key)node.setAttribute("title",value);});
+  $("[data-i18n-placeholder]").forEach(node=>{const key=node.dataset.i18nPlaceholder,value=copy[key]??tr(key);if(value!==key)node.setAttribute("placeholder",value);});
   document.documentElement.lang=locale;
   document.documentElement.dir="ltr";
   document.title=copy["meta.title"]||"Kerno — Operating System Builder";
@@ -774,8 +775,16 @@ async function createProjectFile(rawPath,content){
   if(position>=0)order.splice(position+1,0,path);else order.push(path);
   if(!state.tabs.includes(path))state.tabs.push(path);
   openFile(path);
+  const previousActive=anchor;
   const saved=await saveProject(true);
-  if(!saved){delete state.project.files[path];state.project.fileOrder=order.filter(item=>item!==path);state.tabs=state.tabs.filter(item=>item!==path);renderTree();return null;}
+  if(!saved){
+    delete state.project.files[path];
+    state.project.fileOrder=order.filter(item=>item!==path);
+    state.tabs=state.tabs.filter(item=>item!==path);
+    state.activeFile=previousActive&&state.project.files[previousActive]!==undefined?previousActive:null;
+    renderTree();renderTabs();renderEditor();
+    return null;
+  }
   return path;
 }
 function starterSourceContent(path){
