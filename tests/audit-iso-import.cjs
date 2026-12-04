@@ -25,6 +25,9 @@ for (const snippet of [
   "function renderIsoImportReport(report,artifact)",
   "async function importSelectedIso()",
   "async function launchImportedIso()",
+  "renderArtifactDownload(result.artifact)",
+  "Entry detected · QEMU test required",
+  "boot BIOS tersedia"
   'KernoLocalService.importIso(pendingIsoFile,state.project.id)',
   'requestPayload.buildArtifact=state.isoArtifact',
   '$(\"#chooseIsoImportButton\").onclick=',
