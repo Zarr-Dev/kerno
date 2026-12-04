@@ -1637,8 +1637,65 @@ async function createSourceFile(){
   if(created)notify("Berkas berhasil dibuat",created+(created!==normalizePath(requested)?" · nama disesuaikan agar tidak duplikat":""));
 }
 function binaryPath(p){return /\.(iso|elf|bin|o|a|so|dll|exe|png|jpe?g|gif|webp|ico|pdf|mp3|mp4|woff2?|ttf)$/i.test(p);}
-async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(Array.isArray(data.machines))state.project.machines=data.machines;if(data.activeMachineId)state.project.activeMachineId=data.activeMachineId;if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
-async function importMany(list,strip){const files=Array.from(list||[]);let n=0,skip=0,total=fileSize(state.project);const root=files.length&&files.every(f=>f.webkitRelativePath)&&files.map(f=>f.webkitRelativePath.split("/")[0]).every(x=>x===files[0].webkitRelativePath.split("/")[0])?files[0].webkitRelativePath.split("/")[0]:"";for(const f of files){try{if(/\.(zip|kerno)$/i.test(f.name)){const r=await importZip(f);n+=r.n;skip+=r.skip;continue;}let p=f.webkitRelativePath||f.name;if(strip&&root)p=p.split("/").slice(1).join("/");p=normalizePath(p);if(!p||binaryPath(p)||f.size>FILE_LIMIT||total+f.size>PROJECT_LIMIT){skip++;continue;}state.project.files[p]=await f.text();total+=f.size;n++;}catch(_){skip++;}}if(n){const next=Object.keys(state.project.files).find(x=>!state.tabs.includes(x));if(next)openFile(next);renderTree();renderTabs();await saveProject(true);}notify(n+" file(s) imported",skip?skip+" item(s) skipped due to type/path/size limits.":"Project updated.");}
+async function importZip(file){
+  const Zip=await loadJSZip(),zip=await Zip.loadAsync(file);
+  let n=0,skip=0,total=fileSize(state.project);
+  const originalOrder=ensureProjectFileOrder(state.project).slice(),newPaths=[];
+  const entries=[];zip.forEach((path,entry)=>{if(!entry.dir)entries.push([path,entry]);});
+  for(const [raw,entry] of entries){
+    const path=normalizePath(raw);
+    if(!path||binaryPath(path)||path==="KernoProject.json"){skip++;continue;}
+    const content=await entry.async("string"),size=new Blob([content]).size;
+    if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}
+    if(state.project.files[path]===undefined)newPaths.push(path);
+    total+=size;state.project.files[path]=content;n++;
+  }
+  let archiveOrder=[];
+  const manifestFile=zip.file("KernoProject.json");
+  if(manifestFile){
+    try{
+      const data=JSON.parse(await manifestFile.async("string"));
+      if(data.config)state.project.config=Object.assign(state.project.config,data.config);
+      if(Array.isArray(data.machines))state.project.machines=data.machines;
+      if(data.activeMachineId)state.project.activeMachineId=data.activeMachineId;
+      if(data.name)state.project.name=data.name;
+      if(Array.isArray(data.fileOrder))archiveOrder=data.fileOrder.filter(path=>typeof path==="string");
+    }catch(_){}
+  }
+  const newSet=new Set(newPaths),orderedAdditions=[];
+  archiveOrder.forEach(path=>{if(newSet.has(path)&&!orderedAdditions.includes(path))orderedAdditions.push(path);});
+  newPaths.forEach(path=>{if(!orderedAdditions.includes(path))orderedAdditions.push(path);});
+  state.project.fileOrder=[...originalOrder.filter(path=>state.project.files[path]!==undefined),...orderedAdditions];
+  ensureProjectFileOrder(state.project);
+  return {n,skip};
+}
+async function importMany(list,strip){
+  const files=Array.from(list||[]);let n=0,skip=0,total=fileSize(state.project);
+  const root=files.length&&files.every(file=>file.webkitRelativePath)&&files.map(file=>file.webkitRelativePath.split("/")[0]).every(name=>name===files[0].webkitRelativePath.split("/")[0])?files[0].webkitRelativePath.split("/")[0]:"";
+  const added=[];
+  for(const file of files){
+    try{
+      if(/\.(zip|kerno)$/i.test(file.name)){
+        const result=await importZip(file);n+=result.n;skip+=result.skip;continue;
+      }
+      let path=file.webkitRelativePath||file.name;
+      if(strip&&root)path=path.split("/").slice(1).join("/");
+      path=normalizePath(path);
+      if(!path||binaryPath(path)||file.size>FILE_LIMIT||total+file.size>PROJECT_LIMIT){skip++;continue;}
+      const existed=state.project.files[path]!==undefined;
+      state.project.files[path]=await file.text();total+=file.size;n++;
+      if(!existed)added.push(path);
+    }catch(_){skip++;}
+  }
+  const order=ensureProjectFileOrder(state.project);
+  added.forEach(path=>{if(!order.includes(path))order.push(path);});
+  if(n){
+    const next=Object.keys(state.project.files).find(path=>!state.tabs.includes(path));
+    if(next)openFile(next);
+    renderTree();renderTabs();await saveProject(true);
+  }
+  notify(n+" file(s) imported",skip?skip+" item(s) skipped due to type/path/size limits.":"Project updated.");
+}
 function exportFile(){if(!state.project||!state.activeFile)return;syncEditor();download(new Blob([state.project.files[state.activeFile]],{type:"text/plain;charset=utf-8"}),state.activeFile.split("/").pop());notify("Source file exported",state.activeFile);}
 async function exportProject(){if(!state.project)return;syncEditor();const manifest={format:"kerno-project",version:2,id:state.project.id,name:state.project.name,config:state.project.config,machines:state.project.machines||[],activeMachineId:state.project.activeMachineId||null,fileOrder:ensureProjectFileOrder(state.project),files:state.project.files,createdAt:state.project.createdAt,exportedAt:new Date().toISOString()};let Zip;try{Zip=await loadJSZip();}catch(_){download(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),safeName(state.project.name)+".kerno-project.json");notify("ZIP library unavailable","A JSON project manifest was exported instead.");return;}const z=new Zip();Object.entries(state.project.files).forEach(([p,v])=>z.file(p,v));z.file("KernoProject.json",JSON.stringify(manifest,null,2));download(await z.generateAsync({type:"blob",compression:"DEFLATE"}),safeName(state.project.name)+".kerno.zip");notify("Project archive exported",Object.keys(state.project.files).length+" files included.");}
 function cleanProjectFiles(files){const out={};let size=0;Object.entries(files).forEach(([raw,text])=>{const p=normalizePath(raw);if(!p||binaryPath(p)||typeof text!=="string")return;const n=new Blob([text]).size;if(n>FILE_LIMIT||size+n>PROJECT_LIMIT)return;size+=n;out[p]=text;});return out;}
