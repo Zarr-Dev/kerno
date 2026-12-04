@@ -2252,20 +2252,79 @@ async function refreshHostMemoryEstimate(){
 }
 async function exportAll(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",name:p.name,config:p.config,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
+const MAX_MACHINE_PROFILES=8;
+function nextVncPort(project){const used=new Set((project.machines||[]).map(p=>Number(p.qemu&&p.qemu.vncPort)));for(let port=5901;port<=5999;port++)if(!used.has(port))return port;return 5901;}
+function createDefaultMachineProfiles(config){
+ const source=Object.assign({},config.qemu||{}),x86=["x86_64","i686"].includes(config.architecture),machine=x86?(["q35","pc"].includes(source.machine)?source.machine:"q35"):"virt";
+ return [
+  {id:makeId(),name:"Development machine",description:"Main development profile",memoryMiB:Number(config.memory&&config.memory.guestMiB)||512,qemu:Object.assign({},source,{machine,display:source.display||"std",vcpus:Number(source.vcpus)||2,cpuModel:source.cpuModel||"max",acceleration:source.acceleration||"auto",network:source.network||"none",vncPort:5901})},
+  {id:makeId(),name:x86?"Legacy PC":"Compatibility profile",description:"Low-resource compatibility testing",memoryMiB:256,qemu:Object.assign({},source,{machine:x86?"pc":"virt",display:"std",vcpus:1,cpuModel:"qemu64",acceleration:"tcg",network:"none",vncPort:5902})},
+  {id:makeId(),name:"Headless test",description:"Minimal guest without a graphical display",memoryMiB:128,qemu:Object.assign({},source,{machine,display:"none",vcpus:1,cpuModel:"Nehalem",acceleration:"tcg",network:"none",vncPort:5903})}
+ ];
+}
+function ensureMachineProfiles(project){
+ if(!project||!project.config)return [];
+ if(!Array.isArray(project.machines)||!project.machines.length)project.machines=createDefaultMachineProfiles(project.config);
+ project.machines=project.machines.slice(0,MAX_MACHINE_PROFILES).map((profile,index)=>{
+  const old=profile&&typeof profile==="object"?profile:{},qemu=Object.assign({},project.config.qemu||{},old.qemu||{}),x86=["x86_64","i686"].includes(project.config.architecture);
+  if(x86&&!["q35","pc"].includes(qemu.machine))qemu.machine="q35";if(!x86)qemu.machine="virt";
+  return {id:String(old.id||makeId()),name:String(old.name||("Machine "+(index+1))).slice(0,32),description:String(old.description||"Saved QEMU hardware profile").slice(0,100),memoryMiB:Number.isInteger(Number(old.memoryMiB))?Math.max(64,Math.min(32768,Number(old.memoryMiB))):Number((project.config.memory||{}).guestMiB)||512,qemu:Object.assign({vcpus:2,machine:x86?"q35":"virt",display:"std",cpuModel:"max",acceleration:"auto",network:"none",vncPort:5901},qemu)};
+ });
+ if(!project.activeMachineId||!project.machines.some(p=>p.id===project.activeMachineId))project.activeMachineId=project.machines[0].id;
+ syncMachineProfileToConfig(project);return project.machines;
+}
+function activeMachineProfile(){if(!state.project)return null;const p=ensureMachineProfiles(state.project);return p.find(m=>m.id===state.project.activeMachineId)||p[0]||null;}
+function syncMachineProfileToConfig(project){
+ if(!project||!Array.isArray(project.machines))return;const active=project.machines.find(p=>p.id===project.activeMachineId)||project.machines[0];if(!active)return;
+ project.config.qemu=Object.assign({},project.config.qemu||{},active.qemu||{});
+ project.config.memory=Object.assign({},project.config.memory||{},{guestMiB:Number(active.memoryMiB)||512});project.activeMachineId=active.id;
+}
+function selectMachineProfile(id){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan guest QEMU sebelum mengganti profil mesin.","Stop the QEMU guest before switching machine profiles."),"error");return;}
+ if(!state.project.machines.some(p=>p.id===id))return;state.project.activeMachineId=id;syncMachineProfileToConfig(state.project);
+ saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+function renderMachineProfiles(){
+ const host=$("#machineProfilesList");if(!host||!state.project)return;const profiles=ensureMachineProfiles(state.project);host.innerHTML="";
+ profiles.forEach(profile=>{
+  const card=document.createElement("button");card.type="button";card.className="machine-profile-card"+(profile.id===state.project.activeMachineId?" active":"");card.disabled=!!state.qemuRunning&&profile.id!==state.project.activeMachineId;
+  const top=document.createElement("span");top.className="machine-profile-card-top";const title=document.createElement("strong");title.textContent=profile.name;
+  const tag=document.createElement("small");tag.textContent=profile.id===state.project.activeMachineId?wizardText("AKTIF","ACTIVE"):wizardText("PROFIL","PROFILE");top.append(title,tag);
+  const specs=document.createElement("span");specs.className="machine-profile-card-specs";specs.textContent=(profile.qemu.machine||"q35")+" · "+profile.memoryMiB+" MiB · "+(profile.qemu.vcpus||1)+" vCPU";
+  const desc=document.createElement("span");desc.className="machine-profile-card-sub";desc.textContent=profile.description||"Saved QEMU profile";card.append(top,specs,desc);card.onclick=()=>selectMachineProfile(profile.id);host.append(card);
+ });
+ const summary=$("#machineProfileSummary");if(summary)summary.textContent=profiles.length+" "+wizardText("profil disimpan dalam proyek ini","profiles saved in this project")+(state.qemuRunning?" · "+wizardText("guest sedang berjalan","guest running"):"");
+ $("#machineNewProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDuplicateProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDeleteProfileButton").disabled=!!state.qemuRunning||profiles.length<=1;
+}
 function renderMachine(){
-  if(!state.project)return;
-  const config=state.project.config;
-  const qemu=config.qemu||{};
-  const diagnostics=config.diagnostics||{};
-  $("#machineArchitecture").textContent=config.architecture||"unknown";
-  $("#machineType").textContent=qemu.machine||"q35";
-  $("#machineMemory").textContent=((config.memory||{}).guestMiB||512)+" MiB";
-  $("#machineCpus").textContent=qemu.vcpus||2;
-  $("#machineDisplaySpec").textContent=qemu.display==="std"?"Standard VGA":qemu.display==="virtio"?"Virtio GPU":"Headless";
-  $("#machineCpuModel").textContent=qemu.cpuModel||"max";
-  $("#machineAcceleration").textContent=({auto:"Automatic",kvm:"KVM",whpx:"WHPX",tcg:"Software TCG"})[qemu.acceleration||"auto"];
-  $("#machineNetwork").textContent=qemu.network==="user"?"User-mode NAT":"Disabled";
-  $("#machineSerialBackend").textContent=diagnostics.serialBackend==="null"?"Disabled":"File capture";
+ if(!state.project)return;const project=state.project,config=project.config,diagnostics=config.diagnostics||{},profile=activeMachineProfile();if(!profile)return;const qemu=profile.qemu||{};
+ $("#machineArchitecture").textContent=config.architecture||"unknown";$("#machineSerialBackend").textContent=diagnostics.serialBackend==="null"?"Disabled":"File capture";
+ $("#machineProfileNameInput").value=profile.name;$("#machineMemoryInput").value=profile.memoryMiB;$("#machineVcpusInput").value=qemu.vcpus||2;
+ $("#machineTypeSelect").value=qemu.machine||"q35";$("#machineCpuSelect").value=qemu.cpuModel||"max";$("#machineDisplaySelect").value=qemu.display||"std";
+ $("#machineAccelerationSelect").value=qemu.acceleration||"auto";$("#machineNetworkSelect").value=qemu.network||"none";
+ const locked=!!state.qemuRunning;["#machineProfileNameInput","#machineMemoryInput","#machineVcpusInput","#machineTypeSelect","#machineCpuSelect","#machineDisplaySelect","#machineAccelerationSelect","#machineNetworkSelect"].forEach(id=>$(id).disabled=locked);renderMachineProfiles();
+}
+function machineProfileChanged(){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan QEMU sebelum mengubah konfigurasi profil.","Stop QEMU before editing a machine profile."),"error");renderMachine();return;}
+ const profile=activeMachineProfile();if(!profile)return;const name=$("#machineProfileNameInput").value.trim(),memory=Number($("#machineMemoryInput").value),vcpus=Number($("#machineVcpusInput").value);
+ if(!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$/.test(name)||!Number.isInteger(memory)||memory<64||memory>32768||!Number.isInteger(vcpus)||vcpus<1||vcpus>32){notify(wizardText("Konfigurasi mesin tidak valid","Invalid machine configuration"),wizardText("Nama profil, RAM, atau jumlah vCPU berada di luar batas yang diizinkan.","The profile name, RAM or vCPU count is outside the allowed range."),"error");renderMachine();return;}
+ const x86=["x86_64","i686"].includes(state.project.config.architecture),machine=$("#machineTypeSelect").value;
+ if((x86&&!["q35","pc"].includes(machine))||(!x86&&machine!=="virt")){notify(wizardText("Jenis mesin tidak cocok","Machine type mismatch"),wizardText("Pilih Q35 atau PC untuk x86; target lain menggunakan scaffold Virt.","Choose Q35 or PC for x86; other targets use the Virt scaffold."),"error");renderMachine();return;}
+ profile.name=name;profile.memoryMiB=memory;profile.qemu=Object.assign({},profile.qemu,{vcpus,machine,cpuModel:$("#machineCpuSelect").value,display:$("#machineDisplaySelect").value,acceleration:$("#machineAccelerationSelect").value,network:$("#machineNetworkSelect").value});
+ syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+function addMachineProfile(duplicate=false){
+ if(!state.project)return;if(state.qemuRunning){notify(wizardText("Mesin sedang berjalan","Machine is running"),wizardText("Hentikan guest sebelum mengelola profil mesin.","Stop the guest before managing machine profiles."),"error");return;}
+ const profiles=ensureMachineProfiles(state.project);if(profiles.length>=MAX_MACHINE_PROFILES){notify(wizardText("Batas profil tercapai","Profile limit reached"),"Maximum "+MAX_MACHINE_PROFILES+" profiles per project.");return;}
+ const current=activeMachineProfile(),port=nextVncPort(state.project),n=profiles.length+1;
+ const profile={id:makeId(),name:duplicate?(current.name+" Copy").slice(0,32):"Machine "+n,description:duplicate?"Copy of "+current.name:"Additional QEMU hardware profile",memoryMiB:current?current.memoryMiB:512,qemu:Object.assign({},current&&current.qemu||{},{vncPort:port})};
+ profiles.push(profile);state.project.activeMachineId=profile.id;syncMachineProfileToConfig(state.project);saveProject(true).then(()=>{renderMachine();renderBuild();renderMemory();});
+}
+async function deleteMachineProfile(){
+ if(!state.project||state.qemuRunning)return;const profiles=ensureMachineProfiles(state.project);if(profiles.length<=1)return;
+ if(state.settings.confirmDestructive&&!await confirmInApp(wizardText("Profil mesin ini akan dihapus dari proyek.","This machine profile will be removed from the project."),wizardText("Hapus profil mesin?","Delete machine profile?")))return;
+ const index=profiles.findIndex(p=>p.id===state.project.activeMachineId);profiles.splice(Math.max(0,index),1);state.project.activeMachineId=profiles[Math.max(0,index-1)]?.id||profiles[0].id;syncMachineProfileToConfig(state.project);
+ await saveProject(true);renderMachine();renderBuild();renderMemory();
 }
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
