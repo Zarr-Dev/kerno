@@ -19,7 +19,9 @@ assert(
 );
 
 for (const snippet of [
-  '$$("[data-tutorial-step]").forEach(card=>',
+  "function renderMemory(){",
+  "const stackMiB=stackKiB/1024,reservedMiB=heap+stackMiB+1,availableMiB=ram-reservedMiB;",
+  '$("[data-tutorial-step]").forEach(card=>',
   '$$("#tutorialContents a").forEach((link,index)=>',
   'const targets=$$(".landing-section,.recent-section",$("#welcomeScreen"));',
   '$$("[data-tutorial-step]").forEach(card=>observer.observe(card));',
