@@ -606,7 +606,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,isoArtifact:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null,isoArtifact:null,isoReport:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
   if(requested==="id"||requested==="en")return requested;
@@ -1277,7 +1277,7 @@ return f;
 }
 function validName(x){return /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(x);}
 async function createProject(){
-  state.isoArtifact=null;
+  state.isoArtifact=null;state.isoReport=null;
   for(let step=0;step<3;step++)if(!validateWizardStep(step)){setWizardStep(step,false);return;}
   const c=wizardConfig(),name=c.name,template=$("#templateSelect").value;if(!validName(name)){setWizardStep(0,false);return;}
   state.settings.defaultArchitecture=c.architecture;state.settings.defaultFirmware=c.firmware;state.settings.defaultBootloader=c.bootloader;
@@ -1638,7 +1638,7 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){state.isoArtifact=null;ensureProjectFileOrder(state.project);show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(){state.isoArtifact=null;state.isoReport=null;ensureProjectFileOrder(state.project);show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
 async function createSourceFile(){
   if(!state.project)return;
@@ -3086,7 +3086,7 @@ async function importSelectedIso(){
   button.disabled=true;chooser.disabled=true;button.textContent=activeLocale()==="id"?"Mengunggah & memeriksa…":"Uploading & inspecting…";
   showIsoImportReport(activeLocale()==="id"?"Memeriksa ISO di komputer ini":"Inspecting ISO on this computer",activeLocale()==="id"?"File dialirkan ke Kerno Local Service. Validasi format dan boot catalog dilakukan di komputer host.":"The file is streamed to Kerno Local Service. Format and boot-catalog validation run on the host computer.","info");
   try{
-    if(!state.localConnected&&!await testService())throw new Error(activeLocale()==="id"?"Hubungkan Kerno Local Service sebelum mengimpor ISO.":"Connect Kerno Local Service before importing an ISO.");
+    if(!state.localConnected&&!await testService()){showIsoImportReport(activeLocale()==="id"?"Local Service belum terhubung":"Local Service is not connected",localServiceGuidance(new Error("Cannot reach Kerno Local Service.")),"error");return;}
     KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
     const result=await KernoLocalService.importIso(pendingIsoFile,state.project.id);
     if(!result.report||!result.artifact)throw new Error("The Local Agent returned an incomplete ISO report.");
@@ -3146,7 +3146,7 @@ async function nativeBuild(bootAfter){
       $("#buildStateLabel").textContent="CHECKSUM MISSING";
       throw Error("The Local Agent did not return a valid SHA-256 checksum for the ISO.");
     }
-    state.isoArtifact=result.artifact;
+    state.isoArtifact=result.artifact;state.isoReport=null;$("#launchImportedIsoButton").hidden=true;
     notify("Native build completed",result.artifact.name||"Artifact returned by Kerno Local Service.");
     $("#buildLog").textContent+="Verified artifact: "+(result.artifact.name||"unnamed")+" ("+Number(result.artifact.sizeBytes||0)+" bytes)\\n";
     renderArtifactDownload(result.artifact);
@@ -3335,6 +3335,10 @@ $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
 $("#toolsSearchInput").oninput=event=>{activeToolSearch=event.target.value||"";activeToolPage=1;renderTools();};
 $("#toolsSearchClear").onclick=clearToolsSearch;
 $("#toolsLoadMoreButton").onclick=()=>{activeToolPage++;renderTools();};
+$("#chooseIsoImportButton").onclick=()=>$("#isoImportInput").click();
+$("#isoImportInput").onchange=event=>{const file=event.target.files&&event.target.files[0];event.target.value="";setPendingIsoFile(file);if(file)showIsoImportReport(activeLocale()==="id"?"File dipilih · menunggu pemeriksaan":"File selected · awaiting inspection",activeLocale()==="id"?"Tekan Kenali & impor ISO untuk memvalidasi struktur sebenarnya di Local Agent.":"Select Recognize & import ISO to validate the actual structure in Local Agent.","info");};
+$("#importIsoButton").onclick=importSelectedIso;
+$("#launchImportedIsoButton").onclick=launchImportedIso;
 $$(".workspace-nav-item").forEach(b=>b.onclick=()=>switchWorkspace(b.dataset.workspace));
 $("#connectLocalServiceButton").onclick=connectService;$("#startQemuButton").onclick=startQemu;$("#stopQemuButton").onclick=stopQemu;$("#clearSerialButton").onclick=()=>$("#serialOutput").textContent="";
 $("#machineNewProfileButton").onclick=()=>addMachineProfile(false);$("#machineDuplicateProfileButton").onclick=()=>addMachineProfile(true);$("#machineDeleteProfileButton").onclick=deleteMachineProfile;
