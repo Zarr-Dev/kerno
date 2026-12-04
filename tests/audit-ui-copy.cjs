@@ -21,7 +21,7 @@ if(enStart<0||idStart<0||msStart<0)throw new Error("English/Indonesian locale fa
 const legacy={en:langBlock.slice(enStart,idStart),id:langBlock.slice(idStart,msStart)};
 for(const locale of ["en","id"])for(const key of keys){
   if(typeof copy[locale]?.[key]==="string"&&copy[locale][key].trim())continue;
-  if(!legacy[locale].includes(key+":"))throw new Error("Missing "+locale+" translation: "+key);
+  if(!legacy[locale].includes(key+":")&&!legacy[locale].includes("\\""+key+"\\":"))throw new Error("Missing "+locale+" translation: "+key);
 }
 const headerKeys=["landing.brand.aria","landing.brand.tagline","landing.nav.aria","landing.nav.platform","landing.nav.workflow","landing.nav.academy","landing.nav.openFolder","landing.nav.theme","landing.nav.themeTitle"];
 for(const locale of ["en","id"])for(const key of headerKeys)if(typeof copy[locale]?.[key]!=="string")throw new Error("Missing "+locale+" header translation: "+key);
