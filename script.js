@@ -3085,6 +3085,9 @@ function renderIsoImportReport(report,artifact){
     [activeLocale()==="id"?"Jumlah sektor":"Sector count",Number(report.sectorCount||0).toLocaleString()],
     [activeLocale()==="id"?"Jumlah file":"File count",report.fileInventoryAvailable?Number(report.fileCount||0).toLocaleString():(activeLocale()==="id"?"Belum dipindai":"Not scanned")],
     [activeLocale()==="id"?"Boot catalog":"Boot catalog",report.elToritoCatalogValid?(report.elToritoPlatform||"Valid"):"Not valid / absent"],
+    [activeLocale()==="id"?"Boot image LBA":"Boot image LBA",report.bootImageLba==null?"—":String(report.bootImageLba)],
+    [activeLocale()==="id"?"Virtual sector dimuat":"Virtual load sectors",report.bootImageSectorCount512==null?"—":String(report.bootImageSectorCount512)+" × 512 B"],
+    [activeLocale()==="id"?"Ukuran load image":"Boot image load size",report.bootImageBytes==null?"—":formatBytes(report.bootImageBytes)],
     [activeLocale()==="id"?"Boot BIOS":"BIOS boot",report.bootableBios?(activeLocale()==="id"?"Entry terdeteksi · perlu uji QEMU":"Entry detected · QEMU test required"):(activeLocale()==="id"?"Entry tidak tersedia":"Entry not available")]
   ];
   fields.forEach(([label,value])=>{const cell=document.createElement("div"),key=document.createElement("small"),val=document.createElement("strong");key.textContent=label;val.textContent=String(value);cell.append(key,val);summary.append(cell);});
