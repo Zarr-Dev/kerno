@@ -1697,7 +1697,7 @@ async function renderSettings(category){
     ?[["virt","virt · generic ARM/RISC-V"]]
     :[["q35","q35 · modern PC"],["pc","pc · legacy PC"]];
   const displayItems=[["std","Standard VGA"],["virtio","Virtio GPU"],["none","Headless / serial only"]];
-  const accelerationItems=[["auto","Automatic"],["kvm","KVM · Linux"],["whpx","WHPX · Windows"],["tcg","TCG · software"]];
+  const accelerationItems=[["auto","Automatic · host-aware"],["kvm","KVM · Linux"],["whpx","WHPX · Windows"],["hvf","Hypervisor.framework · macOS"],["tcg","TCG · software"]];
   const languageItems=[["auto",activeLocale()==="id"?"Deteksi otomatis":"Detect automatically"],["id","Bahasa Indonesia"],["en","English"]];
   let html="";
 
@@ -1817,6 +1817,7 @@ async function renderSettings(category){
       row("C cross compiler","Separate C compiler for .c translation units.",input("cCompiler","text"))+
       row("Linker","Target ELF linker.",input("linker","text"))+
       row("GRUB ISO builder","Usually grub-mkrescue.",input("isoBuilder","text"))+
+      row("xorriso","ISO image backend required by grub-mkrescue.",input("xorriso","text"))+
       row("objcopy","Optional ELF conversion and inspection tool.",input("objcopy","text"))+
       row("readelf","ELF metadata inspection utility.",input("readelf","text"))
     );
@@ -2693,6 +2694,10 @@ async function runBuildPreflight(silent,requireQemu){
     const detail=ready?((tool.version||"Terdeteksi")+(tool.path?" · "+tool.path:"")):"Tool tidak ditemukan. Periksa nama executable dan PATH di komputer host.";
     add(label,ready,detail);
   });
+  [["cCompiler","C compiler ABI"],["crossCompiler","C++ compiler ABI"]].forEach(([key,label])=>{
+    const tool=tools[key],abi=tool&&tool.abi;
+    add(label,!!(tool&&tool.available&&abi&&abi.compatible),abi?((abi.target||"unknown")+" · "+abi.detail):"Target ABI belum dapat diverifikasi.");
+  });
   if(requireQemu){
     const qemu=tools.qemu,ready=!!(qemu&&qemu.available);
     add("QEMU emulator",ready,ready?"QEMU ditemukan untuk proses boot guest.":"QEMU belum ditemukan. Instal QEMU atau jalankan Build tanpa boot otomatis.");
@@ -3040,17 +3045,22 @@ async function checkToolchain(){
     const tools=Object.entries(result.tools||{});
     const available=tools.filter(([,value])=>value&&value.available);
     const missing=tools.filter(([,value])=>!value||!value.available);
-    host.textContent=available.length+" available · "+missing.length+" missing";
+    const incompatible=tools.filter(([,value])=>value&&value.available&&value.abi&&!value.abi.compatible);
+    host.textContent=available.length+" found · "+missing.length+" missing · "+incompatible.length+" ABI mismatch";
     const details=document.createElement("div");details.className="toolchain-results";
     tools.forEach(([name,value])=>{
       const line=document.createElement("div");line.className="toolchain-result-row";
       const label=document.createElement("strong");label.textContent=name;
       const status=document.createElement("span");
-      status.textContent=value&&value.available?"Available · "+(value.version||value.path||"detected"):"Missing · "+((value&&value.command)||"not configured");
-      status.className=value&&value.available?"tool-found":"tool-missing";
+      const badAbi=value&&value.abi&&!value.abi.compatible;
+      status.textContent=!value||!value.available?"Missing · "+((value&&value.command)||"not configured"):badAbi?"Found · incompatible ABI "+(value.abi.target||"unknown"):"Available · "+(value.version||value.path||"detected");
+      status.className=value&&value.available&&!badAbi?"tool-found":"tool-missing";
       line.append(label,status);details.append(line);
     });
-    host.append(details);
+    const qemuInfo=result.qemuCapabilities||{},hostInfo=result.host||{},whpx=result.windowsHypervisor||{};
+    const meta=document.createElement("p");meta.className="setting-note";
+    meta.textContent="Host: "+(hostInfo.system||"unknown")+" · QEMU accelerators: "+((qemuInfo.accelerators||[]).join(", ")||"not reported")+" · Machine types: "+((qemuInfo.machineTypes||[]).join(", ")||"not reported")+(hostInfo.system==="Windows"?" · WHPX: "+(whpx.enabled===true?"enabled":whpx.enabled===false?"disabled":"unknown"):"");
+    details.append(meta);host.append(details);
   }catch(error){host.textContent="Unavailable · "+error.message;}
 }
 
@@ -3075,8 +3085,11 @@ async function scanHostPc(){
     host.append(grid);
     const heading=document.createElement("h4");heading.className="host-tools-heading";heading.textContent="Detected native tools";host.append(heading);
     const tools=document.createElement("div");tools.className="host-tool-chips";
-    Object.entries(data.toolchain||{}).forEach(([name,tool])=>{const chip=document.createElement("span");chip.className="host-tool-chip "+(tool&&tool.available?"available":"missing");chip.textContent=name+(tool&&tool.available?" · ready":" · missing");chip.title=tool&&tool.path?tool.path:(tool&&tool.command)||name;tools.append(chip);});
-    host.append(tools);status.textContent="Host scan completed";
+    Object.entries(data.toolchain||{}).forEach(([name,tool])=>{const compatible=!(tool&&tool.abi)||tool.abi.compatible;const ready=!!(tool&&tool.available&&compatible);const chip=document.createElement("span");chip.className="host-tool-chip "+(ready?"available":"missing");chip.textContent=name+(ready?" · ready":tool&&tool.available?" · ABI mismatch":" · missing");chip.title=tool&&tool.abi?tool.abi.detail:(tool&&tool.path?tool.path:(tool&&tool.command)||name);tools.append(chip);});
+    host.append(tools);
+    const details=data.toolchainDetails||{},caps=details.qemuCapabilities||{},whpx=details.windowsHypervisor||{};
+    const qemuLine=document.createElement("p");qemuLine.className="setting-note";qemuLine.textContent="QEMU accelerators: "+((caps.accelerators||[]).join(", ")||"not reported")+" · machine types: "+((caps.machineTypes||[]).join(", ")||"not reported")+(data.system==="Windows"?" · WHPX: "+(whpx.enabled===true?"enabled":whpx.enabled===false?"disabled":"unknown"):"");host.append(qemuLine);
+    status.textContent="Host scan completed";
     notify("PC diagnostics completed",String(data.system||"Host")+" · "+String(data.logicalCpus||"")+" logical CPUs");
   }catch(error){host.textContent="Host scan unavailable · "+error.message;status.textContent="Service unavailable";notify("PC diagnostics unavailable",error.message,"error");}
 }
