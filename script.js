@@ -2772,6 +2772,8 @@ function localServiceGuidance(error){
     return activeLocale()==="id"?"Local Agent merespons, tetapi token pairing salah/kedaluwarsa. Salin ulang token dari terminal Local Agent.":"The Local Agent responded, but the pairing token is invalid or outdated. Copy the current token from its terminal.";
   if(error&&error.status===403)
     return activeLocale()==="id"?"Local Agent menolak origin website ini. Restart Local Agent versi 0.4.0 atau tambahkan origin Kerno yang tepat ke KERNO_ALLOWED_ORIGINS.":"The Local Agent rejected this website origin. Restart Local Agent 0.4.0 or add this exact Kerno origin to KERNO_ALLOWED_ORIGINS.";
+  if(error&&error.status===404)
+    return activeLocale()==="id"?"Endpoint impor ISO tidak tersedia pada Local Agent yang sedang berjalan. Perbarui folder local-agent dari repository Kerno, hentikan proses lama, lalu jalankan kembali start-local-agent.bat atau start-local-agent.sh.":"The running Local Agent does not provide the ISO import endpoint. Update the local-agent folder from the Kerno repository, stop the old process, and restart start-local-agent.bat or start-local-agent.sh.";
   if(/cannot reach|failed to fetch|networkerror/i.test(message))
     return activeLocale()==="id"
       ?"Tidak ada respons dari "+url+". Pastikan Local Agent sedang berjalan pada komputer yang membuka browser. Jika terminal sudah aktif, perbarui/restart Local Agent 0.4.0 agar aturan CORS preview Kerno terbaru diterapkan."
@@ -2895,6 +2897,10 @@ function showDisplay(value){
 }
 async function startQemu(){
   if(!state.project)return;
+  if(state.isoArtifact&&state.isoArtifact.kind==="imported-iso"&&(!state.isoReport||!state.isoReport.bootableBios)){
+    notify(activeLocale()==="id"?"ISO tidak dapat boot melalui BIOS":"ISO cannot boot through BIOS",activeLocale()==="id"?"Image dikenali, tetapi katalog boot El Torito x86 BIOS tidak valid/tersedia. Pilih image BIOS bootable atau bangun ISO native Kerno.":"The image is recognized, but a valid x86 BIOS El Torito boot entry is not available. Choose a BIOS-bootable image or build a native Kerno ISO.","error");
+    return;
+  }
   if(!state.localConnected&&!await testService())return;
   $("#startQemuButton").disabled=true;
   try{
