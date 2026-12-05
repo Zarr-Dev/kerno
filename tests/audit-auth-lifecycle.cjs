@@ -45,6 +45,7 @@ assert(script.includes('functions.invoke("kerno-delete-account"'),
   "Account deletion must call the authenticated Edge Function.");
 assert(script.includes('storage.from("kerno-avatars")') && script.includes("avatar_path"),
   "Avatar upload and owner-scoped cleanup must remain connected.");
+assert(script.includes('$(".auth-card").classList.add("is-recovery")') && script.includes('$(".auth-card").classList.remove("is-recovery")'), "Password recovery mode must isolate its form from OAuth controls.");
 assert(css.includes(".auth-forgot-button") && css.includes(".auth-recovery-copy") && css.includes(".desktop-install-meta"),
   "Auth recovery and Desktop project configuration styles are missing.");
 
