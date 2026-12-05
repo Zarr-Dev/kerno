@@ -59,7 +59,10 @@ jobs:
 
       - name: Audit editor loading and diagnostics
         run: node tests/audit-editor.cjs
-\n      - name: Audit landing interactions and runtime guards\n        run: node tests/audit-landing-runtime.cjs\n
+
+      - name: Audit landing interactions and runtime guards
+        run: node tests/audit-landing-runtime.cjs
+
       - name: Audit OS wizard and machine profiles
         run: node tests/audit-machine-wizard.cjs
 
