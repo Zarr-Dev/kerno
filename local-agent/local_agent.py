@@ -387,7 +387,7 @@ def toolchain_report(settings: dict) -> dict:
     capabilities = qemu_capabilities(qemu["path"]) if qemu["available"] and qemu["path"] else {"accelerators": [], "machineTypes": [], "version": None}
     qemu["capabilities"] = capabilities
     return {
-        **tools,
+        "tools": tools,
         "host": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
         "qemuCapabilities": capabilities,
         "windowsHypervisor": windows_hypervisor_status(),
@@ -412,7 +412,7 @@ def host_diagnostics(settings: dict | None = None) -> dict:
         "commandPrompt": shell_name,
         "commandPromptPath": shell_path,
         "memory": memory,
-        "toolchain": toolchain_report(settings or {}),
+        "toolchain": toolchain_report(settings or {})["tools"],
         "note": "Host diagnostics only. Kerno does not allocate host RAM or execute arbitrary commands from the browser."
     }
 
@@ -1321,7 +1321,7 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
         if path == "/api/v1/toolchain":
-            self.send_json(200, {"tools": toolchain_report({})})
+            self.send_json(200, toolchain_report({}))
             return
         if path == "/api/v1/host/diagnostics":
             self.send_json(200, host_diagnostics({}))
@@ -1359,7 +1359,7 @@ class Handler(BaseHTTPRequestHandler):
             data = self.read_json()
             if path == "/api/v1/toolchain":
                 settings = data.get("settings") or {}
-                self.send_json(200, {"tools": toolchain_report(settings)})
+                self.send_json(200, toolchain_report(settings))
                 return
             if path == "/api/v1/host/diagnostics":
                 settings = data.get("settings") or {}
