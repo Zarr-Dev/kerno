@@ -37,7 +37,7 @@ for (const token of [
   "async function changeKernoEmail", "async function changeKernoPassword",
   "async function deleteKernoAccount", "async function logoutDemoUser",
   "auth/v1/settings", "external.github===true", "external.azure===true", "external.google===true",
-  "refreshKernoOAuthProviderStatus", "provider belum diaktifkan pada Supabase Auth"
+  "refreshKernoOAuthProviderStatus", "Provider ini belum diaktifkan pada Supabase Auth"
 ]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
 
 assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");
