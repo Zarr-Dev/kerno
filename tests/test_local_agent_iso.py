@@ -199,6 +199,105 @@ class IsoImportApiTests(unittest.TestCase):
         self.assertEqual(AGENT.ARTIFACTS[artifact_id]["sha256"], result["artifact"]["sha256"])
 
 
+class ImportedIsoQemuCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="kerno-qemu-import-test-")
+        self.root = Path(self.temp.name)
+        self.image = self.root / "imported-bootable.iso"
+        make_iso(self.image)
+        self.fake_qemu = self.root / "qemu-fake"
+        self.fake_qemu.write_text("#!/usr/bin/env python3\\nimport time\\ntime.sleep(20)\\n", encoding="utf-8")
+        self.fake_qemu.chmod(0o755)
+        self.project_id = "qemu-import-test"
+        self.artifact_id = ("ab" * 16)
+        report = AGENT.inspect_iso_image(self.image)
+        self.metadata = {
+            "id": self.artifact_id,
+            "project_id": self.project_id,
+            "kind": "imported-iso",
+            "name": self.image.name,
+            "path": str(self.image),
+            "size_bytes": self.image.stat().st_size,
+            "sha256": AGENT.sha256_file(self.image),
+            "iso_report": report,
+            "created_at": 1,
+        }
+        AGENT.ARTIFACTS[self.artifact_id] = self.metadata
+        AGENT.PROJECT_ARTIFACTS[self.project_id] = self.artifact_id
+
+        selected_port = None
+        for candidate in range(5901, 5990):
+            if AGENT.port_available(candidate) and AGENT.port_available(candidate - 200):
+                selected_port = candidate
+                break
+        if selected_port is None:
+            raise unittest.SkipTest("No free QEMU VNC/WebSocket test port is available.")
+        self.port = selected_port
+        self.payload = {
+            "project": {
+                "id": self.project_id,
+                "name": "Imported ISO test",
+                "config": {
+                    "architecture": "x86_64",
+                    "firmware": "bios",
+                    "bootloader": "none",
+                    "memory": {"guestMiB": 128},
+                    "qemu": {
+                        "binary": str(self.fake_qemu),
+                        "machine": "q35",
+                        "cpuModel": "max",
+                        "vcpus": 1,
+                        "display": "none",
+                        "acceleration": "tcg",
+                        "network": "none",
+                        "vncPort": self.port,
+                    },
+                },
+                "files": {"README.md": "Imported ISO command test"},
+            },
+            "buildArtifact": {"id": self.artifact_id},
+            "settings": {},
+        }
+
+    def tearDown(self):
+        AGENT.stop_qemu_process()
+        with AGENT.STATE_LOCK:
+            AGENT.ARTIFACTS.pop(self.artifact_id, None)
+            AGENT.PROJECT_ARTIFACTS.pop(self.project_id, None)
+        self.temp.cleanup()
+
+    def test_bootable_import_builds_qemu_cdrom_command(self):
+        result = AGENT.start_qemu(self.payload)
+        self.assertEqual(result["status"], "running")
+        command = AGENT.RUNTIME["command"]
+        self.assertIn("-cdrom", command)
+        self.assertEqual(command[command.index("-cdrom") + 1], str(self.image))
+        self.assertEqual(command[command.index("-boot") + 1], "order=d")
+        self.assertEqual(command[command.index("-machine") + 1], "q35")
+        self.assertEqual(AGENT.RUNTIME["artifact_id"], self.artifact_id)
+
+    def test_nonbootable_import_is_rejected_before_qemu_launch(self):
+        data_image = self.root / "data-only.iso"
+        make_iso(data_image, bootable=False)
+        data_id = "cd" * 16
+        AGENT.ARTIFACTS[data_id] = {
+            "id": data_id,
+            "project_id": self.project_id,
+            "kind": "imported-iso",
+            "name": data_image.name,
+            "path": str(data_image),
+            "size_bytes": data_image.stat().st_size,
+            "sha256": AGENT.sha256_file(data_image),
+            "iso_report": AGENT.inspect_iso_image(data_image),
+            "created_at": 2,
+        }
+        self.payload["buildArtifact"] = {"id": data_id}
+        with self.assertRaisesRegex(RuntimeError, "not marked as an x86 BIOS bootable El Torito image"):
+            AGENT.start_qemu(self.payload)
+        self.assertIsNone(AGENT.RUNTIME.get("process"))
+        AGENT.ARTIFACTS.pop(data_id, None)
+
+
 class IsoRecognitionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="kerno-iso-test-")
