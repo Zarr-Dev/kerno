@@ -27,6 +27,10 @@ class CrossCompilerTargetTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             local_agent.validate_cross_compiler_target("x86_64-linux-gnu", "GCC")
 
+    def test_rejects_noncanonical_elf_target_suffix(self):
+        with self.assertRaises(RuntimeError):
+            local_agent.validate_cross_compiler_target("x86_64-elf-linux", "GCC")
+
 
 class QemuAccelerationTests(unittest.TestCase):
     def test_windows_prefers_whpx_only_when_feature_enabled(self):
@@ -69,9 +73,11 @@ class QemuAccelerationTests(unittest.TestCase):
 class ToolchainReportTests(unittest.TestCase):
     def test_report_preserves_frontend_tool_keys(self):
         report = local_agent.toolchain_report({})
+        self.assertIn("tools", report)
         for key in ("assembler", "crossCompiler", "cCompiler", "linker", "isoBuilder", "xorriso", "qemu"):
-            self.assertIn(key, report)
-        self.assertIn("accelerators", report["qemu"]["capabilities"])
+            self.assertIn(key, report["tools"])
+        self.assertIn("accelerators", report["qemuCapabilities"])
+        self.assertIn("abi", report["tools"]["cCompiler"])
         self.assertEqual(report["buildTarget"], "x86_64-elf")
 
 
