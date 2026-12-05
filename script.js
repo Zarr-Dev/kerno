@@ -2738,11 +2738,13 @@ async function useToolAsset(id){
     const detail=idLocale?item.detailId:item.detailEn;
     const extension=item.fileExtension||toolAssetExtension(toolAssetFilePath(item));
     content+="\n\n## "+(idLocale?"Detail teknis":"Technical details")+"\n\n"+(detail||item.summary||"");
-    content+="\n\n## "+(idLocale?"Lokasi berkas di proyek":"Project file location")+"\n\n- **Path:** \`"+toolAssetFilePath(item)+"\`\n- **Ekstensi:** \`"+extension+"\`\n- **Kategori:** "+item.category+"\n- **Sumber:** "+(item.source||"Kerno local")+"\n";
+    const marker=String.fromCharCode(96);
+    content+="\n\n## "+(idLocale?"Lokasi berkas di proyek":"Project file location")+"\n\n- **Path:** "+marker+toolAssetFilePath(item)+marker+"\n- **Ekstensi:** "+marker+extension+marker+"\n- **Kategori:** "+item.category+"\n- **Sumber:** "+(item.source||"Kerno local")+"\n";
   }
   if(item.exampleCode&&item.kind!=="template"&&item.kind!=="snippet"){
     const codeLanguage=item.id.startsWith("x86-")?"nasm":item.id.startsWith("a64-")?"asm":item.id.startsWith("riscv-")?"asm":String(item.filename||"").endsWith(".asm")?"nasm":"text";
-    content+="\n\n## "+(activeLocale()==="id"?"Contoh kode":"Code example")+"\n\n\`\`\`"+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n\`\`\`\n";
+    const fence=String.fromCharCode(96).repeat(3);
+    content+="\n\n## "+(activeLocale()==="id"?"Contoh kode":"Code example")+"\n\n"+fence+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n"+fence+"\n";
   }
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
   const path=resolveSourcePath(suggested,null);
