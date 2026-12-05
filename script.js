@@ -3439,6 +3439,8 @@ function setAuthFeedback(message,isError=false){
   const element=$("#authFeedback");if(!element)return;
   element.textContent=message||"";element.classList.toggle("is-error",Boolean(isError));element.classList.toggle("is-success",Boolean(message)&&!isError);
 }
+function enterProjectHub(mode="login"){if(state.authenticated){show("hub");return;}showAuthScreen(mode);}
+function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard("hub");return;}showAuthScreen("signup");}
 function showAuthScreen(mode="login"){
   state.authMode=mode==="signup"?"signup":"login";show("auth");
   const signup=state.authMode==="signup";
@@ -3629,9 +3631,9 @@ function bindHybridEvents(){
   $("#desktopInstallLaunchButton").onclick=launchBrowserEditorPreview;
   $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("#desktopInstallOverlay").classList.contains("hidden")){closeDesktopInstallPrompt();show("hub");}});
-  $("#welcomeNewProject").onclick=()=>showAuthScreen("signup");$("#heroStartButton").onclick=()=>showAuthScreen("signup");
-  $("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");
-  $("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
+  $("#welcomeNewProject").onclick=startNewProjectFromIntro;$("#heroStartButton").onclick=()=>enterProjectHub("login");
+  $("#welcomeLoadProject").onclick=()=>state.authenticated?$("#loadProjectInput").click():showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>state.authenticated?$("#projectFolderInput").click():showAuthScreen("login");
+  $("#welcomeConfigure").onclick=()=>state.authenticated?openSettings("hub"):showAuthScreen("login");$("#welcomeSettingsButton").onclick=()=>enterProjectHub("signup");
   $("#backFromTutorial").onclick=()=>show(state.tutorialReturnScreen||"welcome");
 }
 
