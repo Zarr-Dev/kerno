@@ -268,7 +268,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     <header class="app-topbar">
       <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
       <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
-      <nav class="workspace-nav"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
+      <nav class="workspace-nav" aria-label="Workspace"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="tools" data-i18n="tools">Tools</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
       <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
 
@@ -279,7 +279,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
         <div class="sidebar-bottom"><span id="sourceCount">0 files</span><span id="projectStorageSize">0 KB</span></div>
       </aside>
       <section class="source-editor-area">
-        <div class="editor-toolbar"><div class="editor-breadcrumb" id="editorBreadcrumb" data-i18n="workspace.selectFile">Pilih berkas source</div><div class="editor-toolbar-actions"><button class="editor-tool" id="splitEditorButton" data-i18n="workspace.split">Editor terpisah</button><button class="editor-tool" id="saveFileButton" data-i18n="workspace.saveFile">Simpan berkas</button><button class="editor-tool" id="exportFileButton" data-i18n="workspace.exportFile">Ekspor berkas</button></div></div>
+        <div class="editor-toolbar"><div class="editor-breadcrumb-group"><div class="editor-breadcrumb" id="editorBreadcrumb" data-i18n="workspace.selectFile">Pilih berkas source</div><span class="editor-context-note">SOURCE EDITOR</span></div><div class="editor-toolbar-actions"><button class="editor-tool" id="quickOpenEditorButton" type="button" title="Buka file dengan Ctrl+P">Cari file <kbd>Ctrl P</kbd></button><button class="editor-tool" id="splitEditorButton" type="button" data-i18n="workspace.split">Editor terpisah</button><button class="editor-tool" id="saveFileButton" type="button" data-i18n="workspace.saveFile">Simpan berkas</button><button class="editor-tool" id="exportFileButton" type="button" data-i18n="workspace.exportFile">Ekspor berkas</button></div></div>
         <div class="source-tabs" id="sourceTabs"></div>
         <div class="editor-container" id="editorContainer"><div class="monaco-pane" id="monacoPane"></div><div class="editor-loading hidden" id="editorLoading" role="status" aria-live="polite"><span class="editor-loading-spinner" aria-hidden="true"></span><span class="editor-loading-copy"><strong id="editorLoadingTitle">Loading Monaco Editor</strong><small id="editorLoadingDetail">Preparing syntax highlighting and language tools…</small></span></div><div class="editor-engine-fallback hidden" id="editorEngineFallback" role="alert"><span><strong id="editorFallbackTitle">Advanced editor unavailable</strong><small id="editorFallbackMessage">Basic text editing is active. Syntax highlighting and live diagnostics are unavailable until Monaco loads.</small></span><button class="quiet-button" id="retryEditorButton" type="button">Retry editor</button></div><textarea id="plainEditor" spellcheck="false" aria-label="Kernel source code editor"></textarea><div class="editor-empty hidden" id="editorEmpty"><span>⌘</span><strong data-i18n="workspace.empty.title">Belum ada berkas source dipilih</strong><p data-i18n="workspace.empty.body">Pilih berkas dari penjelajah proyek atau buat modul source baru.</p><button class="quiet-button" id="emptyNewFileButton" data-i18n="workspace.empty.action">Buat berkas source</button></div><div class="split-editor-pane hidden" id="splitPane"><div class="split-pane-heading"><span data-i18n="workspace.secondSource">SOURCE KEDUA</span><select id="splitFileSelect"></select><button class="mini-button" id="closeSplitButton">×</button></div><div id="splitMonacoPane"></div></div></div>
         <footer class="editor-status"><span id="editorStatus" data-i18n="workspace.ready">Workspace siap</span><span id="diagnosticSummary" class="diagnostic-summary" data-i18n="workspace.quickCheck">Pemeriksaan cepat siap</span><span id="cursorPosition">Ln 1, Col 1</span><span id="languageMode">Plain Text</span><span id="encodingStatus">UTF-8 · LF</span></footer>
@@ -326,9 +326,101 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
       </div>
     </section>
 
+    <section class="workspace-view hidden" id="toolsWorkspace">
+      <div class="tools-layout">
+        <header class="tools-heading">
+          <div>
+            <span class="section-kicker">RESOURCE CENTER · KERNO</span>
+            <h1>Perpustakaan Aset &amp; Tools <button class="kerno-help" type="button" data-help="Katalog ini berisi snippet kode yang dapat disunting, catatan CPU dan perangkat keras, serta referensi toolchain. Gunakan pencarian dan kategori untuk menemukan materi. Setiap snippet adalah contoh awal yang tetap perlu ditinjau sebelum dipakai pada kernel." aria-label="Penjelasan perpustakaan aset dan tools">!</button></h1>
+            <p>Temukan contoh source, pelajari CPU klasik hingga modern, dan cek tool yang dibutuhkan proyek OS.</p>
+          </div>
+          <div class="tools-library-stats"><strong id="toolAssetCount">58</strong><span>referensi terkurasi</span><small>Katalog modular · dapat diperluas</small></div>
+        </header>
+
+        <section class="local-service-setup" aria-labelledby="localServiceHeading">
+          <div class="local-service-setup-head">
+            <div>
+              <span class="section-kicker">HOST INTEGRATION</span>
+              <h2 id="localServiceHeading">Local Service &amp; Command Prompt <button class="kerno-help" type="button" data-help="Local Service adalah agen kecil yang berjalan di komputer Anda. Agen ini menghubungkan website Kerno ke tool native seperti compiler dan QEMU. Browser tidak dapat menjalankan program Windows atau membaca token pairing sendiri; koneksi perlu diotorisasi satu kali." aria-label="Penjelasan Local Service">!</button></h2>
+              <p id="localServiceDiscoveryStatus" role="status" aria-live="polite">Memeriksa apakah Kerno Local Service sudah berjalan…</p>
+            </div>
+            <span class="service-state-pill" id="localServiceDiscoveryBadge">Belum diperiksa</span>
+          </div>
+          <div class="local-service-action-row">
+            <button class="primary-button small-button" id="detectLocalServiceButton" type="button">Deteksi layanan</button>
+            <button class="tool-button" id="openLocalPairingSettingsButton" type="button">Pengaturan pairing</button>
+            <button class="tool-button" id="runCmdDiagnosticsButton" type="button">Jalankan CMD diagnostics</button>
+            <button class="tool-button" id="openNativeCmdButton" type="button">Buka CMD Windows</button>
+            <button class="quiet-button" id="copyCmdChecksToolsButton" type="button">Salin perintah pemeriksaan</button>
+          </div>
+          <div class="local-service-guide">
+            <div class="local-guide-step"><b>01</b><div><strong>Jalankan agen lokal</strong><p>Windows: buka folder proyek <code>local-agent</code>, lalu jalankan <code>start-local-agent.bat</code>. Linux/macOS: jalankan <code>./start-local-agent.sh</code> dari folder tersebut. Jangan tutup terminal agen.</p></div></div>
+            <div class="local-guide-step"><b>02</b><div><strong>Hubungkan token pairing</strong><p>Salin token yang tercetak di terminal agen. Buka <em>Pengaturan → Lanjutan → Pairing token</em>, tempel token, lalu simpan pengaturan. Token tidak diambil otomatis oleh website demi menjaga akses komputer Anda.</p></div></div>
+            <div class="local-guide-step"><b>03</b><div><strong>Verifikasi dan pindai toolchain</strong><p>Klik <em>Deteksi layanan</em>. Setelah status terhubung, jalankan pemeriksaan CMD dan pemindaian toolchain. Kerno hanya menjalankan pemeriksaan yang sudah ditentukan, bukan perintah bebas dari halaman web.</p></div></div>
+            <div class="local-guide-step"><b>04</b><div><strong>Jalankan Build &amp; Boot</strong><p>Pindah ke Build, jalankan preflight, perbaiki tool yang belum ditemukan, lalu build ISO. QEMU dijalankan melalui agen lokal setelah artefak build terverifikasi.</p></div></div>
+          </div>
+          <div class="cmd-report-panel">
+            <div class="cmd-report-heading"><strong>CMD / HOST DIAGNOSTICS</strong><span id="cmdDiagnosticsStatus">Belum dijalankan</span></div>
+            <pre id="cmdDiagnosticsOutput" aria-live="polite">Hasil pemeriksaan CMD akan ditampilkan di sini. Pemeriksaan ini hanya membaca versi dan lokasi tool yang sudah tersedia.</pre>
+          </div>
+        </section>
+
+        <section class="tool-catalog-section" aria-labelledby="toolCatalogHeading">
+          <div class="tool-catalog-heading"><div><span class="section-kicker">SEARCHABLE LIBRARY</span><h2 id="toolCatalogHeading">Katalog referensi</h2></div><span id="toolCatalogFilteredCount" class="catalog-count">58 item</span></div>
+          <div class="tool-catalog-controls">
+            <label class="tool-search-wrap"><span aria-hidden="true">⌕</span><input id="toolAssetSearch" type="search" placeholder="Cari snippet, CPU, hardware, NASM, QEMU…" autocomplete="off" aria-label="Cari katalog aset dan tools"></label>
+            <select id="toolAssetCategory" aria-label="Filter kategori">
+              <option value="all">Semua kategori</option><option value="snippet">Snippet source</option><option value="cpu">CPU &amp; arsitektur</option><option value="hardware">Hardware lama &amp; modern</option><option value="tool">Tools &amp; dokumentasi</option>
+            </select>
+          </div>
+          <div class="tool-catalog-content">
+            <div class="tool-asset-grid" id="toolAssetGrid" role="list"></div>
+            <aside class="tool-asset-detail" id="toolAssetDetail" aria-live="polite"><span class="section-kicker">DETAIL REFERENSI</span><h3>Pilih salah satu aset</h3><p>Penjelasan dan tindakan yang tersedia akan muncul di sini.</p></aside>
+          </div>
+          <details class="tool-glossary">
+            <summary>Glosarium istilah sistem operasi <span>Penjelasan singkat dan bertahap</span></summary>
+            <div id="toolGlossaryList" class="tool-glossary-list"></div>
+          </details>
+        </section>
+      </div>
+    </section>
+
     <section class="workspace-view hidden" id="buildWorkspace">
       <div class="build-layout">
-        <div class="build-overview"><span class="section-kicker" data-i18n="build.kicker">TOOLCHAIN NATIVE</span><h1 data-i18n="buildConfiguration">Build configuration</h1><p data-i18n="buildConfigurationDesc">Review the project target before invoking the connected native build service.</p><div class="build-config-grid"><div><span data-i18n="build.target">Target</span><strong id="buildTarget">x86_64</strong></div><div><span data-i18n="build.bootloader">Bootloader</span><strong id="buildBootloader">GRUB</strong></div><div><span data-i18n="build.language">Bahasa kernel</span><strong id="buildLanguage">C++</strong></div><div><span data-i18n="build.output">Format keluaran</span><strong>ISO / ELF</strong></div></div><div class="build-actions"><button class="primary-button" id="runBuildButton" data-i18n="build.run">Jalankan build native</button><button class="quiet-button" id="openSettingsFromBuild" data-i18n="build.configure">Konfigurasi toolchain</button></div><p class="build-disclaimer" data-i18n="build.disclaimer">Build hanya dinyatakan berhasil setelah layanan lokal mengembalikan artefak yang telah diverifikasi dan status proses yang sukses.</p></div>
+        <div class="build-overview">
+          <span class="section-kicker" data-i18n="build.kicker">TOOLCHAIN NATIVE</span>
+          <h1 data-i18n="buildConfiguration">Konfigurasi build <button class="kerno-help" type="button" data-help="Build adalah proses mengubah source Assembly dan C/C++ menjadi kernel ELF, lalu mengemasnya sebagai ISO bootable. Preflight memeriksa target, file penting dan tool di komputer sebelum proses dimulai." aria-label="Penjelasan build">!</button></h1>
+          <p data-i18n="buildConfigurationDesc">Periksa target proyek sebelum menjalankan layanan build native yang terhubung.</p>
+          <div class="build-config-grid">
+            <div><span>Arsitektur <button class="kerno-help" type="button" data-help="Arsitektur menentukan set instruksi CPU dan ABI yang dituju oleh kernel. Jalur build native Kerno saat ini hanya divalidasi untuk x86_64." aria-label="Arsitektur">!</button></span><strong id="buildTarget">x86_64</strong></div>
+            <div><span>Firmware <button class="kerno-help" type="button" data-help="Firmware menginisialisasi platform dan memulai proses boot. Target ISO native yang divalidasi Kerno saat ini menggunakan BIOS legacy." aria-label="Firmware">!</button></span><strong id="buildFirmware">BIOS</strong></div>
+            <div><span>Bootloader <button class="kerno-help" type="button" data-help="Bootloader memuat kernel dan menyerahkan kontrol kepadanya. Kerno memakai GRUB dengan protokol Multiboot2 pada jalur build native saat ini." aria-label="Bootloader">!</button></span><strong id="buildBootloader">GRUB · Multiboot2</strong></div>
+            <div><span>Bahasa kernel <button class="kerno-help" type="button" data-help="Bahasa utama source kernel. C/C++ freestanding dan Assembly dipakai pada jalur native; Python dipakai untuk tooling lokal, bukan kernel ini." aria-label="Bahasa kernel">!</button></span><strong id="buildLanguage">C++</strong></div>
+            <div><span>Optimisasi <button class="kerno-help" type="button" data-help="Optimisasi mengatur prioritas compiler: debug memudahkan pemeriksaan, size mengecilkan hasil, dan speed mengutamakan performa. Pilihan harus konsisten dengan kebutuhan debugging." aria-label="Optimisasi">!</button></span><strong id="buildOptimization">Debug · O0</strong></div>
+            <div><span>Format keluaran <button class="kerno-help" type="button" data-help="ELF adalah format executable kernel yang ditautkan linker. ISO adalah citra media boot yang berisi kernel dan struktur bootloader." aria-label="Format keluaran">!</button></span><strong id="buildOutput">ISO / ELF</strong></div>
+            <div><span>RAM guest <button class="kerno-help" type="button" data-help="RAM guest adalah memori yang dialokasikan untuk mesin virtual, bukan RAM fisik yang dijanjikan atau dicadangkan oleh halaman web." aria-label="RAM guest">!</button></span><strong id="buildMemory">512 MiB</strong></div>
+            <div><span>CPU virtual <button class="kerno-help" type="button" data-help="vCPU adalah inti prosesor virtual yang diberikan kepada mesin guest QEMU. Jumlahnya dibatasi oleh konfigurasi profil mesin." aria-label="CPU virtual">!</button></span><strong id="buildVcpus">2 vCPU</strong></div>
+            <div><span>Profil mesin <button class="kerno-help" type="button" data-help="Profil mesin menyimpan chipset, CPU virtual, tampilan, akselerasi dan jaringan untuk pengujian QEMU." aria-label="Profil mesin">!</button></span><strong id="buildMachine">Development machine</strong></div>
+            <div><span>Akselerasi <button class="kerno-help" type="button" data-help="Akselerasi menentukan apakah QEMU menggunakan dukungan virtualisasi host atau emulasi perangkat lunak. Ketersediaannya bergantung pada OS dan konfigurasi komputer." aria-label="Akselerasi">!</button></span><strong id="buildAcceleration">Automatic</strong></div>
+            <div><span>Jaringan guest <button class="kerno-help" type="button" data-help="Jaringan guest menentukan apakah OS virtual memiliki adapter jaringan. User-mode NAT memakai jaringan yang dimediasi QEMU, sedangkan Disabled mematikan adapter." aria-label="Jaringan guest">!</button></span><strong id="buildNetwork">Disabled</strong></div>
+            <div><span>GRUB timeout <button class="kerno-help" type="button" data-help="Waktu tunggu menu GRUB dalam detik sebelum entri default dijalankan. Pengaturan ini hanya dipakai oleh proyek yang menggunakan GRUB." aria-label="GRUB timeout">!</button></span><strong id="buildGrubTimeout">3 seconds</strong></div>
+            <div><span>Kernel arguments <button class="kerno-help" type="button" data-help="Parameter teks yang diteruskan bootloader kepada kernel. Kernel harus memiliki parser sendiri untuk memanfaatkannya." aria-label="Kernel arguments">!</button></span><strong id="buildKernelArgs">Tidak ada</strong></div>
+            <div><span>File source <button class="kerno-help" type="button" data-help="Jumlah file teks yang tersimpan di workspace proyek dan akan menjadi masukan proses build setelah validasi path dan ukuran." aria-label="File source">!</button></span><strong id="buildSourceCount">0 files</strong></div>
+          </div>
+          <div class="build-profile-actions">
+            <button class="quiet-button" id="openBuildTargetSettings" type="button">Target &amp; optimisasi</button>
+            <button class="quiet-button" id="openBuildBootSettings" type="button">Boot settings</button>
+            <button class="quiet-button" id="openBuildMachineSettings" type="button">Mesin QEMU</button>
+            <button class="quiet-button" id="openBuildToolchainSettings" type="button">Toolchain</button>
+          </div>
+          <section class="build-preflight-panel">
+            <div class="build-preflight-heading"><div><span class="section-kicker">BUILD PREFLIGHT</span><h2>Pemeriksaan sebelum build <button class="kerno-help" type="button" data-help="Preflight adalah pemeriksaan awal yang tidak mengompilasi source. Kerno memastikan target didukung, file wajib tersedia, Local Service terhubung dan program toolchain dapat ditemukan." aria-label="Preflight build">!</button></h2></div><span id="buildPreflightSummary">Belum diperiksa</span></div>
+            <div id="buildPreflightChecks" class="build-preflight-checks"><p>Jalankan preflight untuk memeriksa konfigurasi dan toolchain di komputer.</p></div>
+            <button class="tool-button" id="runBuildPreflightButton" type="button">Periksa konfigurasi &amp; toolchain</button>
+          </section>
+          <div class="build-actions"><button class="primary-button" id="runBuildButton" data-i18n="build.run">Jalankan build native</button><button class="quiet-button" id="openSettingsFromBuild" data-i18n="build.configure">Konfigurasi toolchain</button></div>
+          <p class="build-disclaimer" data-i18n="build.disclaimer">Build hanya dinyatakan berhasil setelah layanan lokal mengembalikan artefak yang telah diverifikasi dan status proses yang sukses.</p>
+        </div>
         <div class="build-log-panel"><div class="log-heading"><strong data-i18n="build.events">AKTIVITAS BUILD</strong><span id="buildStateLabel" data-i18n="build.none">BELUM ADA BUILD</span></div><pre id="buildLog" data-i18n="build.empty">Belum ada build yang dijalankan.</pre><div id="buildHealthChecks" class="build-health-list" aria-live="polite"></div><div id="artifactDownloads" class="artifact-downloads"></div></div>
       </div>
     </section>
@@ -340,6 +432,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <input type="file" id="projectFolderInput" hidden multiple webkitdirectory directory>
   <div class="hidden" id="settingsScreenReturn"></div>
   <script type="module" src="./novnc-client.js"></script>
+  <script src="./assets/catalog.js"></script>
   <script src="./script.js"></script>
 </body>
 </html>
