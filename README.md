@@ -1,173 +1,319 @@
 # Kerno
 
-**All-in-One Operating System Builder IDE**
+<p align="center">
+  <strong>Operating System Development Platform</strong><br>
+  <em>Design. Build. Boot. Understand.</em>
+</p>
 
-Kerno is a website-first operating-system development environment. It combines a kernel source editor, project scaffolding, target and memory configuration, native build orchestration, and QEMU testing through a local execution service.
+<p align="center">
+  A focused environment for creating, compiling, validating, and testing operating-system projects — from the first kernel source file to a bootable ISO running in QEMU.
+</p>
 
-## Product direction: Kerno Web + Kerno Desktop
+<p align="center">
+  <a href="https://kernomus.vercel.app">Live Website</a> ·
+  <a href="docs/kerno-product-architecture.md">Product Architecture</a> ·
+  <a href="local-agent/README.md">Local Service Guide</a>
+</p>
 
-The long-term product architecture separates the **Control Plane** from the **Execution Plane** while keeping one Kerno identity:
+---
 
-- **Kerno Web (Control Plane / Project Hub):** account access, project organization, project analysis, activity and project metadata, documentation, import/export, and future collaboration controls.
-- **Kerno Desktop (IDE client):** the primary text editor for C/C++, Assembly, linker scripts and boot configuration; it owns the source-editing workflow and the user-facing build/boot/QEMU experience.
-- **Kerno Local Service (Host Runtime):** a separately installed loopback service that invokes host toolchains and QEMU. It is not an authentication server and its local pairing credential must not be reused as a Kerno account token.
+## What is Kerno?
 
-This is a target architecture. The current website still contains the browser workspace and does not yet provide online account authentication or a released desktop editor. The website/editor split will be introduced in stages so existing local projects are not stranded.
+Kerno is an **Operating System Development Platform**. Its purpose is to make low-level OS engineering more approachable without hiding the real toolchain, boot process, or hardware concepts behind a black box.
 
-For the detailed identity, session, authorization, project metadata and migration design, see [docs/kerno-product-architecture.md](docs/kerno-product-architecture.md).
+The long-term product combines three connected parts:
 
-## Current product surface
+- **Kerno Desktop** — the primary development IDE, designed for source editing and native OS development.
+- **Kerno Web** — the companion project and account hub for organizing projects, understanding build results, and managing platform-level features.
+- **Kerno Runtime** — the host-side execution layer that detects the user's environment and coordinates compilers, build tools, and QEMU.
 
-### Project Hub
+The platform is designed around a simple principle:
 
-The first screen has no account requirement. It provides **New Project**, **Load Project**, and **Settings**, plus a list of recent workspaces stored in the current browser profile.
+> **The interface should be approachable; the underlying operating-system workflow should remain real, inspectable, and understandable.**
 
-### Kernel Studio
+## The Kerno platform
 
-- Vanilla HTML, CSS and JavaScript frontend.
-- Monaco Editor for C, C++, NASM Assembly, GNU Assembly, linker scripts, GRUB configuration, JSON and Markdown.
-- Multi-file source tabs, split editor, file tree, source import/export and project ZIP archives.
-- OS-focused source scaffolds, including x86_64 Multiboot2 entry code, serial output, text console, memory helpers, a physical-frame allocator starter and an IDT starter.
-- Settings categories for General, Appearance, Language, Editor, OS Architecture, Memory, QEMU & Emulator, Toolchain, Boot & Firmware, Diagnostics, Storage, Advanced, Accessibility and Keyboard Shortcuts.
-- Separate **IDE defaults** and **current-project configuration**. Applying project settings does not overwrite the defaults used by future projects.
+The target architecture is a unified platform, not two unrelated products. The web interface can be reused inside the desktop shell, while native capabilities are provided by a controlled runtime.
 
-### Machine workspace
+```mermaid
+flowchart TB
+    USER["Developer"]
+    subgraph PLATFORM["KERNO PLATFORM"]
+      WEB["Kerno Web<br/>Project & Account Hub"]
+      DESKTOP["Kerno Desktop<br/>Primary IDE"]
+      IDENTITY["Shared Kerno Identity<br/>(planned)"]
+      PROJECTS["Project Metadata & Analysis"]
+    end
+    subgraph LOCAL["USER'S COMPUTER"]
+      SHELL["Desktop Shell<br/>Web UI + Secure IPC"]
+      RUNTIME["Kerno Runtime<br/>Environment & Process Manager"]
+      TOOLS["GCC / Clang · NASM / GAS<br/>GNU Binutils · GRUB · xorriso"]
+      QEMU["QEMU<br/>Virtual Machine"]
+      OS["Host Operating System<br/>Windows · Linux · macOS"]
+    end
+    USER --> WEB
+    USER --> DESKTOP
+    WEB <--> IDENTITY
+    DESKTOP <--> IDENTITY
+    WEB <--> PROJECTS
+    DESKTOP --> SHELL
+    SHELL <--> RUNTIME
+    RUNTIME --> TOOLS
+    RUNTIME --> QEMU
+    RUNTIME --> OS
+```
 
-The Machine workspace contains a QEMU viewport, serial output, a hardware profile and process controls. The frontend uses the local execution service for QEMU lifecycle operations and a noVNC client for the VNC WebSocket stream.
+### 1. Kerno Desktop — primary development IDE
 
-### Native build and ISO export
+The desktop application is the intended home for hands-on OS development:
 
-A local build service can run the configured assembler, C/C++ cross-compilers, linker, GRUB ISO tooling and QEMU. Build results are reported only after the local service verifies the ELF/Multiboot2 output and returns an artifact.
+- Code editor for C, C++, NASM Assembly, GNU Assembly, linker scripts, and boot configuration.
+- Project explorer, multi-file tabs, and source navigation.
+- Integrated terminal and controlled native process execution.
+- Compiler, assembler, linker, and boot-toolchain integration.
+- Native build orchestration and bootable ISO generation.
+- QEMU machine configuration, boot controls, serial output, and diagnostics.
+- Host environment inspection and toolchain health checks.
 
-**Current native build gate:** x86_64 + BIOS + GRUB + Multiboot2. The i686, AArch64 and RISC-V selections remain editable scaffolds; they are not currently claimed to produce bootable images.
+The desktop shell is intended to reuse Kerno's web-based interface. **Electron is a candidate for the first desktop prototype; the shell choice is not yet a finalized implementation decision.** Tauri remains an alternative to evaluate against packaging, performance, security, and native integration requirements.
 
-## Kerno Academy
+### 2. Kerno Web — project and account hub
 
-The Project Hub now includes a guided Tutorial Center with nine stages: IDE orientation, host setup, project scaffolding, the BIOS/GRUB/Multiboot2 boot chain, kernel source and linker layout, low-level memory/console/interrupt modules, toolchain health, ISO validation, and QEMU boot inspection. Stage completion is saved locally in IndexedDB.
+The website complements the desktop IDE instead of duplicating every native development feature.
 
-The current course intentionally teaches the validated x86_64 + BIOS + GRUB + Multiboot2 target. The scaffold templates for other architectures are not yet validated native build paths.
+Its long-term responsibilities include:
 
-## Build health and ISO verification
+- Account, profile, and session management.
+- Project organization and metadata.
+- Project configuration summaries and analysis.
+- Build reports, boot validation results, and artifact history.
+- Documentation, tutorials, and learning resources.
+- Project import/export and optional cloud synchronization.
+- Future project sharing and membership management.
 
-The editor provides syntax highlighting, indentation, snippets, completions and debounced structural diagnostics for unmatched brackets and unfinished strings/comments. JSON files also receive syntax validation. These lightweight editor checks are not a C/C++ compiler or a semantic language server: misspelled identifiers, type errors and target-specific issues are confirmed by the native compiler during a build. The Local Agent build pipeline reports explicit stages and health checks. Before registering an ISO artifact it validates:
+**Transition note:** the current website still contains a browser-based workspace, including editing and local-service controls. Those capabilities will not be removed until the desktop IDE reaches functional parity and a safe project migration path exists. Online account authentication and a released desktop editor are not available yet.
+
+### 3. Kerno Runtime — native environment and execution
+
+A browser cannot safely or directly provide unrestricted access to the host filesystem, compiler processes, or QEMU. Kerno therefore uses a separate local execution layer.
+
+The current implementation is **Kerno Local Service**, a Python service running on the user's computer. It provides controlled operations for:
+
+- Host and toolchain inspection.
+- Native compilation and linking.
+- ISO creation and validation.
+- QEMU process lifecycle and machine configuration.
+- Build health checks and artifact reporting.
+
+The future desktop application will communicate with native capabilities through a narrow, permission-controlled bridge. The exact packaging boundary between the desktop runtime and the existing Local Service will be decided during the desktop prototype.
+
+**Security boundary:** Kerno Local Service is not an account server. Its local pairing credential is separate from Kerno account sessions and must never be reused as a cloud access token.
+
+## Current capabilities
+
+| Area | Available today |
+|---|---|
+| Project Hub | New project, load project, settings, recent workspaces |
+| Source editor | Monaco Editor with multi-file tabs, split view, file tree, snippets, completions, and basic diagnostics |
+| Project files | Source import/export and ZIP project archives |
+| OS scaffolding | x86_64 Multiboot2 starter files and learning scaffolds for other architecture selections |
+| Project settings | Architecture, firmware, bootloader, memory planning, toolchain, QEMU, editor, accessibility, and more |
+| Machine workspace | QEMU viewport, serial output, hardware profile, and process controls |
+| Native build | Local compiler/linker/assembler orchestration and ISO generation |
+| ISO validation | ELF, Multiboot2, ISO9660, El Torito, required boot paths, and SHA-256 checks |
+| QEMU testing | Local guest process management and serial kernel-entry observation |
+| Host tools | Read-only host scan and Windows CMD diagnostics through Local Service |
+| Kerno Academy | Nine-stage guided tutorial, with local completion state |
+
+### Native build support
+
+The first validated native build path is deliberately narrow:
+
+<kbd>x86_64</kbd> + <kbd>BIOS</kbd> + <kbd>GRUB</kbd> + <kbd>Multiboot2</kbd>
+
+The pipeline uses the host's configured cross-toolchain to assemble, compile, link, create an ISO, and validate its boot structure. QEMU can then boot the generated image for inspection.
+
+Other architecture selections — including i686, AArch64, and RISC-V — are currently **editable learning scaffolds**, not claims of validated bootable ISO support.
+
+A successful build or QEMU launch is evidence only for the checks actually performed. It does not mean the resulting kernel is production-ready or that every hardware subsystem is implemented.
+
+## OS interface inspiration
+
+Kerno is intended to make OS development approachable while teaching the design ideas behind operating-system interfaces. These screenshots are visual references, not bootable templates or bundled operating systems.
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/os-inspiration-risc-os.webp" alt="RISC OS 3.11 desktop screenshot" width="100%">
+      <strong>RISC OS 3.11</strong><br>
+      <sub>Classic desktop · window management, application icons, utilities, and compact workspaces.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/os-inspiration-workstation.webp" alt="Classic workstation desktop screenshot" width="100%">
+      <strong>Classic workstation desktop</strong><br>
+      <sub>Multi-window workspace · file management, network configuration, and utility applications.</sub>
+    </td>
+  </tr>
+</table>
+
+## Host environment and toolchain detection
+
+Kerno is designed to work with the development environment already available on the user's computer. The runtime should identify the host before attempting a build.
+
+The current Toolchain settings provide a read-only host scan for:
+
+- Operating system and CPU architecture.
+- Logical CPU count and available memory information.
+- Python runtime and command environment.
+- Development tools resolved through the host PATH.
+
+The Windows diagnostic script checks known tools such as Python, NASM, x86_64 cross GCC/G++, linker, GRUB ISO tooling, xorriso, and QEMU. It reports discovered paths and version output; it does not install software or modify PATH.
+
+The long-term environment inspector will expand this into explicit compatibility checks, missing-dependency guidance, and compiler smoke tests for each supported host profile.
+
+## Run the website
+
+Kerno currently uses vanilla HTML, CSS, and JavaScript. No frontend framework or build step is required.
+
+```bash
+git clone https://github.com/Zarr-Dev/kerno.git
+cd kerno
+python -m http.server 8000
+```
+
+Open [http://localhost:8000](http://localhost:8000).
+
+Monaco Editor and JSZip are loaded from version-pinned CDNs when the relevant features are opened. The noVNC client is loaded for the machine display. An internet connection is required for these features. If Monaco cannot load, a basic text editor remains available without syntax highlighting or live diagnostics.
+
+## Run Kerno Local Service
+
+The Local Service is a separate process. It must run on the computer that will compile the kernel and execute QEMU.
+
+### Requirements
+
+- Python 3.10 or newer.
+- For the native x86_64 ISO pipeline: NASM, `x86_64-elf-gcc`, `x86_64-elf-g++`, `x86_64-elf-ld`, `grub-mkrescue`, and `xorriso`.
+- For emulator testing: `qemu-system-x86_64`.
+
+### Start the service
+
+**Windows — Command Prompt:**
+
+```bat
+local-agent\start-local-agent.bat
+```
+
+**Linux / macOS:**
+
+```bash
+./local-agent/start-local-agent.sh
+```
+
+The service binds to `127.0.0.1:8765`. On startup, it prints a pairing token. Copy that token into **Kerno Settings → Advanced → Pairing token**, keep the service running, then use **Test local service** or **Connect local service** in Kerno.
+
+The service stores its token and working files under `~/.kerno-local` (or the `KERNO_DATA_DIR` override). It validates source paths and project-size limits, uses fixed argument arrays rather than arbitrary shell command strings, limits concurrent builds with a build lock, and manages QEMU process shutdown.
+
+For a hosted Kerno website, the Local Service checks the request Origin against the allow-list in `local-agent/local_agent.py`. Set `KERNO_ALLOWED_ORIGINS` to a comma-separated list of additional trusted website origins when self-hosting.
+
+For Windows-specific checks, run `local-agent/diagnose-windows.cmd`. See the [Local Service guide](local-agent/README.md) for further details.
+
+## Build validation and kernel scope
+
+Before registering an ISO artifact, the native build pipeline validates:
 
 - ELF64 little-endian x86_64 executable type, program-header bounds, and an entry point inside an executable load segment.
 - Multiboot2 header alignment, magic, architecture field, length, checksum, and end tag.
 - ISO9660 primary volume descriptor and descriptor terminator.
-- El Torito boot record/catalog, validation entry checksum/signature, and bootable default entry.
+- El Torito boot record and catalog, validation-entry checksum/signature, and bootable default entry.
 - Required ISO paths: `/boot/kernel.elf` and `/boot/grub/grub.cfg`.
 - SHA-256 digest of the generated ISO.
 
-QEMU start repeats the ISO structure and SHA-256 checks before creating a guest process. A running QEMU process is not treated as proof that the kernel executed: Kerno separately watches COM1 serial output for the scaffold's kernel-entry marker.
+QEMU start repeats ISO structure and SHA-256 checks before creating a guest process. A running QEMU process alone is not treated as proof that the kernel executed: Kerno separately watches COM1 serial output for the scaffold's kernel-entry marker.
 
-A build or QEMU health report describes the checks actually performed. It does not prove the operating system is production-ready or that every subsystem is correct.
+The current x86_64 entry stub establishes a 1 GiB identity map before entering long mode. The physical-frame allocator starter consumes the Multiboot2 memory map and manages 4 KiB frames within that mapped region. The starter IDT installs a fail-stop default handler while external interrupts remain disabled.
 
-## Run the website
+This is an educational kernel foundation, not a complete operating system. It does not yet provide a complete interrupt controller, scheduler, virtual-memory subsystem, heap allocator, SMP implementation, or production-ready hardware support. Review and test hardware-facing modules in a disposable emulator before extending them.
 
-Kerno uses no frontend framework or build step. Serve the repository root over HTTP:
+RAM and reservation settings are project planning and QEMU configuration inputs; they do not reserve host memory. The guest allocator is a separate kernel subsystem.
 
-```bash
-python -m http.server 8000
-```
+## Project data and privacy
 
-Open http://localhost:8000.
+- Current workspace files and settings are stored in the browser's IndexedDB.
+- Project source can be exported as ZIP archives.
+- Native compilation and QEMU run locally after the Local Service is paired.
+- Cloud source synchronization is a future, opt-in capability; signing in must not silently upload source code.
+- The Local Service pairing token is a local capability credential. Never commit it to Git or share it.
+- The browser API does not expose arbitrary shell execution.
 
-Monaco Editor and JSZip are loaded from version-pinned CDNs only when the editor or archive feature is opened; the noVNC client is loaded for the machine display. An internet connection is required for these features. If Monaco cannot load, a basic text editor remains available, but it does not provide syntax highlighting or live diagnostics.
+The planned account system will use one Kerno identity across Web and Desktop. Public clients should use a standards-based authorization flow such as OAuth 2.0 / OpenID Connect Authorization Code with PKCE. Desktop refresh credentials should be stored using the host operating system's secure credential store. Project authorization must be checked server-side; knowing a project ID must not grant access.
 
-## Host PC and Command Prompt diagnostics
+See [the product and authentication architecture](docs/kerno-product-architecture.md) for the planned identity, session, project-metadata, and migration boundaries.
 
-The Toolchain settings include a read-only host scan for the operating system, CPU architecture, logical CPU count, memory, Python runtime, command environment and PATH-resolved development tools. The scan requires Kerno Local Service to be paired.
+## Roadmap
 
-On Windows, run `local-agent/diagnose-windows.cmd` from Command Prompt to independently check Python, NASM, x86_64 cross GCC/G++, linker, GRUB ISO tooling, xorriso and QEMU. It does not install software or modify PATH.
+The roadmap prioritizes a reliable OS-development workflow before adding platform complexity.
 
-Kerno does not expose arbitrary shell execution through its browser API. Native build and QEMU operations use fixed argument arrays and validated project manifests.
+| Stage | Focus | Outcome |
+|---|---|---|
+| **Now** | Web foundation | Clear project hub, project analysis, documentation, import/export, and reliable current browser workspace |
+| **Next** | Native runtime architecture | Environment detection, toolchain profiles, process management, and secure native bridge design |
+| **Then** | Desktop prototype | Reuse the web UI inside a desktop shell and connect filesystem, terminal, compiler, and QEMU |
+| **After** | Unified identity | Real Web/Desktop sign-in, sessions, project authorization, and account controls |
+| **Later** | Platform ecosystem | Optional project sync, richer kernel diagnostics, debugger workflows, collaboration, and additional validated targets |
 
-## Native Command Prompt integration
+### Engineering principles
 
-The Tools workspace can detect a running Local Service without exposing the pairing token, run a fixed read-only Windows CMD diagnostic, and open a native Command Prompt window in the Kerno local data directory. The browser cannot submit arbitrary shell commands. CMD diagnostics check only the known development-tool names through Windows PATH and report their resolved locations and version output.
-
-The first pairing remains a deliberate user action: start the local service, copy the one-time token shown in its terminal, then paste it into **Settings → Advanced → Pairing token**. Kerno cannot safely retrieve that token from the host filesystem through a website. Once paired, host scans, CMD diagnostics, terminal launch, native build and QEMU controls are available through the authenticated loopback service.
-
-## Run Kerno Local Service
-
-The native service is a separate local process. It does not run inside the browser and it must be started by the user on the machine that should compile and run the guest OS.
-
-Requirements:
-- Python 3.10 or newer.
-- For native x86_64 ISO builds: NASM, `x86_64-elf-g++`, `x86_64-elf-gcc`, `x86_64-elf-ld`, `grub-mkrescue` and `xorriso`.
-- For emulator testing: `qemu-system-x86_64`.
-
-Start the service:
-
-**Windows:** run `local-agent/start-local-agent.bat`.
-
-**Linux/macOS:** run `local-agent/start-local-agent.sh`.
-
-The service binds only to `127.0.0.1:8765`. On startup it prints a pairing token. Copy that token into **Kerno Settings → Advanced → Pairing token**, keep the terminal service running, then use **Test local service** or **Connect local service** in Kerno.
-
-The service stores its token and working files under `~/.kerno-local` (or the `KERNO_DATA_DIR` override). It exposes a loopback-only API, validates source paths and project-size limits, uses argument arrays rather than shell command strings, limits concurrent builds with a build lock, and manages QEMU process shutdown.
-
-For a hosted Kerno website, the local service checks its Origin against the allow-list in `local-agent/local_agent.py`. Set `KERNO_ALLOWED_ORIGINS` to a comma-separated list of additional trusted website origins when self-hosting.
-
-## Native build scope and kernel limitations
-
-The first native pipeline is intentionally narrow: x86_64, BIOS firmware, GRUB and Multiboot2. The generated x86_64 entry stub establishes a 1 GiB identity map before entering long mode. The physical-frame allocator starter consumes the Multiboot2 memory map and manages 4 KiB frames within that 1 GiB mapped region. It maintains separate free/used and allocated-frame bitmaps so a frame that was never allocated by the PMM cannot be released through its public release function.
-
-The starter IDT installs a fail-stop default handler, while external interrupts remain disabled. It is not a complete interrupt controller, scheduler, virtual-memory subsystem, heap allocator, SMP implementation or production kernel. Review and test every hardware-facing module before using it outside a disposable emulator.
-
-The RAM and reservation settings are project planning and QEMU configuration inputs. They do not reserve host memory. The local service can report host-memory availability, but the guest allocator is a separate kernel subsystem.
-
-## Data and privacy
-
-- Workspace files and settings are stored in the browser's IndexedDB.
-- Project archives can be exported as ZIP files.
-- Native builds and QEMU run locally only after the pairing token is configured.
-- The local service token is a local capability credential. Do not commit it to Git or share it.
-- The local service does not accept arbitrary shell command strings from the frontend.
+1. **Real toolchains, not simulated success.** Report only the build and runtime checks that actually passed.
+2. **Local-first development.** Users should be able to create and test a local kernel without requiring a cloud account.
+3. **Safe native boundaries.** Expose narrow, permission-controlled operations instead of arbitrary shell execution.
+4. **Progressive architecture.** Preserve existing projects and working features while the desktop application matures.
+5. **Validated targets.** Mark experimental architecture scaffolds clearly until native build and boot tests pass.
 
 ## Repository layout
 
 ```text
 kerno/
-├── index.html
-├── styles.css
-├── script.js
-├── local-agent.js
-├── novnc-client.js
-└── local-agent/
-    ├── local_agent.py
-    ├── start-local-agent.bat
-    ├── start-local-agent.sh
-    └── README.md
+├── index.html                  # Website and current browser workspace
+├── styles.css                  # Interface styling
+├── script.js                   # Main application logic
+├── local-agent.js              # Browser-side Local Service client
+├── novnc-client.js             # noVNC integration
+├── assets/
+│   ├── catalog.js
+│   ├── os-inspiration-risc-os.webp
+│   └── os-inspiration-workstation.webp
+├── docs/
+│   └── kerno-product-architecture.md
+├── local-agent/
+│   ├── local_agent.py           # Native Local Service
+│   ├── start-local-agent.bat
+│   ├── start-local-agent.sh
+│   ├── diagnose-windows.cmd
+│   └── README.md
+├── tests/
+│   ├── audit-*.cjs
+│   └── test_local_agent_toolchain.py
+└── .github/
+    └── workflows/
+        └── validate.yml
 ```
 
 ## Development checks
 
-The GitHub Actions validation workflow checks:
-- JavaScript syntax for the browser scripts.
-- Python syntax for the local service.
+GitHub Actions runs the repository validation workflow on pushes to `main`, pull requests, and manual dispatch. It checks:
 
-These syntax checks do not replace a native toolchain build, QEMU boot test, visual browser test or hardware test.
+- Browser JavaScript and Local Service Python syntax.
+- HTML IDs and the nine ordered Academy tutorial stages.
+- Bilingual UI copy.
+- Editor loading and diagnostics.
+- Landing-page interactions and runtime guards.
+- Recent-history clearing behavior.
+- OS project wizard and machine profiles.
+- Tools, CMD integration, and build preflight.
+- Local Service compiler ABI and QEMU acceleration tests.
 
-## Roadmap
-
-1. Expand architecture-specific boot paths and validated toolchain profiles.
-2. Add deeper kernel diagnostics and symbol/debug workflows.
-3. Add robust process supervision, build cancellation and persistent artifact history.
-4. Expand QEMU serial/VNC observability and validate additional machine presets.
-5. Validate each target through automated ISO and emulator boot tests.
+These checks do not replace a full native build on every supported host OS, a visual browser test, a QEMU boot test, or physical-hardware validation.
 
 ## License
 
 To be decided.
-
-
-## OS project wizard and machine profiles
-
-Creating an OS project now follows four steps: project identity and starter template, CPU/firmware/boot target, initial virtual hardware, and a final review. The wizard previews the actual editable files generated for the selected target. It also distinguishes the one currently validated native ISO target (x86_64 + BIOS + GRUB + Multiboot2) from learning scaffolds for other combinations.
-
-Each new project starts with three editable QEMU machine profiles: **Development machine**, **Legacy PC**, and **Headless test**. Profiles can be selected, renamed, reconfigured, duplicated, added, or removed (up to eight per project). RAM, vCPU count, machine chipset, CPU model, display, acceleration and user-mode networking are stored with the project. The active profile is applied to the existing Local Service build/boot configuration.
-
-Kerno currently supervises one QEMU guest process at a time. Switching or editing a profile is locked while that guest is running; stop it before changing the active machine. Machine profiles are planning/configuration presets, not multiple concurrent virtual machines. Native booting remains limited to the validated x86_64 + BIOS + GRUB + Multiboot2 pipeline and requires the local service and native tools on the host PC. Other architectures are clearly marked as scaffolds and are not represented as bootable targets.
-
-Project archive manifests now include the machine profile list and active profile identifier, while older manifests without these fields remain importable and receive default profiles when opened.
