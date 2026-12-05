@@ -197,6 +197,38 @@ def resolve_executable(value: object, fallback: str) -> str | None:
     return None
 
 
+
+def tool_environment(executable_path: str | None = None) -> dict:
+    """Provide adjacent DLLs and known MSYS2 runtime directories to native tools on Windows."""
+    env = os.environ.copy()
+    if os.name != "nt":
+        return env
+    additions = []
+    if executable_path:
+        parent = Path(executable_path).resolve().parent
+        additions.append(str(parent))
+        lowered = str(parent).lower().replace("/", "\\\\")
+        if "\\\\msys64\\\\ucrt64\\\\bin" in lowered:
+            additions.extend([r"C:\\msys64\\ucrt64\\bin", r"C:\\msys64\\usr\\bin"])
+        elif "\\\\msys64\\\\mingw64\\\\bin" in lowered:
+            additions.extend([r"C:\\msys64\\mingw64\\bin", r"C:\\msys64\\usr\\bin"])
+        elif "\\\\msys64\\\\usr\\\\bin" in lowered:
+            additions.extend([r"C:\\msys64\\usr\\bin", r"C:\\msys64\\mingw64\\bin"])
+    for directory in windows_tool_directories():
+        if directory.exists():
+            additions.append(str(directory))
+    current = env.get("PATH", "")
+    seen = set()
+    ordered = []
+    for item in additions + current.split(os.pathsep):
+        normalized = os.path.normcase(os.path.normpath(item))
+        if item and normalized not in seen:
+            seen.add(normalized)
+            ordered.append(item)
+    env["PATH"] = os.pathsep.join(ordered)
+    return env
+
+
 def executable(value: object, fallback: str) -> str:
     candidate = str(value or fallback).strip()
     found = resolve_executable(candidate, fallback)
@@ -229,19 +261,19 @@ def probe_tool(value: object, fallback: str) -> dict:
 def qemu_capabilities(binary: str) -> dict:
     report = {"accelerators": [], "machineTypes": [], "version": None}
     try:
-        version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=4, check=False, encoding="utf-8", errors="replace")
+        version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=4, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
         report["version"] = (version.stdout or version.stderr).strip().splitlines()[0][:180] if (version.stdout or version.stderr).strip() else None
     except (OSError, subprocess.TimeoutExpired):
         pass
     try:
-        accel = subprocess.run([binary, "-accel", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
+        accel = subprocess.run([binary, "-accel", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
         output = (accel.stdout or "") + "\n" + (accel.stderr or "")
         known = ("tcg", "kvm", "whpx", "hvf", "hax", "nvmm")
         report["accelerators"] = [item for item in known if re.search(r"(?<![A-Za-z0-9_])" + item + r"(?![A-Za-z0-9_])", output, re.I)]
     except (OSError, subprocess.TimeoutExpired):
         pass
     try:
-        machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
+        machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
         output = (machines.stdout or "") + "\n" + (machines.stderr or "")
         report["machineTypes"] = [item for item in ("q35", "pc") if re.search(r"(?m)^\s*" + item + r"\s", output)]
     except (OSError, subprocess.TimeoutExpired):
@@ -273,7 +305,7 @@ def windows_hypervisor_status() -> dict:
 
 def validate_cross_compiler_target(target: str, label: str) -> None:
     normalized = str(target or "").strip().lower()
-    if not re.fullmatch(r"x86_64-elf(?:-[A-Za-z0-9_.+-]+)?", normalized):
+    if normalized != "x86_64-elf":
         raise RuntimeError(
             label + " must target the bare-metal x86_64-elf ABI. Reported target: "
             + (normalized or "unknown")
@@ -281,7 +313,7 @@ def validate_cross_compiler_target(target: str, label: str) -> None:
         )
 
 
-def choose_qemu_acceleration(requested: str, available: list[str], system: str, kvm_available: bool = False) -> str:
+def choose_qemu_acceleration(requested: str, available: list[str], system: str, kvm_available: bool = False, whpx_available: bool = False) -> str:
     allowed = {"tcg", "kvm", "whpx", "hvf"}
     if requested != "auto" and requested not in allowed:
         raise ValueError("Unsupported QEMU acceleration setting.")
@@ -291,8 +323,10 @@ def choose_qemu_acceleration(requested: str, available: list[str], system: str, 
             raise RuntimeError("Requested QEMU accelerator '" + requested + "' is not available in this QEMU build/host. Available: " + (", ".join(sorted(capabilities)) or "none reported"))
         if requested == "kvm" and not kvm_available:
             raise RuntimeError("KVM was requested but /dev/kvm is not accessible to the Local Service.")
+        if requested == "whpx" and not whpx_available:
+            raise RuntimeError("WHPX is present in QEMU but Windows Hypervisor Platform is not confirmed enabled. Enable the Windows feature or choose TCG.")
         return requested
-    if system == "Windows" and "whpx" in capabilities:
+    if system == "Windows" and "whpx" in capabilities and whpx_available:
         return "whpx"
     if system == "Linux" and "kvm" in capabilities and kvm_available:
         return "kvm"
@@ -503,7 +537,7 @@ def run_command(argv: list[str], cwd: Path, log: list[str], timeout: int = 45) -
     try:
         result = subprocess.run(
             argv, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout, check=False, encoding="utf-8", errors="replace"
+            timeout=timeout, check=False, encoding="utf-8", errors="replace", env=tool_environment(argv[0])
         )
     except subprocess.TimeoutExpired as error:
         out = error.stdout or ""
@@ -638,7 +672,7 @@ def run_capture(argv: list[str], cwd: Path, log: list[str], timeout: int = 30) -
     try:
         result = subprocess.run(
             argv, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout, check=False, encoding="utf-8", errors="replace"
+            timeout=timeout, check=False, encoding="utf-8", errors="replace", env=tool_environment(argv[0])
         )
     except subprocess.TimeoutExpired as error:
         output = error.stdout or ""
@@ -1086,7 +1120,8 @@ def start_qemu(payload: dict) -> dict:
         raise ValueError("For x86_64, choose the q35 or pc machine profile.")
     qemu_report = qemu_capabilities(binary)
     kvm_available = os.name != "nt" and Path("/dev/kvm").exists() and os.access("/dev/kvm", os.R_OK | os.W_OK)
-    accel = choose_qemu_acceleration(requested_accel, qemu_report["accelerators"], platform.system(), kvm_available)
+    whpx_state = windows_hypervisor_status()
+    accel = choose_qemu_acceleration(requested_accel, qemu_report["accelerators"], platform.system(), kvm_available, whpx_state.get("enabled") is True)
     if qemu_report["machineTypes"] and machine not in qemu_report["machineTypes"]:
         raise RuntimeError("Selected QEMU machine '" + machine + "' is not reported by this binary. Available: " + ", ".join(qemu_report["machineTypes"]))
     if display not in ("std", "virtio", "none"):
@@ -1136,6 +1171,7 @@ def start_qemu(payload: dict) -> dict:
             "stdout": log_handle,
             "stderr": subprocess.STDOUT,
             "close_fds": True,
+            "env": tool_environment(binary),
         }
         if os.name == "nt":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
