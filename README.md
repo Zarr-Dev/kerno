@@ -324,3 +324,31 @@ These checks do not replace a full native build on every supported host OS, a vi
 ## License
 
 To be decided.
+
+
+## Authentication acceptance testing
+
+Kerno Web uses Supabase Auth for identity and session management. Project source files remain in the local browser workspace (IndexedDB); signing in does not upload project source to Supabase. The deep source editor, native compiler/build pipeline, ISO creation, terminal and QEMU are reserved for the Kerno Desktop client. Until an official Desktop installer is published, opening a project in Kerno Web shows its configuration and the Desktop release gate instead of opening the browser editor.
+
+### Supabase Auth configuration checklist
+
+- Set the Supabase Site URL to the canonical production origin.
+- Add each active Kerno Vercel domain as an allowed redirect URL, including `https://kernomus.vercel.app/**`, `https://kerno-drab.vercel.app/**`, `https://kerno-zarr-devs-projects.vercel.app/**`, and `https://kerno-git-main-zarr-devs-projects.vercel.app/**`. Add the local development origin separately when testing locally.
+- Confirm email/password sign-up and email confirmations are enabled; ensure the Auth email template redirects through the requested `emailRedirectTo` URL.
+- Configure GitHub, Google, and Azure (Microsoft) OAuth credentials under Supabase Auth Providers. The browser only contains the Supabase publishable key; provider client secrets and service/secret keys must remain server-side.
+- Keep the `kerno-delete-account` Edge Function JWT verification enabled. Its CORS allowlist must match the active Kerno domains.
+
+### Manual end-to-end acceptance test
+
+Use a newly created disposable test identity and a mailbox you control. Do not use the primary account or a workspace containing important projects for destructive tests.
+
+1. Sign up using a new email address and verify the confirmation email, including the redirect back to Kerno.
+2. Sign in with the new account, refresh the page, confirm the session is restored, and sign out.
+3. Sign in again; change the display name; upload a supported JPG, PNG, or WebP avatar (maximum 2 MiB); then remove the avatar.
+4. Request an email change and complete all confirmation steps delivered by Supabase. Re-authenticate when prompted.
+5. Change the password, sign out, and verify that the new password works while the old password no longer does.
+6. Test “Lupa kata sandi?” using the recovery email, follow the link, set a new password, and sign in again.
+7. Repeat OAuth login for each provider only after that provider has been configured in Supabase and its redirect URI is registered with that provider.
+8. Test account deletion only with a disposable test user that owns no important project. Verify that the user can no longer sign in and that the profile/avatar are removed.
+
+The automated CI audit checks source structure, event wiring, redirect/recovery paths, provider controls, CORS allowlist, and the Desktop-only editor boundary. It cannot receive mail, complete third-party OAuth consent, or prove real-user account deletion; those checks require the controlled manual test above.
