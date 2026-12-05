@@ -642,7 +642,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 
 const KERNO_SETTING_HELP = {
  "Automatic save":"Saves source changes after you stop typing.",
@@ -889,7 +889,7 @@ function langOf(path){
 }
 function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
 function fileBadge(p){const x=langOf(p);return x==="kerno-asm"?["A","mark-asm"]:x==="kerno-gas"?["ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
-function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();updateLandingChrome();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
+function show(name){if(["hub","newProject","settings","app"].includes(name)&&!state.authenticated){state.authMode="login";name="auth";}state.screen=name;["welcome","auth","hub","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();updateLandingChrome();}if(name==="auth"){const signup=state.authMode==="signup";$("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);}if(name==="hub"){setHubView(state.hubView);renderProjectHub();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
   "Understand Kerno","Prepare your PC","Create a kernel project","Understand the boot chain",
@@ -936,6 +936,7 @@ async function toggleTutorialStep(index){
   if(completed.size===TUTORIAL_STAGES.length)notify("Learning path completed","You have checked off every Kerno tutorial stage.");
 }
 function openTutorial(){
+  state.tutorialReturnScreen=state.screen==="hub"?"hub":"welcome";
   setLandingTabActive("academy");
   show("tutorial");
   const screen=$("#tutorialScreen");if(screen)screen.scrollTop=0;
@@ -964,7 +965,8 @@ function setupLandingReveal(){
   targets.forEach(el=>el.classList.add("is-visible"));
 }
 
-function openNewProjectWizard(returnScreen="welcome"){
+function openNewProjectWizard(returnScreen="hub"){
+  if(!state.authenticated){showAuthScreen("signup");return;}
   try{
     state.newProjectReturn=returnScreen;
     syncWizardDefaults();
@@ -1754,7 +1756,7 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(skipDesktopPrompt=false){if(!state.authenticated){showAuthScreen("login");return;}if(!skipDesktopPrompt){showDesktopInstallPrompt(state.project);return;}show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
 async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
 async function createSourceFile(){
   if(!state.project)return;
@@ -3323,18 +3325,18 @@ function openSettings(from){
   show("settings");
   renderSettings(state.category);
 }
-function applyStartup(){applyTheme();applyAccent();applyDensity();translate();if(state.settings.startScreen==="lastProject"){all("projects").then(list=>{list.sort((a,b)=>b.updatedAt-a.updatedAt);if(list[0]){state.project=list[0];openProject();}else show("welcome");}).catch(()=>show("welcome"));}else show("welcome");}
+function applyStartup(){applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
 function bindEvents(){
  $("#retryEditorButton").onclick=()=>{initMonaco();};
  $("#quickOpenEditorButton").onclick=quickOpenFile;
-$("#welcomeNewProject").addEventListener("click",()=>openNewProjectWizard("welcome"));$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
+$("#welcomeNewProject").onclick=()=>showAuthScreen("signup");$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
 $("#landingWorkflowButton").onclick=()=>scrollLandingTo("workflowSection");
 $("#landingTutorialButton").onclick=openTutorial;
-$("#heroStartButton").addEventListener("click",()=>openNewProjectWizard("welcome"));
+$("#heroStartButton").onclick=()=>showAuthScreen("signup");
 $("#heroTutorialButton").onclick=openTutorial;
 $("#workflowTutorialButton").onclick=openTutorial;
 $("#isoTutorialButton").onclick=()=>{openTutorial();requestAnimationFrame(()=>$("#tutorial-stage-7").scrollIntoView({behavior:"smooth",block:"start"}));};$("#footerTutorialButton").onclick=openTutorial;
-$("#backFromTutorial").onclick=()=>show("welcome");
+$("#backFromTutorial").onclick=()=>show(state.tutorialReturnScreen||"welcome");
 $("#tutorialFinishButton").onclick=()=>openNewProjectWizard("tutorial");
 $("#tutorialBackTopButton").onclick=()=>$("#tutorialScreen").scrollTo({top:0,behavior:state.settings.reduceMotion?"auto":"smooth"});
 $("#resetTutorialButton").onclick=async()=>{if(!state.tutorialCompleted.length){notify("No tutorial progress to reset");return;}if(!await confirmInApp("This clears the completion markers for all nine tutorial stages. The tutorial text remains available.","Reset tutorial progress?"))return;state.tutorialCompleted=[];await saveTutorialProgress();notify("Tutorial progress reset");};
@@ -3351,7 +3353,7 @@ $("#tutorialContents").addEventListener("click",event=>{
   const target=$(link.getAttribute("href"));
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
-$("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>$("#loadProjectInput").click();$("#welcomeLoadFolder").onclick=()=>$("#projectFolderInput").click();$("#welcomeConfigure").onclick=()=>openSettings("welcome");$("#welcomeSettingsButton").onclick=()=>openSettings("welcome");
+$("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
 $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
@@ -3363,7 +3365,7 @@ $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.file
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
 $("#addSourceFileButton").onclick=createSourceFile;$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=createSourceFile;
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
-$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("welcome");};
+$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("hub");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
 $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
@@ -3417,11 +3419,228 @@ document.addEventListener("keydown",e=>{
     if(key===","){e.preventDefault();openSettings(state.screen==="app"?"app":state.screen);return;}
     if(state.screen==="app"&&["1","2","3","4"].includes(e.key)){e.preventDefault();switchWorkspace(({1:"source",2:"machine",3:"tools",4:"build"})[e.key]);}
   });
+  bindHybridEvents();
 }
+
+const KERNO_DEMO_USERS_KEY="kerno-demo-users-v1";
+const KERNO_DEMO_SESSION_KEY="kerno-demo-session-v1";
+function readDemoUsers(){try{const value=JSON.parse(localStorage.getItem(KERNO_DEMO_USERS_KEY)||"[]");return Array.isArray(value)?value:[];}catch(_){return [];}}
+function writeDemoUsers(users){try{localStorage.setItem(KERNO_DEMO_USERS_KEY,JSON.stringify(users));return true;}catch(_){return false;}}
+function demoBytesToBase64(bytes){let binary="";bytes.forEach(value=>binary+=String.fromCharCode(value));return btoa(binary);}
+async function deriveDemoPasswordHash(password,saltBase64){
+  if(!window.crypto||!crypto.subtle)throw new Error("Prototipe autentikasi memerlukan browser modern melalui HTTPS atau localhost.");
+  const salt=Uint8Array.from(atob(saltBase64),char=>char.charCodeAt(0));
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const result=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:140000,hash:"SHA-256"},key,256);
+  return demoBytesToBase64(new Uint8Array(result));
+}
+function demoHashEqual(left,right){if(typeof left!=="string"||typeof right!=="string"||left.length!==right.length)return false;let difference=0;for(let i=0;i<left.length;i++)difference|=left.charCodeAt(i)^right.charCodeAt(i);return difference===0;}
+function setAuthFeedback(message,isError=false){
+  const element=$("#authFeedback");if(!element)return;
+  element.textContent=message||"";element.classList.toggle("is-error",Boolean(isError));element.classList.toggle("is-success",Boolean(message)&&!isError);
+}
+function enterProjectHub(mode="login"){if(state.authenticated){show("hub");return;}showAuthScreen(mode);}
+function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard("hub");return;}showAuthScreen("signup");}
+function showAuthScreen(mode="login"){
+  state.authMode=mode==="signup"?"signup":"login";show("auth");
+  const signup=state.authMode==="signup";
+  $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);
+  $("#authLoginTab").classList.toggle("active",!signup);$("#authSignupTab").classList.toggle("active",signup);
+  $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
+  $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
+  $("#authSubheading").textContent=signup?"Buat akun prototipe lokal untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
+  setAuthFeedback("");
+  requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
+}
+function finishDemoAuth(account){
+  state.authenticated=true;state.authUser={name:account.name,email:account.email};
+  try{sessionStorage.setItem(KERNO_DEMO_SESSION_KEY,JSON.stringify({email:account.email,name:account.name}));}
+  catch(_){notify("Sesi tidak dapat disimpan","Browser memblokir session storage; sesi hanya aktif pada tab ini.","warning");}
+  show("hub");notify("Berhasil masuk","Project Hub lokal siap digunakan.");
+}
+async function handleDemoSignup(event){
+  event.preventDefault();
+  const name=$("#authSignupName").value.trim(),email=$("#authSignupEmail").value.trim().toLowerCase();
+  const password=$("#authSignupPassword").value,confirmation=$("#authSignupConfirm").value;
+  if(name.length<2){setAuthFeedback("Nama tampilan minimal 2 karakter.",true);return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAuthFeedback("Masukkan alamat email yang valid.",true);return;}
+  if(password.length<8){setAuthFeedback("Kata sandi harus minimal 8 karakter.",true);return;}
+  if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
+  const users=readDemoUsers();
+  if(users.some(user=>user.email===email)){setAuthFeedback("Email ini sudah terdaftar di browser tersebut. Silakan masuk.",true);return;}
+  try{
+    const salt=demoBytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
+    const passwordHash=await deriveDemoPasswordHash(password,salt);
+    users.push({name,email,salt,passwordHash,createdAt:Date.now()});
+    if(!writeDemoUsers(users))throw new Error("Penyimpanan browser tidak tersedia. Periksa izin penyimpanan situs.");
+    finishDemoAuth({name,email});
+  }catch(error){setAuthFeedback(error.message||"Akun lokal gagal dibuat.",true);}
+}
+async function handleDemoLogin(event){
+  event.preventDefault();
+  const email=$("#authLoginEmail").value.trim().toLowerCase(),password=$("#authLoginPassword").value;
+  if(!email||!password){setAuthFeedback("Email dan kata sandi harus diisi.",true);return;}
+  const account=readDemoUsers().find(user=>user.email===email);
+  if(!account){setAuthFeedback("Akun lokal tidak ditemukan. Buat akun pada browser ini terlebih dahulu.",true);return;}
+  try{
+    const hash=await deriveDemoPasswordHash(password,account.salt);
+    if(!demoHashEqual(hash,account.passwordHash)){setAuthFeedback("Email atau kata sandi tidak cocok.",true);return;}
+    finishDemoAuth(account);
+  }catch(error){setAuthFeedback(error.message||"Login lokal gagal.",true);}
+}
+function restoreDemoSession(){
+  try{
+    const session=JSON.parse(sessionStorage.getItem(KERNO_DEMO_SESSION_KEY)||"null");
+    if(!session||!session.email)return false;
+    const account=readDemoUsers().find(user=>user.email===session.email);
+    if(!account){sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);return false;}
+    state.authenticated=true;state.authUser={name:account.name,email:account.email};return true;
+  }catch(_){return false;}
+}
+function logoutDemoUser(){
+  try{sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);}catch(_){}
+  state.authenticated=false;state.authUser=null;state.project=null;state.activeFile=null;state.tabs=[];
+  show("welcome");notify("Sesi berakhir","Kamu sudah keluar dari Project Hub.");
+}
+function formatHubBytes(value){
+  const bytes=Math.max(0,Number(value)||0);
+  if(bytes<1024)return bytes+" B";
+  if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";
+  return (bytes/(1024*1024)).toFixed(2)+" MB";
+}
+function relativeHubDate(timestamp){
+  if(!timestamp)return "—";
+  const elapsed=Math.max(0,Date.now()-Number(timestamp));
+  if(elapsed<60000)return "Baru saja";
+  if(elapsed<3600000)return Math.floor(elapsed/60000)+" menit lalu";
+  if(elapsed<86400000)return Math.floor(elapsed/3600000)+" jam lalu";
+  return new Date(timestamp).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+}
+function renderHubProjectCards(){
+  const host=$("#hubProjectGrid"),empty=$("#hubProjectEmpty");if(!host||!empty)return;
+  const query=String(state.hubQuery||"").trim().toLowerCase(),now=Date.now();
+  let projects=(state.hubProjects||[]).filter(project=>{
+    const name=String(project.name||"").toLowerCase(),updated=Number(project.updatedAt||project.createdAt||0);
+    return (!query||name.includes(query))&&(state.hubStatus!=="recent"||now-updated<=30*86400000);
+  });
+  projects.sort((a,b)=>state.hubSort==="name"
+    ?String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})
+    :Number(b.updatedAt||b.createdAt||0)-Number(a.updatedAt||a.createdAt||0));
+  host.replaceChildren();$("#hubProjectCount").textContent=String(projects.length);
+  empty.classList.toggle("hidden",projects.length!==0);
+  if(!projects.length){$("#hubProjectStatus").textContent=query?"No projects match this search.":"No projects in this view.";return;}
+  $("#hubProjectStatus").textContent=projects.length+" project"+(projects.length===1?"":"s")+" available in this browser";
+  projects.forEach(project=>{
+    const files=project.files&&typeof project.files==="object"?Object.keys(project.files):[];
+    const architecture=project.config&&project.config.architecture||"x86_64";
+    const bootloader=project.config&&project.config.bootloader||"GRUB";
+    const card=document.createElement("button");card.type="button";card.className="hub-project-card";card.dataset.projectId=String(project.id||"");
+    card.setAttribute("aria-label","Buka proyek "+(project.name||"Tanpa nama")+" melalui simulasi Kerno Desktop");
+    const top=document.createElement("div");top.className="hub-card-top";
+    const glyph=document.createElement("span");glyph.className="hub-card-glyph";glyph.textContent="K";
+    const more=document.createElement("span");more.className="hub-card-more";more.textContent="···";top.append(glyph,more);
+    const name=document.createElement("strong");name.className="hub-card-name";name.textContent=project.name||"Untitled project";
+    const target=document.createElement("span");target.className="hub-card-target";target.textContent=String(architecture)+" · "+String(bootloader);
+    const footer=document.createElement("div");footer.className="hub-card-footer";
+    const fileCount=document.createElement("span");fileCount.textContent="▤ "+files.length+" files";
+    const updated=document.createElement("span");updated.textContent=relativeHubDate(project.updatedAt||project.createdAt);footer.append(fileCount,updated);
+    const action=document.createElement("span");action.className="hub-card-open";action.textContent="Open project →";
+    card.append(top,name,target,footer,action);host.append(card);
+  });
+}
+async function renderProjectHub(){
+  if(!state.authenticated)return;
+  const user=state.authUser||{name:"Kerno User",email:""};
+  $("#hubUserEmail").textContent=user.email||"Local account";
+  $("#hubGreeting").textContent="Welcome, "+(user.name||"Developer");
+  $("#hubAvatarInitial").textContent=String(user.name||"K").trim().charAt(0).toUpperCase();
+  try{
+    state.hubProjects=await all("projects");
+    if(!Array.isArray(state.hubProjects))state.hubProjects=[];
+    const totalFiles=state.hubProjects.reduce((count,project)=>count+Object.keys(project.files||{}).length,0);
+    const totalBytes=state.hubProjects.reduce((count,project)=>count+Object.entries(project.files||{}).reduce((sum,entry)=>sum+new Blob([entry[0],String(entry[1]||"")]).size,0),0);
+    $("#hubUsageProjects").textContent=String(state.hubProjects.length);
+    $("#hubUsageFiles").textContent=String(totalFiles);
+    $("#hubUsageBytes").textContent=formatHubBytes(totalBytes);
+    const latest=state.hubProjects.reduce((max,project)=>Math.max(max,Number(project.updatedAt||project.createdAt||0)),0);
+    $("#hubUsageLastActivity").textContent=relativeHubDate(latest);
+    $("#hubProjectGrid").classList.toggle("is-list",state.hubView==="list");
+    renderHubProjectCards();
+    try{
+      if(navigator.storage&&navigator.storage.estimate){
+        const estimate=await navigator.storage.estimate();
+        if(estimate&&Number.isFinite(estimate.usage))$("#hubProjectStatus").textContent+=" · Browser storage "+formatHubBytes(estimate.usage);
+      }
+    }catch(_){}
+  }catch(error){
+    state.hubProjects=[];renderHubProjectCards();
+    $("#hubProjectStatus").textContent="Browser project database is unavailable.";
+    notify("Project Hub tidak dapat dimuat",error.message||"IndexedDB tidak tersedia.","error");
+  }
+}
+function showDesktopInstallPrompt(project){
+  if(!project){notify("Project tidak tersedia","Pilih atau buat proyek terlebih dahulu.","error");show("hub");return;}
+  state.pendingDesktopProjectId=project.id;
+  $("#desktopInstallProjectName").textContent=project.name||"Untitled project";
+  const overlay=$("#desktopInstallOverlay");overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");
+  document.body.classList.add("desktop-dialog-open");
+  requestAnimationFrame(()=>$("#desktopInstallLaunchButton").focus({preventScroll:true}));
+}
+function closeDesktopInstallPrompt(){
+  const overlay=$("#desktopInstallOverlay");if(!overlay)return;
+  overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");document.body.classList.remove("desktop-dialog-open");
+}
+async function launchBrowserEditorPreview(){
+  closeDesktopInstallPrompt();
+  if(!state.project&&state.pendingDesktopProjectId)state.project=await get("projects",state.pendingDesktopProjectId);
+  if(!state.project){show("hub");notify("Project tidak ditemukan","Pilih proyek dari Project Hub lagi.","error");return;}
+  notify("Simulasi unduhan Desktop","Installer .exe belum tersedia. Membuka workspace editor browser sebagai pratinjau.");
+  await openProject(true);
+}
+function setHubView(mode){
+  state.hubView=mode==="list"?"list":"grid";
+  $("#hubGridViewButton").classList.toggle("active",state.hubView==="grid");
+  $("#hubListViewButton").classList.toggle("active",state.hubView==="list");
+  $("#hubGridViewButton").setAttribute("aria-pressed",String(state.hubView==="grid"));
+  $("#hubListViewButton").setAttribute("aria-pressed",String(state.hubView==="list"));
+  $("#hubProjectGrid").classList.toggle("is-list",state.hubView==="list");
+}
+function bindHybridEvents(){
+  $("#authBackIntroButton").onclick=()=>show("welcome");
+  $("#authLoginTab").onclick=()=>showAuthScreen("login");$("#authSignupTab").onclick=()=>showAuthScreen("signup");
+  $("#authSwitchToSignup").onclick=()=>showAuthScreen("signup");$("#authSwitchToLogin").onclick=()=>showAuthScreen("login");
+  $("#authLoginForm").addEventListener("submit",handleDemoLogin);$("#authSignupForm").addEventListener("submit",handleDemoSignup);
+  $("#hubIntroButton").onclick=()=>show("welcome");
+  $("#hubProjectsButton").onclick=()=>$("#hubScreen").scrollTo({top:0,behavior:"smooth"});
+  $("#hubAcademyButton").onclick=openTutorial;$("#hubSettingsButton").onclick=()=>openSettings("hub");
+  $("#hubLogoutButton").onclick=logoutDemoUser;$("#hubTopLogoutButton").onclick=logoutDemoUser;
+  $("#hubRefreshButton").onclick=renderProjectHub;$("#hubNewProjectButton").onclick=()=>openNewProjectWizard("hub");
+  $("#hubEmptyCreateButton").onclick=()=>openNewProjectWizard("hub");
+  $("#hubImportProjectButton").onclick=()=>$("#loadProjectInput").click();$("#hubEmptyImportButton").onclick=()=>$("#loadProjectInput").click();
+  $("#hubDesktopInfoButton").onclick=openTutorial;
+  $("#hubSearchInput").addEventListener("input",event=>{state.hubQuery=event.target.value||"";renderHubProjectCards();});
+  $("#hubStatusFilter").onchange=event=>{state.hubStatus=event.target.value;renderHubProjectCards();};
+  $("#hubSortSelect").onchange=event=>{state.hubSort=event.target.value;renderHubProjectCards();};
+  $("#hubGridViewButton").onclick=()=>setHubView("grid");$("#hubListViewButton").onclick=()=>setHubView("list");
+  $("#hubProjectGrid").addEventListener("click",event=>{
+    const card=event.target.closest("[data-project-id]");
+    if(card&&card.dataset.projectId)loadProject(card.dataset.projectId);
+  });
+  $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
+  $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
+  $("#desktopInstallLaunchButton").onclick=launchBrowserEditorPreview;
+  $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("#desktopInstallOverlay").classList.contains("hidden")){closeDesktopInstallPrompt();show("hub");}});
+  $("#welcomeNewProject").onclick=startNewProjectFromIntro;$("#heroStartButton").onclick=()=>enterProjectHub("login");
+  $("#welcomeLoadProject").onclick=()=>state.authenticated?$("#loadProjectInput").click():showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>state.authenticated?$("#projectFolderInput").click():showAuthScreen("login");
+  $("#welcomeConfigure").onclick=()=>state.authenticated?openSettings("hub"):showAuthScreen("login");$("#welcomeSettingsButton").onclick=()=>enterProjectHub("signup");
+  $("#backFromTutorial").onclick=()=>show(state.tutorialReturnScreen||"welcome");
+}
+
 function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.selectionStart).split("\n");$("#cursorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);}
 async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every Kerno project stored in this browser.","Delete all projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await all("projects")).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
+async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();restoreDemoSession();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();

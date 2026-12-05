@@ -21,7 +21,8 @@ for(const name of ["createDefaultMachineProfiles","ensureMachineProfiles","activ
  assert(script.includes("function "+name+"(")||script.includes("async function "+name+"("),"Missing machine profile function: "+name);
 assert(script.includes("const MAX_MACHINE_PROFILES=8;"),"Machine profile cap must be explicit.");
 assert(script.includes("function openNewProjectWizard("),"All new-project entry points must use the guarded wizard opener.");
-assert(script.includes('$("#heroStartButton").addEventListener("click",()=>openNewProjectWizard("welcome"))'),"Hero CTA must open the project wizard.");
+assert(script.includes('$("#heroStartButton").onclick=()=>enterProjectHub("login")'),"Hero CTA must require login before entering the Project Hub.");
+assert(script.includes('function openNewProjectWizard(returnScreen="hub")')&&script.includes('if(!state.authenticated){showAuthScreen("signup");return;}'),"Project creation must be routed through the authenticated wizard.");
 assert(script.includes("function renderWizardPreview(")&&script.includes("renderWizardPreview();")&&!script.includes("refreshWizardPreview("),"Wizard step transitions must call the defined renderWizardPreview function; an undefined preview callback blocks project creation.");
 for(const preset of ["Development machine","Legacy PC","Headless test"])assert(script.includes('"'+preset+'"'),"Missing machine preset: "+preset);
 assert(script.includes('machines:state.project.machines||[]')&&script.includes('activeMachineId:state.project.activeMachineId||null'),"Project export must include machine profiles and active selection.");

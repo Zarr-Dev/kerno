@@ -26,6 +26,21 @@
     </section>
   </div>
 
+
+  <div class="desktop-install-overlay hidden" id="desktopInstallOverlay" aria-hidden="true">
+    <section class="desktop-install-dialog" role="dialog" aria-modal="true" aria-labelledby="desktopInstallTitle" aria-describedby="desktopInstallDescription">
+      <button class="desktop-install-close" id="desktopInstallCloseButton" type="button" aria-label="Tutup dialog">×</button>
+      <div class="desktop-install-icon"><span>⌘</span><i></i></div>
+      <span class="section-kicker">KERNO DESKTOP CLIENT</span>
+      <h2 id="desktopInstallTitle">Buka proyek melalui Kerno Desktop</h2>
+      <p id="desktopInstallDescription">Kerno Desktop dirancang untuk editor kernel, toolchain native, build ISO, dan QEMU. Aplikasi Desktop belum tersedia untuk diunduh pada versi prototipe ini.</p>
+      <div class="desktop-install-project"><span class="desktop-project-glyph">K</span><div><small>PROJECT SELECTED</small><strong id="desktopInstallProjectName">Kernel project</strong></div><span class="desktop-install-status">READY</span></div>
+      <div class="desktop-install-steps"><div><b>01</b><span>Unduh installer <strong>.exe</strong> saat rilis tersedia</span></div><div><b>02</b><span>Install Kerno Desktop pada Windows</span></div><div><b>03</b><span>Buka proyek dengan identitas Kerno yang sama</span></div></div>
+      <div class="desktop-install-prototype"><span>i</span><p><strong>Simulasi saat ini</strong>Tombol di bawah belum mengunduh file .exe. Aksi ini membuka editor browser Kerno yang sudah ada sebagai pratinjau, tanpa mengubah implementasi editor.</p></div>
+      <div class="desktop-install-actions"><button class="quiet-button" id="desktopInstallLaterButton" type="button">Kembali ke Projects</button><button class="primary-button" id="desktopInstallLaunchButton" type="button">Unduh .exe (simulasi) <span>→</span></button></div>
+    </section>
+  </div>
+
   <main class="screen welcome-screen" id="welcomeScreen">
     <header class="welcome-top">
       <div class="brand-lockup" data-i18n-aria="landing.brand.aria" aria-label="Kerno — Lingkungan Pengembangan Sistem Operasi"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small data-i18n="landing.brand.tagline">LINGKUNGAN PENGEMBANGAN OS</small></span></div>
@@ -35,9 +50,9 @@
         <button class="landing-nav-link" id="landingTutorialButton" type="button" data-landing-tab="academy" data-i18n="landing.nav.academy">Akademi</button>
       </nav>
       <div class="welcome-top-actions">
-        <button class="quiet-button header-open-button" id="welcomeLoadFolder" type="button" data-i18n="landing.nav.openFolder">Buka folder</button>
+        <button class="quiet-button header-open-button" id="welcomeLoadFolder" type="button">Masuk</button>
         <button class="quiet-button" id="themeToggleWelcome" title="Ganti tema warna" aria-label="Ganti tema warna" data-i18n-title="landing.nav.themeTitle" data-i18n-aria="landing.nav.themeTitle">◐ <span data-i18n="landing.nav.theme">Tema</span></button>
-        <button class="quiet-button header-settings-button" id="welcomeSettingsButton" data-i18n="settings" type="button">Pengaturan</button>
+        <button class="quiet-button header-settings-button" id="welcomeSettingsButton" type="button">Daftar</button>
       </div>
     </header>
     <section class="welcome-content">
@@ -53,7 +68,7 @@
               <span><b>ISO</b> <span data-i18n="landing.hero.proof.iso">Verifikasi ISO + QEMU</span></span>
             </div>
             <div class="hero-cta-row">
-              <button class="primary-button hero-primary-cta" id="heroStartButton" type="button"><span data-i18n="landing.hero.cta.primary">Buat proyek OS</span> <span aria-hidden="true">↗</span></button>
+              <button class="primary-button hero-primary-cta" id="heroStartButton" type="button"><span>Masuk ke Project Hub</span> <span aria-hidden="true">↗</span></button>
               <button class="hero-secondary-cta" id="heroTutorialButton" type="button"><span data-i18n="landing.hero.cta.secondary">Pelajari alur kerja</span> <span aria-hidden="true">→</span></button>
             </div>
           </div>
@@ -147,8 +162,101 @@
       </section>
       <section class="landing-section iso-callout"><div class="iso-callout-mark" aria-hidden="true">K</div><div><span class="section-kicker" data-i18n="landing.iso.kicker">PAHAMI CITRA BOOT</span><h2 data-i18n="landing.iso.title">Jadikan boot pertama sebagai hasil yang dapat dijelaskan.</h2><p data-i18n="landing.iso.body">Ikuti rantai boot, tinjau setiap hasil validasi, dan pahami bagian kernel yang sudah maupun belum diimplementasikan.</p></div><button class="primary-button" id="isoTutorialButton" type="button"><span data-i18n="landing.iso.cta">Pelajari alur ISO</span> <span aria-hidden="true">→</span></button></section>
       <section class="recent-section"><div class="section-heading"><div><span class="section-kicker" data-i18n="landing.recent.kicker">RIWAYAT WORKSPACE</span><h2 data-i18n="landing.recent.title">Proyek terbaru</h2></div><button class="text-button" id="clearRecentButton" data-i18n="landing.recent.clear">Hapus riwayat</button></div><div class="recent-list" id="recentProjects"><div class="recent-empty"><span>⌁</span><strong data-i18n="landing.recent.empty.title">Belum ada proyek</strong><p data-i18n="landing.recent.empty.body">Buat atau muat proyek OS untuk memulai.</p></div></div></section>
-      <footer class="welcome-footer"><div class="welcome-footer-brand"><span>KERNO <b>0.5.0</b></span><small data-i18n="landing.footer.brand">LINGKUNGAN PENGEMBANGAN SISTEM OPERASI</small></div><div class="welcome-footer-note" data-i18n="landing.footer.note">Tanpa akun · Data proyek tersimpan di browser ini sampai diekspor</div><nav class="welcome-footer-links" aria-label="Tautan footer"><button type="button" id="footerTutorialButton" data-i18n="landing.footer.academy">Akademi</button><a href="https://github.com/Zarr-Dev/kerno" target="_blank" rel="noopener" data-i18n="landing.footer.repo">GitHub</a><a href="https://github.com/Zarr-Dev/kerno/blob/main/local-agent/README.md" target="_blank" rel="noopener" data-i18n="landing.footer.docs">Panduan Local Service</a></nav></footer>
+      <footer class="welcome-footer"><div class="welcome-footer-brand"><span>KERNO <b>0.5.0</b></span><small data-i18n="landing.footer.brand">LINGKUNGAN PENGEMBANGAN SISTEM OPERASI</small></div><div class="welcome-footer-note">Hybrid platform · Local prototype · Browser editor preview</div><nav class="welcome-footer-links" aria-label="Tautan footer"><button type="button" id="footerTutorialButton" data-i18n="landing.footer.academy">Akademi</button><a href="https://github.com/Zarr-Dev/kerno" target="_blank" rel="noopener" data-i18n="landing.footer.repo">GitHub</a><a href="https://github.com/Zarr-Dev/kerno/blob/main/local-agent/README.md" target="_blank" rel="noopener" data-i18n="landing.footer.docs">Panduan Local Service</a></nav></footer>
     </section>
+  </main>
+
+
+  <main class="screen auth-screen hidden" id="authScreen">
+    <header class="auth-topbar">
+      <button class="brand-lockup auth-brand-button" id="authBackIntroButton" type="button" aria-label="Kembali ke pengenalan Kerno"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small>HYBRID PLATFORM</small></span></button>
+      <span class="auth-top-note">PROJECT ACCESS <i></i> LOCAL PREVIEW</span>
+    </header>
+    <section class="auth-layout">
+      <div class="auth-story">
+        <span class="section-kicker">ONE KERNO WORKSPACE</span>
+        <h1>Semua proyek OS-mu, <em>terorganisasi.</em></h1>
+        <p>Kelola proyek sistem operasi dari Kerno Web. Saat siap mengembangkan kernel, lanjutkan melalui Kerno Desktop dan Local Runtime.</p>
+        <div class="auth-flow-visual" aria-label="Alur kerja Kerno">
+          <div class="auth-flow-node"><span>01</span><strong>Project Hub</strong><small>Kelola proyek</small></div><b>→</b>
+          <div class="auth-flow-node active"><span>02</span><strong>Kerno Desktop</strong><small>Native IDE</small></div><b>→</b>
+          <div class="auth-flow-node"><span>03</span><strong>Local Runtime</strong><small>Build &amp; QEMU</small></div>
+        </div>
+        <div class="auth-local-note"><span>i</span><p><strong>Mode prototipe lokal</strong>Akun demo tersimpan di browser ini saja. Belum ada autentikasi cloud atau sinkronisasi antarperangkat.</p></div>
+      </div>
+      <section class="auth-card" aria-labelledby="authHeading">
+        <div class="auth-card-heading"><span class="section-kicker">KERNO ACCOUNT</span><h2 id="authHeading">Selamat datang kembali</h2><p id="authSubheading">Masuk untuk membuka Project Hub.</p></div>
+        <div class="auth-tabs" role="tablist" aria-label="Jenis autentikasi">
+          <button id="authLoginTab" class="auth-tab active" type="button" role="tab" aria-selected="true">Masuk</button>
+          <button id="authSignupTab" class="auth-tab" type="button" role="tab" aria-selected="false">Buat akun</button>
+        </div>
+        <form id="authLoginForm" class="auth-form">
+          <label for="authLoginEmail">Email</label><input id="authLoginEmail" type="email" autocomplete="username" required placeholder="nama@email.com">
+          <label for="authLoginPassword">Kata sandi</label><input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimal 8 karakter">
+          <button class="primary-button auth-submit" type="submit">Masuk ke Kerno <span>→</span></button>
+          <p class="auth-form-foot">Belum punya akun? <button type="button" id="authSwitchToSignup">Daftar sekarang</button></p>
+        </form>
+        <form id="authSignupForm" class="auth-form hidden">
+          <label for="authSignupName">Nama tampilan</label><input id="authSignupName" type="text" autocomplete="name" maxlength="48" required placeholder="Nama kamu">
+          <label for="authSignupEmail">Email</label><input id="authSignupEmail" type="email" autocomplete="email" required placeholder="nama@email.com">
+          <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Minimal 8 karakter">
+          <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Ketik ulang kata sandi">
+          <button class="primary-button auth-submit" type="submit">Buat akun lokal <span>→</span></button>
+          <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
+        </form>
+        <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+        <p class="auth-security-note">Prototipe lokal: kredensial tidak dikirim ke server. Jangan gunakan kata sandi penting atau kata sandi yang dipakai pada layanan lain.</p>
+      </section>
+    </section>
+  </main>
+
+  <main class="screen project-hub-screen hidden" id="hubScreen">
+    <div class="hub-shell">
+      <aside class="hub-rail" aria-label="Navigasi utama Kerno">
+        <button class="hub-rail-brand" id="hubIntroButton" type="button" title="Pengenalan Kerno" aria-label="Pengenalan Kerno"><span class="brand-symbol">K</span></button>
+        <div class="hub-rail-group">
+          <button class="hub-rail-button active" id="hubProjectsButton" type="button" title="Projects" aria-label="Projects"><span>▦</span></button>
+          <button class="hub-rail-button" id="hubAcademyButton" type="button" title="Kerno Academy" aria-label="Kerno Academy"><span>⌘</span></button>
+          <button class="hub-rail-button" id="hubSettingsButton" type="button" title="Pengaturan" aria-label="Pengaturan"><span>⚙</span></button>
+        </div>
+        <div class="hub-rail-bottom"><span class="hub-rail-avatar" id="hubAvatarInitial">K</span><button class="hub-rail-button" id="hubLogoutButton" type="button" title="Keluar" aria-label="Keluar">↪</button></div>
+      </aside>
+      <div class="hub-main-shell">
+        <header class="hub-topbar">
+          <div class="hub-top-brand"><span class="hub-mini-mark">◆</span><strong>Kerno</strong><span class="hub-plan-chip">LOCAL PREVIEW</span><span class="hub-breadcrumb">/ Projects</span></div>
+          <div class="hub-top-actions"><span class="hub-top-user" id="hubUserEmail">Account</span><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
+        </header>
+        <section class="hub-content">
+          <div class="hub-heading-row"><div><span class="section-kicker">WORKSPACE / PROJECTS</span><h1>Projects</h1><p>Kelola workspace sistem operasi dari satu tempat.</p></div><div class="hub-heading-account"><span class="hub-online-dot"></span><span id="hubGreeting">Workspace aktif</span></div></div>
+          <div class="hub-body-grid">
+            <section class="hub-project-area" aria-label="Daftar proyek">
+              <div class="hub-toolbar">
+                <label class="hub-search"><span aria-hidden="true">⌕</span><input id="hubSearchInput" type="search" placeholder="Search for a project" autocomplete="off" aria-label="Cari proyek"></label>
+                <select id="hubStatusFilter" aria-label="Filter proyek"><option value="all">All projects</option><option value="recent">Recently updated</option></select>
+                <select id="hubSortSelect" aria-label="Urutkan proyek"><option value="updated">Sorted by recent</option><option value="name">Sorted by name</option></select>
+                <div class="hub-view-toggle" role="group" aria-label="Tampilan proyek"><button class="active" id="hubGridViewButton" type="button" aria-label="Grid view" aria-pressed="true">▦</button><button id="hubListViewButton" type="button" aria-label="List view" aria-pressed="false">☷</button></div>
+                <button class="hub-import-button" id="hubImportProjectButton" type="button">↑ Import</button>
+                <button class="primary-button hub-new-button" id="hubNewProjectButton" type="button">＋ New project</button>
+              </div>
+              <div class="hub-results-meta"><span><strong id="hubProjectCount">0</strong> projects</span><span id="hubProjectStatus">Saved in this browser</span></div>
+              <div class="hub-project-grid" id="hubProjectGrid" aria-live="polite"></div>
+              <div class="hub-project-empty hidden" id="hubProjectEmpty"><span class="hub-empty-icon">⌁</span><h2>Belum ada proyek</h2><p>Buat proyek kernel pertama atau impor proyek Kerno yang sudah ada. Semua proyek browser tetap tersimpan secara lokal.</p><div><button class="primary-button" id="hubEmptyCreateButton" type="button">＋ Buat proyek</button><button class="quiet-button" id="hubEmptyImportButton" type="button">Import proyek</button></div></div>
+            </section>
+            <aside class="hub-usage-panel">
+              <div class="hub-usage-heading"><div><span class="section-kicker">WORKSPACE OVERVIEW</span><h2>Local workspace usage</h2><small>Perkiraan data pada browser ini</small></div><span class="hub-usage-mark">◌</span></div>
+              <div class="hub-usage-stats">
+                <div class="hub-usage-stat"><span>Projects</span><strong id="hubUsageProjects">0</strong></div>
+                <div class="hub-usage-stat"><span>Source files</span><strong id="hubUsageFiles">0</strong></div>
+                <div class="hub-usage-stat"><span>Project data</span><strong id="hubUsageBytes">0 B</strong></div>
+                <div class="hub-usage-stat"><span>Last activity</span><strong id="hubUsageLastActivity">—</strong></div>
+              </div>
+              <div class="hub-usage-note"><span>i</span><p>Project Hub memakai IndexedDB pada browser. Build native dan QEMU tetap dijalankan melalui Kerno Local Service pada komputer.</p></div>
+              <div class="hub-desktop-callout"><span class="hub-desktop-icon">⌘</span><div><strong>Kerno Desktop</strong><p>IDE native terpisah merupakan tujuan pengalaman Desktop Kerno.</p><button id="hubDesktopInfoButton" type="button">Pelajari Desktop <span>→</span></button></div></div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <main class="screen tutorial-screen hidden" id="tutorialScreen">

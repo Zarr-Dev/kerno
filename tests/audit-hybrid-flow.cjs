@@ -1,0 +1,22 @@
+const fs=require("node:fs");
+const html=fs.readFileSync("index.html","utf8");
+const script=fs.readFileSync("script.js","utf8");
+const css=fs.readFileSync("styles.css","utf8");
+function assert(value,message){if(!value)throw new Error(message);}
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
+const duplicates=[...new Set(ids.filter((id,index)=>ids.indexOf(id)!==index))];
+assert(!duplicates.length,"Duplicate HTML IDs: "+duplicates.join(", "));
+for(const id of ["welcomeScreen","authScreen","hubScreen","appScreen","desktopInstallOverlay","hubProjectGrid","authLoginForm","authSignupForm","desktopInstallLaunchButton"])assert(ids.includes(id),"Missing Hybrid UI element: "+id);
+for(const label of ["Project Hub","Masuk","Daftar","Kerno Desktop","Unduh .exe (simulasi)"])assert(html.includes(label),"Missing Hybrid UI label: "+label);
+assert(html.includes("Aksi ini membuka editor browser Kerno")||html.includes("Aksi ini membuka editor browser"),"Desktop simulation disclosure is missing.");
+assert(script.includes('["hub","newProject","settings","app"].includes(name)&&!state.authenticated'),"Protected application screens must require authentication.");
+assert(script.includes("async function handleDemoSignup(event)")&&script.includes("async function handleDemoLogin(event)"),"Local account handlers are missing.");
+assert(script.includes('iterations:140000,hash:"SHA-256"'),"Prototype passwords must use salted PBKDF2 hashes.");
+assert(script.includes("async function openProject(skipDesktopPrompt=false)")&&script.includes("showDesktopInstallPrompt(state.project)"),"Opening a project must show the Desktop install gate.");
+assert(script.includes("async function launchBrowserEditorPreview()")&&script.includes("await openProject(true)"),"The simulation action must launch the existing browser editor.");
+assert(script.includes('state.tabs=[];show("hub");'),"Returning from the editor must return to Project Hub.");
+assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay")&&css.includes("@media(max-width:620px)"),"Hub, modal or responsive styles are missing.");
+const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');
+assert(sourceStart>0&&html.includes('id="monacoPane"',sourceStart)&&html.includes('id="plainEditor"',sourceStart),"Existing source editor workspace must remain.");
+assert(script.includes('$("#welcomeNewProject").onclick=startNewProjectFromIntro'),"New project landing action must be auth-gated.");
+console.log("Hybrid flow audit passed: IDs, auth gate, local password derivation, Project Hub, Desktop modal, editor preview and preserved editor.");

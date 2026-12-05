@@ -38,8 +38,8 @@ const importantButtons=[
 ];
 for(const id of importantButtons)
   assert(bindings.includes("#"+id),"Important landing button is not bound: #"+id);
-assert(bindings.includes('$("#heroStartButton").addEventListener("click",()=>openNewProjectWizard("welcome"))'),
-  "Hero primary CTA must open the guarded project wizard.");
+assert(bindings.includes('$("#heroStartButton").onclick=()=>enterProjectHub("login")'),
+  "Hero primary CTA must open the signup gate before creating a project.");
 assert(bindings.includes('$("#heroTutorialButton").onclick=openTutorial'),
   "Hero secondary CTA must open Academy.");
 
