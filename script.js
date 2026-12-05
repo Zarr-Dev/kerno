@@ -2394,6 +2394,55 @@ function applyDensity(){
   document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);
   document.body.classList.toggle("high-contrast-focus",!!state.settings.highContrastFocus);
 }
+function renderMemory(){
+  const fill=$("#memoryMeterFill");
+  const reservedLabel=$("#memoryReservedLabel");
+  const availableLabel=$("#memoryAvailableLabel");
+  if(!fill&&!reservedLabel&&!availableLabel)return;
+
+  const projectMemory=state.project?.config?.memory||{};
+  const settings=state.settings||{};
+  const editingProject=!!state.project&&state.screen==="settings";
+  const readNumber=(value,fallback)=>{
+    const number=Number(value);
+    return Number.isFinite(number)&&number>=0?number:fallback;
+  };
+  const guestMiB=readNumber(
+    editingProject?settings.projectGuestMemoryMiB:(state.project?projectMemory.guestMiB:settings.guestMemoryMiB),
+    512
+  );
+  const heapMiB=readNumber(
+    editingProject?settings.projectHeapReserveMiB:(state.project?projectMemory.heapReserveMiB:settings.heapReserveMiB),
+    16
+  );
+  const stackKiB=readNumber(
+    editingProject?settings.projectStackReserveKiB:(state.project?projectMemory.stackReserveKiB:settings.stackReserveKiB),
+    512
+  );
+  const stackMiB=stackKiB/1024;
+  const reservedMiB=heapMiB+stackMiB;
+  const availableMiB=Math.max(0,guestMiB-reservedMiB);
+  const ratio=guestMiB>0?Math.min(100,(reservedMiB/guestMiB)*100):0;
+  const formatMiB=value=>{
+    const rounded=Math.round(value*10)/10;
+    return (activeLocale()==="id"?String(rounded).replace(".",","):String(rounded))+" MiB";
+  };
+
+  if(fill){
+    fill.style.width=ratio.toFixed(1)+"%";
+    fill.setAttribute("aria-valuemin","0");
+    fill.setAttribute("aria-valuemax","100");
+    fill.setAttribute("aria-valuenow",ratio.toFixed(1));
+    fill.setAttribute("role","progressbar");
+  }
+  if(reservedLabel){
+    reservedLabel.textContent=(activeLocale()==="id"?"Anggaran reservasi: ":"Reservation budget: ")+formatMiB(reservedMiB);
+  }
+  if(availableLabel){
+    availableLabel.textContent=(activeLocale()==="id"?"Sisa anggaran: ":"Remaining budget: ")+formatMiB(availableMiB);
+  }
+}
+
 async function refreshHostMemoryEstimate(){
   const host=$("#hostMemoryEstimate");
   if(!host)return;
