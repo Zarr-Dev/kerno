@@ -642,7 +642,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,accountProfile:null,accountReauthNoncePending:false,accountEmailReauthNoncePending:false,accountPendingEmail:"",authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 
 const KERNO_SETTING_HELP = {
  "Automatic save":"Saves source changes after you stop typing.",
@@ -1828,8 +1828,237 @@ async function importMany(list,strip){const files=Array.from(list||[]);let n=0,s
 function exportFile(){if(!state.project||!state.activeFile)return;syncEditor();download(new Blob([state.project.files[state.activeFile]],{type:"text/plain;charset=utf-8"}),state.activeFile.split("/").pop());notify("Source file exported",state.activeFile);}
 async function exportProject(){if(!state.project)return;syncEditor();const manifest={format:"kerno-project",version:2,id:state.project.id,name:state.project.name,config:state.project.config,machines:state.project.machines||[],activeMachineId:state.project.activeMachineId||null,files:state.project.files,createdAt:state.project.createdAt,exportedAt:new Date().toISOString()};let Zip;try{Zip=await loadJSZip();}catch(_){download(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),safeName(state.project.name)+".kerno-project.json");notify("ZIP library unavailable","A JSON project manifest was exported instead.");return;}const z=new Zip();Object.entries(state.project.files).forEach(([p,v])=>z.file(p,v));z.file("KernoProject.json",JSON.stringify(manifest,null,2));download(await z.generateAsync({type:"blob",compression:"DEFLATE"}),safeName(state.project.name)+".kerno.zip");notify("Project archive exported",Object.keys(state.project.files).length+" files included.");}
 function cleanProjectFiles(files){const out={};let size=0;Object.entries(files).forEach(([raw,text])=>{const p=normalizePath(raw);if(!p||binaryPath(p)||typeof text!=="string")return;const n=new Blob([text]).size;if(n>FILE_LIMIT||size+n>PROJECT_LIMIT)return;size+=n;out[p]=text;});return out;}
+async function refreshKernoAccountProfile(){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user||!user.id)return null;
+  let {data,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path,updated_at").eq("id",user.id).maybeSingle();
+  if(error)throw error;
+  if(!data){
+    const metadata=await client.auth.getUser();
+    const fallbackName=user.name||metadata.data&&metadata.data.user&&metadata.data.user.user_metadata&&metadata.data.user.user_metadata.full_name||"Kerno User";
+    const result=await client.from("profiles").upsert({
+      id:user.id,display_name:String(fallbackName).slice(0,80),updated_at:new Date().toISOString()
+    },{onConflict:"id"}).select("display_name,avatar_url,avatar_path,updated_at").single();
+    if(result.error)throw result.error;
+    data=result.data;
+  }
+  state.accountProfile=data;
+  if(data&&data.display_name)state.authUser={...state.authUser,name:data.display_name,avatar_url:data.avatar_url||null};
+  return state.accountProfile;
+}
+function accountStatus(id,message,isError=false){
+  const node=$("#"+id);if(!node)return;
+  node.textContent=message||"";node.classList.toggle("is-error",!!isError);node.classList.toggle("is-success",!!message&&!isError);
+}
+function bindAccountSettings(){
+  if(state.authProvider!=="supabase"){
+    const signOut=$("#accountSignOutButton"),remove=$("#accountDeleteButton");
+    if(signOut)signOut.onclick=logoutDemoUser;
+    if(remove)remove.onclick=deleteKernoAccount;
+    return;
+  }
+  const choose=()=>$("#accountAvatarInput").click();
+  $("#accountChooseAvatarButton").onclick=choose;
+  $("#accountChooseAvatarText").onclick=choose;
+  $("#accountAvatarInput").onchange=async event=>{
+    const file=event.target.files&&event.target.files[0];event.target.value="";
+    if(!file)return;
+    try{
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Gunakan foto JPG, PNG, atau WebP.");
+      if(file.size>2*1024*1024)throw new Error("Ukuran foto maksimal 2 MiB.");
+      await uploadKernoAvatar(file);
+    }catch(error){accountStatus("accountProfileStatus",error.message||"Foto profil gagal diperbarui.",true);}
+  };
+  $("#accountRemoveAvatarButton").onclick=removeKernoAvatar;
+  $("#accountSaveProfileButton").onclick=saveKernoProfile;
+  $("#accountChangeEmailButton").onclick=changeKernoEmail;
+  $("#accountChangePasswordButton").onclick=changeKernoPassword;
+  $("#accountSignOutButton").onclick=logoutDemoUser;
+  $("#accountDeleteButton").onclick=deleteKernoAccount;
+}
+async function uploadKernoAvatar(file){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user||state.authProvider!=="supabase")throw new Error("Foto profil cloud memerlukan akun Supabase.");
+  accountStatus("accountProfileStatus","Mengunggah foto profil…");
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const oldPath=state.accountProfile&&state.accountProfile.avatar_path;
+  const path=String(user.id)+"/"+makeId()+"."+ext;
+  const {error:uploadError}=await client.storage.from("kerno-avatars").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+  if(uploadError)throw uploadError;
+  const {data:publicData}=client.storage.from("kerno-avatars").getPublicUrl(path);
+  const avatarUrl=publicData&&publicData.publicUrl;
+  const {data,error}=await client.from("profiles").update({
+    avatar_url:avatarUrl,avatar_path:path,updated_at:new Date().toISOString()
+  }).eq("id",user.id).select("display_name,avatar_url,avatar_path,updated_at").single();
+  if(error){
+    await client.storage.from("kerno-avatars").remove([path]);
+    throw error;
+  }
+  state.accountProfile=data;state.authUser={...state.authUser,avatar_url:data.avatar_url};
+  if(oldPath&&String(oldPath).startsWith(String(user.id)+"/"))await client.storage.from("kerno-avatars").remove([oldPath]);
+  await renderSettings("account");await renderProjectHub();
+  notify("Foto profil diperbarui","Foto baru tersimpan pada bucket avatar Kerno.");
+}
+async function removeKernoAvatar(){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user)return;
+  if(!await confirmInApp("Foto profil Kerno akan dihapus dari Storage. Tindakan ini tidak menghapus akun.","Hapus foto profil?"))return;
+  try{
+    const oldPath=state.accountProfile&&state.accountProfile.avatar_path;
+    if(oldPath&&String(oldPath).startsWith(String(user.id)+"/")){
+      const {error}=await client.storage.from("kerno-avatars").remove([oldPath]);
+      if(error)throw error;
+    }
+    const {data,error}=await client.from("profiles").update({avatar_url:null,avatar_path:null,updated_at:new Date().toISOString()}).eq("id",user.id).select("display_name,avatar_url,avatar_path,updated_at").single();
+    if(error)throw error;
+    state.accountProfile=data;state.authUser={...state.authUser,avatar_url:null};
+    await renderSettings("account");await renderProjectHub();
+    notify("Foto profil dihapus");
+  }catch(error){accountStatus("accountProfileStatus",error.message||"Foto profil gagal dihapus.",true);}
+}
+async function saveKernoProfile(){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user)return;
+  const name=$("#accountDisplayName").value.trim();
+  if(name.length<2||name.length>80){accountStatus("accountProfileStatus","Nama tampilan harus terdiri dari 2–80 karakter.",true);return;}
+  try{
+    accountStatus("accountProfileStatus","Menyimpan profil…");
+    const {data,error}=await client.from("profiles").update({display_name:name,updated_at:new Date().toISOString()}).eq("id",user.id).select("display_name,avatar_url,avatar_path,updated_at").single();
+    if(error)throw error;
+    const {error:metadataError}=await client.auth.updateUser({data:{display_name:name,full_name:name}});
+    if(metadataError)console.warn("Kerno profile metadata sync deferred:",metadataError);
+    state.accountProfile=data;state.authUser={...state.authUser,name:data.display_name};
+    $("#hubGreeting").textContent="Welcome, "+name;
+    $("#hubAvatarInitial").textContent=name.trim().charAt(0).toUpperCase();
+    accountStatus("accountProfileStatus","Profil berhasil disimpan.");
+    notify("Profil diperbarui","Nama tampilan Kerno telah diperbarui.");
+  }catch(error){accountStatus("accountProfileStatus",error.message||"Profil gagal disimpan.",true);}
+}
+async function changeKernoEmail(){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user)return;
+  const email=state.accountEmailReauthNoncePending?state.accountPendingEmail:$("#accountNewEmail").value.trim().toLowerCase();
+  const nonce=$("#accountEmailNonce").value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountStatus("accountEmailStatus","Masukkan alamat email yang valid.",true);return;}
+  if(email===String(user.email||"").toLowerCase()){accountStatus("accountEmailStatus","Email baru sama dengan email saat ini.",true);return;}
+  try{
+    accountStatus("accountEmailStatus","Mengirim permintaan perubahan email…");
+    const attributes={email};
+    if(state.accountEmailReauthNoncePending){
+      if(!nonce){accountStatus("accountEmailStatus","Masukkan kode verifikasi yang dikirim ke email.",true);return;}
+      attributes.nonce=nonce;
+    }
+    const {error}=await client.auth.updateUser(attributes);
+    if(error){
+      if(!state.accountEmailReauthNoncePending&&(error.code==="reauthentication_needed"||/reauthentication.*required/i.test(error.message||""))){
+        const {error:reauthError}=await client.auth.reauthenticate();
+        if(reauthError)throw reauthError;
+        state.accountEmailReauthNoncePending=true;
+        state.accountPendingEmail=email;
+        $("#accountEmailNonceWrap").classList.remove("hidden");
+        $("#accountChangeEmailButton").textContent="Verifikasi dan ubah email";
+        accountStatus("accountEmailStatus","Kode verifikasi dikirim. Masukkan kode tersebut untuk melanjutkan.");
+        return;
+      }
+      throw error;
+    }
+    state.accountEmailReauthNoncePending=false;state.accountPendingEmail="";
+    $("#accountEmailNonceWrap").classList.add("hidden");
+    $("#accountEmailNonce").value="";$("#accountNewEmail").value="";
+    $("#accountChangeEmailButton").textContent="Kirim permintaan perubahan email";
+    accountStatus("accountEmailStatus","Permintaan terkirim. Selesaikan konfirmasi email dari kotak masuk sesuai pengaturan Supabase.");
+    notify("Konfirmasi email dikirim","Alamat email akan berubah setelah verifikasi selesai.");
+  }catch(error){accountStatus("accountEmailStatus",error.message||"Perubahan email gagal.",true);}
+}
+async function changeKernoPassword(){
+  const client=getSupabaseClient(),user=state.authUser;
+  if(!client||!user)return;
+  const password=$("#accountNewPassword").value,confirm=$("#accountConfirmPassword").value;
+  const currentPassword=$("#accountCurrentPassword").value;
+  const nonce=$("#accountPasswordNonce").value.trim();
+  if(password.length<10){accountStatus("accountPasswordStatus","Gunakan minimal 10 karakter.",true);return;}
+  if(password!==confirm){accountStatus("accountPasswordStatus","Konfirmasi kata sandi belum cocok.",true);return;}
+  try{
+    accountStatus("accountPasswordStatus","Memperbarui kata sandi…");
+    const attributes={password};
+    if(currentPassword)attributes.current_password=currentPassword;
+    if(state.accountReauthNoncePending){
+      if(!nonce){accountStatus("accountPasswordStatus","Masukkan kode verifikasi yang dikirim ke email.",true);return;}
+      attributes.nonce=nonce;
+    }
+    const {error}=await client.auth.updateUser(attributes);
+    if(error){
+      if(!state.accountReauthNoncePending&&(error.code==="reauthentication_needed"||/reauthentication.*required/i.test(error.message||""))){
+        const {error:reauthError}=await client.auth.reauthenticate();
+        if(reauthError)throw reauthError;
+        state.accountReauthNoncePending=true;
+        $("#accountPasswordNonceWrap").classList.remove("hidden");
+        $("#accountChangePasswordButton").textContent="Verifikasi dan ubah kata sandi";
+        accountStatus("accountPasswordStatus","Kode verifikasi dikirim. Masukkan kode tersebut untuk melanjutkan.");
+        return;
+      }
+      throw error;
+    }
+    state.accountReauthNoncePending=false;
+    $("#accountPasswordNonceWrap").classList.add("hidden");
+    $("#accountPasswordNonce").value="";$("#accountCurrentPassword").value="";
+    $("#accountNewPassword").value="";$("#accountConfirmPassword").value="";
+    $("#accountChangePasswordButton").textContent="Perbarui kata sandi";
+    accountStatus("accountPasswordStatus","Kata sandi berhasil diperbarui.");
+    notify("Kata sandi diperbarui","Kata sandi akun Kerno telah diganti.");
+  }catch(error){accountStatus("accountPasswordStatus",error.message||"Kata sandi gagal diperbarui.",true);}
+}
+async function deleteKernoAccount(){
+  const user=state.authUser,client=getSupabaseClient();
+  if(!user)return;
+  if(state.authProvider==="supabase"){
+    if(!client){notify("Penghapusan belum tersedia","Sesi Supabase tidak ditemukan.","error");return;}
+    try{
+      const {data,error}=await client.auth.getUser();
+      if(error)throw error;
+      const lastSignIn=data.user&&data.user.last_sign_in_at?new Date(data.user.last_sign_in_at).getTime():0;
+      if(!Number.isFinite(lastSignIn)||lastSignIn<=0||Date.now()-lastSignIn>15*60*1000){
+        const proceed=await confirmInApp(
+          "Demi keamanan, sesi akun ini sudah terlalu lama untuk menghapus akun. Keluar sekarang, masuk kembali, lalu ulangi proses penghapusan dari Pengaturan Akun.",
+          "Login ulang diperlukan"
+        );
+        if(proceed)await logoutDemoUser();
+        return;
+      }
+    }catch(error){notify("Sesi tidak dapat diverifikasi",error.message||"Masuk kembali sebelum menghapus akun.","error");return;}
+  }
+  const typed=await promptInApp(
+    "Penghapusan ini permanen. Identitas Supabase, profil dan foto cloud akan dihapus. Semua proyek lokal milik akun ini di browser ini juga akan dihapus. Ketik HAPUS untuk melanjutkan.",
+    "",
+    "Hapus akun Kerno secara permanen"
+  );
+  if(typed!=="HAPUS")return;
+  try{
+    if(state.authProvider==="supabase"){
+      if(!client)throw new Error("Sesi Supabase tidak tersedia.");
+      const {data,error}=await client.functions.invoke("kerno-delete-account",{body:{confirmation:"DELETE"}});
+      if(error)throw error;
+      if(!data||data.success!==true)throw new Error(data&&data.error||"Server tidak mengonfirmasi penghapusan akun.");
+      try{await client.auth.signOut({scope:"local"});}catch(_){}
+    }else{
+      const users=readDemoUsers().filter(account=>account.id!==user.id);
+      if(!writeDemoUsers(users))throw new Error("Akun lokal tidak dapat dihapus dari penyimpanan browser.");
+      try{sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);}catch(_){}
+    }
+    await deleteOwnedProjects(String(user.id));
+    try{await dbReq("meta","readwrite",store=>store.delete(recentStorageKey(String(user.id))));}catch(_){}
+    state.authenticated=false;state.authProvider=null;state.authUser=null;state.accountProfile=null;
+    state.project=null;state.activeFile=null;state.tabs=[];state.hubProjects=[];state.recent=[];
+    show("welcome");
+    notify("Akun telah dihapus","Identitas dan proyek lokal akun ini telah dihapus dari perangkat.");
+  }catch(error){accountStatus("accountProfileStatus",error.message||"Penghapusan akun gagal.",true);notify("Akun belum dihapus",error.message||"Periksa koneksi dan coba lagi.","error");}
+}
 async function renderSettings(category){
   state.category=category;
+  if(category==="account"&&state.authProvider==="supabase"){
+    try{await refreshKernoAccountProfile();}
+    catch(error){state.accountProfile=state.accountProfile||{};notify("Profil belum dapat dimuat",error.message||"Periksa koneksi Supabase.","warning");}
+  }
   $$(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
   const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
   $("#settingsTitle").textContent=tr(titleKeys[category]||category);
@@ -1875,6 +2104,27 @@ async function renderSettings(category){
   const accelerationItems=[["auto","Automatic · host-aware"],["kvm","KVM · Linux"],["whpx","WHPX · Windows"],["hvf","Hypervisor.framework · macOS"],["tcg","TCG · software"]];
   const languageItems=[["auto",activeLocale()==="id"?"Deteksi otomatis":"Detect automatically"],["id","Bahasa Indonesia"],["en","English"]];
   let html="";
+
+  if(category==="account"&&state.authProvider!=="supabase"){
+    const localName=esc(state.authUser&&state.authUser.name||"Local account");
+    const localEmail=esc(state.authUser&&state.authUser.email||"");
+    html='<section class="account-settings"><div class="settings-group account-session-group"><div><span class="section-kicker">LOCAL DEMO ACCOUNT</span><h3>'+localName+'</h3><p>'+localEmail+' · Akun demo hanya disimpan pada browser ini. Untuk mengelola profil cloud, masuk menggunakan Supabase Auth.</p></div><button class="quiet-button" id="accountSignOutButton" type="button">Keluar dari Kerno</button></div><div class="settings-group account-danger-group"><div><span class="section-kicker">DANGER ZONE</span><h3>Hapus akun lokal</h3><p>Penghapusan menghapus data akun demo dari browser ini dan menghapus proyek lokal milik akun tersebut.</p></div><button class="danger-button" id="accountDeleteButton" type="button">Hapus akun lokal</button></div></section>';
+  }
+  if(category==="account"&&state.authProvider==="supabase"){
+    const user=state.authUser||{},profile=state.accountProfile||{};
+    const name=esc(profile.display_name||user.name||"");
+    const email=esc(user.email||"");
+    const avatar=String(profile.avatar_url||"").startsWith("https://")?esc(profile.avatar_url):"";
+    const accountId=esc(user.id||"");
+    html='<section class="account-settings">';
+    html+='<div class="account-profile-card"><div class="account-avatar-wrap"><img id="accountAvatarPreview" class="account-avatar-preview '+(avatar?"":"hidden")+'" src="'+avatar+'" alt="Foto profil Kerno"><div id="accountAvatarFallback" class="account-avatar-fallback '+(avatar?"hidden":"")+'">'+esc((profile.display_name||user.name||"K").trim().charAt(0).toUpperCase())+'</div><button class="account-avatar-edit" id="accountChooseAvatarButton" type="button" aria-label="Ubah foto profil">✎</button></div><div class="account-profile-summary"><span class="section-kicker">KERNO IDENTITY</span><strong>'+name+'</strong><span>'+email+'</span><small>UID · '+accountId+'</small></div><div class="account-avatar-actions"><button class="quiet-button" id="accountChooseAvatarText" type="button">Ganti foto</button><button class="quiet-button" id="accountRemoveAvatarButton" type="button">Hapus foto</button><input class="hidden" id="accountAvatarInput" type="file" accept="image/jpeg,image/png,image/webp"></div></div>';
+    html+='<div class="settings-group account-form-group"><div class="settings-group-heading"><h3>Informasi profil</h3><p>Nama dan foto profil yang ditampilkan pada Kerno.</p></div><div class="account-form-grid"><label>Nama tampilan<input id="accountDisplayName" type="text" maxlength="80" value="'+name+'" autocomplete="name" placeholder="Nama kamu"></label><label>Email akun<input type="email" value="'+email+'" disabled><small>Email utama dikelola melalui Supabase Auth.</small></label></div><div class="account-form-actions"><button class="primary-button" id="accountSaveProfileButton" type="button">Simpan profil</button><span id="accountProfileStatus" role="status" aria-live="polite"></span></div></div>';
+    html+='<div class="settings-group account-form-group"><div class="settings-group-heading"><h3>Ubah alamat email</h3><p>Supabase dapat meminta konfirmasi melalui email lama dan email baru sesuai konfigurasi keamanan project.</p></div><label class="account-field">Alamat email baru<input id="accountNewEmail" type="email" autocomplete="email" placeholder="email-baru@contoh.com"></label><label class="account-field hidden" id="accountEmailNonceWrap">Kode verifikasi keamanan<input id="accountEmailNonce" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="12" placeholder="Masukkan kode email"></label><div class="account-form-actions"><button class="quiet-button" id="accountChangeEmailButton" type="button">Kirim permintaan perubahan email</button><span id="accountEmailStatus" role="status" aria-live="polite"></span></div></div>';
+    html+='<div class="settings-group account-form-group"><div class="settings-group-heading"><h3>Keamanan akun</h3><p>Gunakan kata sandi baru yang kuat dan tidak digunakan pada layanan lain.</p></div><div class="account-form-grid"><label>Kata sandi saat ini (opsional)<input id="accountCurrentPassword" type="password" autocomplete="current-password" placeholder="Isi bila diminta"></label><label>Kata sandi baru<input id="accountNewPassword" type="password" minlength="10" autocomplete="new-password" placeholder="Minimal 10 karakter"></label><label>Konfirmasi kata sandi<input id="accountConfirmPassword" type="password" minlength="10" autocomplete="new-password" placeholder="Ketik ulang kata sandi"></label></div><label class="account-field hidden" id="accountPasswordNonceWrap">Kode verifikasi keamanan<input id="accountPasswordNonce" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="12" placeholder="Masukkan kode email"></label><div class="account-form-actions"><button class="quiet-button" id="accountChangePasswordButton" type="button">Perbarui kata sandi</button><span id="accountPasswordStatus" role="status" aria-live="polite"></span></div></div>';
+    html+='<div class="settings-group account-session-group"><div><h3>Sesi aktif</h3><p>Keluar akan mengakhiri sesi pada browser ini. Proyek lokal tetap tersimpan pada perangkat.</p></div><button class="quiet-button" id="accountSignOutButton" type="button">Keluar dari Kerno</button></div>';
+    html+='<div class="settings-group account-danger-group"><div><span class="section-kicker">DANGER ZONE</span><h3>Hapus akun Kerno</h3><p>Penghapusan akun bersifat permanen. Profil, identitas Supabase, dan foto profil cloud akan dihapus. Proyek lokal pada perangkat ini juga akan dihapus. Ekspor cadangan proyek terlebih dahulu bila masih dibutuhkan.</p></div><button class="danger-button" id="accountDeleteButton" type="button">Hapus akun secara permanen</button></div>';
+    html+='</section>';
+  }
 
   if(category==="general"){
     html=group("Workspace behavior",
@@ -2308,6 +2558,7 @@ async function renderSettings(category){
     for(const [english,indonesian] of Object.entries(dictionary))html=html.split(english).join(indonesian);
   }
   host.innerHTML=html;
+  if(category==="account")bindAccountSettings();
   host.onchange=settingChanged;
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
@@ -3559,21 +3810,30 @@ async function finishDemoAuth(account){
 async function finishSupabaseAuth(user,{silent=false}={}){
   if(!user||!user.id)return;
   const metadata=user.user_metadata||{},email=String(user.email||"");
-  const name=metadata.full_name||metadata.name||metadata.preferred_username||metadata.display_name||email.split("@")[0]||"Kerno User";
+  let name=metadata.full_name||metadata.name||metadata.preferred_username||metadata.display_name||email.split("@")[0]||"Kerno User";
   state.authenticated=true;state.authProvider="supabase";state.authUser={id:String(user.id),name:String(name),email};
   const client=getSupabaseClient();
   if(client){
     try{
-      const {error}=await client.from("profiles").upsert({
-        id:String(user.id),
-        display_name:String(name).slice(0,80),
-        avatar_url:metadata.avatar_url||metadata.picture||null,
-        updated_at:new Date().toISOString()
-      },{onConflict:"id"});
+      let {data:profile,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path").eq("id",String(user.id)).maybeSingle();
       if(error)throw error;
+      if(!profile){
+        const {data:created,error:createError}=await client.from("profiles").upsert({
+          id:String(user.id),
+          display_name:String(name).slice(0,80),
+          avatar_url:metadata.avatar_url||metadata.picture||null,
+          updated_at:new Date().toISOString()
+        },{onConflict:"id"}).select("display_name,avatar_url,avatar_path").single();
+        if(createError)throw createError;
+        profile=created;
+      }
+      state.accountProfile=profile||{display_name:name,avatar_url:metadata.avatar_url||metadata.picture||null,avatar_path:null};
+      name=state.accountProfile.display_name||name;
+      state.authUser={id:String(user.id),name:String(name),email,avatar_url:state.accountProfile.avatar_url||null};
     }catch(error){
-      console.warn("Kerno profile sync deferred:",error);
-      if(!silent)notify("Akun aktif, profil belum tersinkron",error.message||"Periksa akses tabel profiles di Supabase.","warning");
+      console.warn("Kerno profile read deferred:",error);
+      state.accountProfile=state.accountProfile||{display_name:name,avatar_url:metadata.avatar_url||metadata.picture||null,avatar_path:null};
+      if(!silent)notify("Profil belum dapat dimuat",error.message||"Periksa tabel profiles di Supabase.","warning");
     }
   }
   try{await claimLegacyProjectsForUser(user.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
@@ -3753,6 +4013,15 @@ async function renderProjectHub(){
   $("#hubUserEmail").textContent=user.email||"Local account";
   $("#hubGreeting").textContent="Welcome, "+(user.name||"Developer");
   $("#hubAvatarInitial").textContent=String(user.name||"K").trim().charAt(0).toUpperCase();
+  const avatar=state.accountProfile&&state.accountProfile.avatar_url;
+  if(avatar&&String(avatar).startsWith("https://")){
+    $("#hubAvatarInitial").style.backgroundImage='url("'+String(avatar).replace(/["\\\\]/g,"")+'")';
+    $("#hubAvatarInitial").classList.add("has-avatar");
+    $("#hubAvatarInitial").textContent="";
+  }else{
+    $("#hubAvatarInitial").style.backgroundImage="";
+    $("#hubAvatarInitial").classList.remove("has-avatar");
+  }
   try{
     state.hubProjects=await listOwnedProjects(user.id);
     const totalFiles=state.hubProjects.reduce((count,project)=>count+Object.keys(project.files||{}).length,0);

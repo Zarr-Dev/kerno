@@ -26,4 +26,10 @@ assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay
 const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');
 assert(sourceStart>0&&html.includes('id="monacoPane"',sourceStart)&&html.includes('id="plainEditor"',sourceStart),"Existing source editor workspace must remain.");
 assert(script.includes('$("#welcomeNewProject").onclick=startNewProjectFromIntro'),"New project landing action must be auth-gated.");
+assert(html.includes('data-category="account"')&&script.includes('async function renderSettings(category)'),"Account settings navigation is missing.");
+for(const symbol of ["refreshKernoAccountProfile","uploadKernoAvatar","removeKernoAvatar","saveKernoProfile","changeKernoEmail","changeKernoPassword","logoutDemoUser","deleteKernoAccount"])assert(script.includes("function "+symbol+"(")||script.includes("async function "+symbol+"("),"Missing account-management action: "+symbol);
+assert(script.includes('storage.from("kerno-avatars")')&&script.includes("avatar_path"),"Avatar storage integration is incomplete.");
+assert(script.includes('functions.invoke("kerno-delete-account"')&&script.includes("15*60*1000"),"Secure account deletion integration or recent-login check is missing.");
+assert(script.includes("auth.reauthenticate()")&&script.includes("accountPasswordNonce")&&script.includes("accountEmailNonce"),"Sensitive credential updates must support reauthentication.");
+assert(css.includes(".account-settings")&&css.includes(".account-danger-group"),"Account settings styling is missing.");
 console.log("Hybrid flow audit passed: IDs, auth gate, local password derivation, Project Hub, Desktop modal, editor preview and preserved editor.");
