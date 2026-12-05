@@ -3070,8 +3070,11 @@ function renderIsoImportReport(report,artifact){
   const fields=[
     [activeLocale()==="id"?"Format":"Format",report.format||"Unknown"],
     [activeLocale()==="id"?"Volume ID":"Volume ID",report.volumeId||"(unnamed)"],
+    [activeLocale()==="id"?"System ID":"System ID",report.systemId||"(not set)"],
     [activeLocale()==="id"?"Ukuran":"Image size",formatBytes(report.sizeBytes||0)],
-    [activeLocale()==="id"?"Sektor":"Sectors",Number(report.sectorCount||0).toLocaleString()],
+    [activeLocale()==="id"?"Logical block":"Logical block",String(report.logicalBlockSizeBytes||report.sectorSizeBytes||"—")+" bytes"],
+    [activeLocale()==="id"?"Jumlah sektor":"Sector count",Number(report.sectorCount||0).toLocaleString()],
+    [activeLocale()==="id"?"Jumlah file":"File count",report.fileInventoryAvailable?Number(report.fileCount||0).toLocaleString():(activeLocale()==="id"?"Belum dipindai":"Not scanned")],
     [activeLocale()==="id"?"Boot catalog":"Boot catalog",report.elToritoCatalogValid?(report.elToritoPlatform||"Valid"):"Not valid / absent"],
     [activeLocale()==="id"?"Boot BIOS":"BIOS boot",report.bootableBios?(activeLocale()==="id"?"Entry terdeteksi · perlu uji QEMU":"Entry detected · QEMU test required"):(activeLocale()==="id"?"Entry tidak tersedia":"Entry not available")]
   ];
@@ -3113,18 +3116,27 @@ async function importSelectedIso(){
     KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
     const result=await KernoLocalService.importIso(pendingIsoFile,state.project.id);
     if(!result.report||!result.artifact)throw new Error("The Local Agent returned an incomplete ISO report.");
-    state.isoArtifact=result.artifact;state.isoReport=result.report;
+    const keptBootTarget=!!(state.isoArtifact&&(!state.isoReport||state.isoReport.bootableBios));
+    if(result.report.bootableBios||!state.isoArtifact){
+      state.isoArtifact=result.artifact;state.isoReport=result.report;
+    }
     renderArtifactDownload(result.artifact);
     renderIsoImportReport(result.report,result.artifact);
     if(result.report.bootableBios){
       notify(activeLocale()==="id"?"ISO BIOS berhasil dikenali":"BIOS-bootable ISO recognized",result.artifact.name+" · "+formatBytes(result.artifact.sizeBytes));
     }else{
+      if(keptBootTarget&&state.isoArtifact&&state.isoArtifact.id!==result.artifact.id){
+        $("#launchImportedIsoButton").hidden=!(state.isoArtifact.kind==="imported-iso"&&state.isoReport&&state.isoReport.bootableBios);
+        showIsoImportReport(activeLocale()==="id"?"ISO data berhasil diimpor":"Data ISO imported",result.report.bootabilityReason+(activeLocale()==="id"?" Target ISO boot sebelumnya tetap dipertahankan.":" The previous bootable ISO remains the active QEMU target."),"warning");
+      }
       notify(activeLocale()==="id"?"ISO dikenali, tetapi bukan boot BIOS":"ISO recognized, but not BIOS-bootable",result.report.bootabilityReason,"error");
     }
   }catch(error){
-    state.isoArtifact=null;state.isoReport=null;
-    showIsoImportReport(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",localServiceGuidance(error),"error");
-    notify(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",localServiceGuidance(error),"error");
+    const guidance=localServiceGuidance(error);
+    const hasPreviousTarget=!!state.isoArtifact;
+    $("#launchImportedIsoButton").hidden=!(state.isoArtifact&&state.isoArtifact.kind==="imported-iso"&&state.isoReport&&state.isoReport.bootableBios);
+    showIsoImportReport(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",guidance+(hasPreviousTarget?(activeLocale()==="id"?" Target ISO yang sebelumnya berhasil divalidasi tetap tersedia.":" The previously validated ISO target is still available."):""),"error");
+    notify(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",guidance,"error");
   }finally{
     button.disabled=!pendingIsoFile||pendingIsoFile.size>8*1024*1024*1024;
     chooser.disabled=false;
