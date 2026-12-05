@@ -1327,7 +1327,10 @@ class Handler(BaseHTTPRequestHandler):
             persist_artifact_metadata(metadata)
             with STATE_LOCK:
                 ARTIFACTS[artifact_id] = metadata
-                PROJECT_ARTIFACTS[project_id] = artifact_id
+                # Keep the project's default QEMU target on a verified BIOS-bootable
+                # image. Data-only and EFI-only imports remain inspectable/downloadable.
+                if report["bootableBios"]:
+                    PROJECT_ARTIFACTS[project_id] = artifact_id
             self.send_json(200, {
                 "status": "success",
                 "message": "ISO9660 image recognized and registered with the active project.",
