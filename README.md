@@ -70,6 +70,12 @@ On Windows, run `local-agent/diagnose-windows.cmd` from Command Prompt to indepe
 
 Kerno does not expose arbitrary shell execution through its browser API. Native build and QEMU operations use fixed argument arrays and validated project manifests.
 
+## Native Command Prompt integration
+
+The Tools workspace can detect a running Local Service without exposing the pairing token, run a fixed read-only Windows CMD diagnostic, and open a native Command Prompt window in the Kerno local data directory. The browser cannot submit arbitrary shell commands. CMD diagnostics check only the known development-tool names through Windows PATH and report their resolved locations and version output.
+
+The first pairing remains a deliberate user action: start the local service, copy the one-time token shown in its terminal, then paste it into **Settings → Advanced → Pairing token**. Kerno cannot safely retrieve that token from the host filesystem through a website. Once paired, host scans, CMD diagnostics, terminal launch, native build and QEMU controls are available through the authenticated loopback service.
+
 ## Run Kerno Local Service
 
 The native service is a separate local process. It does not run inside the browser and it must be started by the user on the machine that should compile and run the guest OS.
