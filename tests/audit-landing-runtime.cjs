@@ -4,7 +4,7 @@ const css=fs.readFileSync("styles.css","utf8");
 const script=fs.readFileSync("script.js","utf8");
 function assert(value,message){if(!value)throw new Error(message);}
 
-const singleSelectorCollectionCalls=[...script.matchAll(/\$\(\s*["'][^"']+["']\s*\)\s*\.forEach\s*\(/g)].map(m=>m[0]);
+const singleSelectorCollectionCalls=[...script.matchAll(/(?<!\$)\$\(\s*["'][^"']+["']\s*\)\s*\.forEach\s*\(/g)].map(m=>m[0]);
 assert(!singleSelectorCollectionCalls.length,
   "A querySelector result is being treated as a collection: "+singleSelectorCollectionCalls.join(", "));
 
