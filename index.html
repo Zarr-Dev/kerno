@@ -182,7 +182,7 @@
           <div class="auth-flow-node active"><span>02</span><strong>Kerno Desktop</strong><small>Native IDE</small></div><b>→</b>
           <div class="auth-flow-node"><span>03</span><strong>Local Runtime</strong><small>Build &amp; QEMU</small></div>
         </div>
-        <div class="auth-local-note"><span>i</span><p><strong>Mode prototipe lokal</strong>Akun demo tersimpan di browser ini saja. Belum ada autentikasi cloud atau sinkronisasi antarperangkat.</p></div>
+        <div class="auth-local-note" id="authModeNote"><span aria-hidden="true">i</span><p><strong id="authModeNoteHeading">Penyimpanan lokal</strong><span id="authModeNoteBody">Identitas akun dipisahkan dari source code. Proyek tetap tersimpan di perangkat ini.</span></p></div>
       </div>
       <section class="auth-card" aria-labelledby="authHeading">
         <div class="auth-card-heading"><span class="section-kicker">KERNO ACCOUNT</span><h2 id="authHeading">Selamat datang kembali</h2><p id="authSubheading">Masuk untuk membuka Project Hub.</p></div>
@@ -201,11 +201,27 @@
           <label for="authSignupEmail">Email</label><input id="authSignupEmail" type="email" autocomplete="email" required placeholder="nama@email.com">
           <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Minimal 8 karakter">
           <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Ketik ulang kata sandi">
-          <button class="primary-button auth-submit" type="submit">Buat akun lokal <span>→</span></button>
+          <button class="primary-button auth-submit" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span> <span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
         </form>
+        <div class="auth-social-divider"><span>ATAU LANJUTKAN DENGAN</span></div>
+        <div class="auth-social-stack" aria-label="Login cepat dengan penyedia akun">
+          <button class="auth-social-button auth-social-github" id="authGithubButton" type="button" data-oauth-provider="github">
+            <img src="https://cdn.simpleicons.org/github/FFFFFF" width="22" height="22" alt="" loading="eager" decoding="async">
+            <span>Lanjutkan dengan GitHub</span><span class="auth-social-arrow" aria-hidden="true">↗</span>
+          </button>
+          <div class="auth-social-pair">
+            <button class="auth-social-button" id="authMicrosoftButton" type="button" data-oauth-provider="azure">
+              <img src="https://cdn.simpleicons.org/microsoft/737373" width="22" height="22" alt="" loading="eager" decoding="async"><span>Microsoft</span>
+            </button>
+            <button class="auth-social-button" id="authGoogleButton" type="button" data-oauth-provider="google">
+              <img src="https://cdn.simpleicons.org/google/4285F4" width="22" height="22" alt="" loading="eager" decoding="async"><span>Google</span>
+            </button>
+          </div>
+        </div>
+        <p class="auth-provider-hint" id="authProviderHint">Login sosial siap dihubungkan melalui Supabase Auth setelah konfigurasi project tersedia.</p>
         <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
-        <p class="auth-security-note">Prototipe lokal: kredensial tidak dikirim ke server. Jangan gunakan kata sandi penting atau kata sandi yang dipakai pada layanan lain.</p>
+        <p class="auth-security-note" id="authSecurityNote">Prototipe lokal: kredensial hanya digunakan pada browser ini. Proyek disimpan di IndexedDB perangkat ini, bukan di cloud.</p>
       </section>
     </section>
   </main>
@@ -598,6 +614,14 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <div class="hidden" id="settingsScreenReturn"></div>
   <script type="module" src="./novnc-client.js"></script>
   <script src="./assets/catalog.js"></script>
+  <script>
+    // Browser client credentials are public. Never place a service_role/secret key here.
+    window.KERNO_SUPABASE_CONFIG = window.KERNO_SUPABASE_CONFIG || {
+      url: "",
+      publishableKey: ""
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./script.js"></script>
 </body>
 </html>

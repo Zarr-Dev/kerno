@@ -2092,3 +2092,124 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
 @media(max-width:1100px){.hub-content{width:calc(100% - 42px);padding-top:32px}.hub-body-grid{grid-template-columns:minmax(0,1fr) 260px;gap:18px}.hub-toolbar{gap:6px}}
 @media(max-width:820px){.auth-layout{grid-template-columns:1fr;max-width:520px;gap:28px;padding:35px 0}.auth-story h1{font-size:37px}.auth-flow-visual{margin-top:24px}.auth-local-note{margin-top:20px}.hub-body-grid{grid-template-columns:1fr}.hub-usage-panel{display:grid;grid-template-columns:1fr 1fr;column-gap:17px}.hub-usage-heading,.hub-usage-note,.hub-desktop-callout{grid-column:1/-1}.hub-usage-stats{grid-column:1/-1;grid-template-columns:1fr 1fr;column-gap:15px}.hub-usage-stat{padding-right:4px}}
 @media(max-width:620px){.auth-layout{width:min(92vw,480px);padding:25px 0}.auth-story h1{font-size:32px}.auth-story>p{font-size:11px}.auth-flow-visual{gap:6px}.auth-flow-node{min-width:0;flex:1;padding:9px}.auth-flow-node strong{font-size:8px}.auth-flow-node small{font-size:7px}.auth-card{padding:20px}.hub-shell{grid-template-columns:45px minmax(0,1fr)}.hub-topbar{padding:0 10px}.hub-content{width:calc(100% - 26px);padding-top:23px}.hub-heading-row{align-items:flex-start;gap:9px}.hub-heading-account{display:none}.hub-toolbar{display:grid;grid-template-columns:1fr 1fr}.hub-search{grid-column:1/-1}.hub-toolbar select{width:100%;max-width:none}.hub-view-toggle{margin-left:0}.hub-new-button,.hub-import-button{width:100%}.hub-project-grid{grid-template-columns:1fr}.hub-project-grid.is-list .hub-project-card{grid-template-columns:32px 1fr;row-gap:7px}.hub-project-grid.is-list .hub-card-target,.hub-project-grid.is-list .hub-card-footer,.hub-project-grid.is-list .hub-card-open{grid-column:2}.hub-project-grid.is-list .hub-card-open{justify-self:start}.hub-usage-panel{display:block}.hub-usage-stats{grid-template-columns:1fr}.hub-breadcrumb,.hub-plan-chip{display:none}.desktop-install-dialog{padding:23px 18px}.desktop-install-actions{display:grid;grid-template-columns:1fr}.desktop-install-actions button{width:100%}}
+
+
+/* Kerno visual scale: raise small interface labels while preserving dense code panes. */
+.section-kicker{font-size:11px;letter-spacing:1.45px}
+.brand-word small{font-size:9px}
+.primary-button{font-size:13px}
+.primary-button.small-button{font-size:12px}
+.quiet-button,.text-button,.back-button{font-size:12px}
+.tool-button,.editor-tool{font-size:12px}
+.text-field{font-size:13px}
+.field-label{font-size:12px}
+.toast{font-size:12px;line-height:1.55}
+.toast small{font-size:11px}
+.welcome-top-actions .quiet-button{font-size:12px}
+.landing-nav-link{font-size:12px}
+.welcome-footer-links a,.welcome-footer-links button{font-size:12px}
+.hero-proof span{font-size:12px}
+.hero-primary-cta,.hero-secondary-cta{font-size:13px}
+.hero-code{font-size:11px}
+.hero-pipeline{font-size:10px}
+.os-gallery-note,.direction-note{font-size:12px}
+
+/* Kerno auth refresh: strong hierarchy, readable form controls and provider actions. */
+.auth-top-note{font-size:11px}
+.auth-layout{width:min(1180px,91vw);gap:clamp(34px,6vw,86px)}
+.auth-story>p{font-size:15px;line-height:1.85}
+.auth-flow-visual{gap:13px}
+.auth-flow-node{min-width:132px;padding:15px}
+.auth-flow-node strong{font-size:13px}
+.auth-flow-node small{font-size:11px}
+.auth-local-note{max-width:560px;padding:15px 17px}
+.auth-local-note p{font-size:12px;line-height:1.7}
+.auth-local-note strong{font-size:13px}
+.auth-card{padding:32px}
+.auth-card-heading h2{font-size:26px}
+.auth-card-heading p{font-size:13px}
+.auth-tabs{margin:22px 0 19px}
+.auth-tab{height:42px;font-size:13px}
+.auth-form{gap:9px}
+.auth-form label{font-size:12px}
+.auth-form input{height:46px;font-size:14px}
+.auth-submit{min-height:46px;height:46px;font-size:14px}
+.auth-submit span{font-size:17px}
+.auth-form-foot,.auth-form-foot button{font-size:12px}
+.auth-feedback{min-height:20px;font-size:12px}
+.auth-security-note{font-size:11px;line-height:1.7}
+.auth-social-divider{display:flex;align-items:center;gap:12px;margin:19px 0 14px;color:#91a19a;font-size:11px;font-weight:700;letter-spacing:1px}
+.auth-social-divider::before,.auth-social-divider::after{content:"";height:1px;flex:1;background:#34423e}
+.auth-social-stack{display:grid;gap:10px}
+.auth-social-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auth-social-button{min-width:0;min-height:47px;display:flex;align-items:center;justify-content:center;gap:11px;padding:0 14px;border:1px solid #3a4b45;border-radius:7px;background:#17211f;color:#e6eee9;font-size:13px;font-weight:650;transition:background .16s,border-color .16s,transform .16s}
+.auth-social-button:hover{transform:translateY(-1px);border-color:#6e9c85;background:#202e28}
+.auth-social-button img{width:21px;height:21px;object-fit:contain;flex:0 0 21px}
+.auth-social-github{background:#202a31;border-color:#465560}
+.auth-social-github:hover{background:#293943;border-color:#8da8b2}
+.auth-social-arrow{margin-left:auto;color:#9aafa4;font-size:16px}
+.auth-provider-hint{margin:11px 0 0;color:#94a69c;font-size:11px;line-height:1.65}
+
+/* Project Hub: larger metadata and a real, account-scoped delete action. */
+.hub-top-brand strong{font-size:13px}
+.hub-breadcrumb{font-size:12px}
+.hub-top-user{font-size:12px}
+.hub-heading-row p{font-size:13px}
+.hub-heading-account{font-size:12px}
+.hub-search input{font-size:13px}
+.hub-toolbar select{font-size:12px}
+.hub-import-button,.hub-new-button{font-size:12px}
+.hub-results-meta{font-size:11px}
+.hub-card-name{font-size:14px}
+.hub-card-target{font-size:11px}
+.hub-card-footer{font-size:11px}
+.hub-card-open{margin:0 0 0 12px;font-size:12px;white-space:nowrap}
+.hub-project-empty p{font-size:12px;line-height:1.7}
+.hub-usage-heading small{font-size:11px}
+.hub-usage-stat{font-size:12px}
+.hub-usage-note p{font-size:11px}
+.hub-desktop-callout strong,.hub-desktop-callout button{font-size:12px}
+.hub-desktop-callout p{font-size:11px}
+.desktop-install-dialog>p{font-size:13px;line-height:1.75}
+.desktop-install-project strong{font-size:13px}
+.desktop-install-steps>div{font-size:12px}
+.desktop-install-prototype p{font-size:11px;line-height:1.7}
+.desktop-install-prototype strong{font-size:12px}
+.hub-project-card{position:relative;display:block;min-height:unset;padding:0}
+.hub-project-open{width:100%;min-height:160px;display:flex;flex-direction:column;align-items:flex-start;padding:17px 68px 17px 17px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left}
+.hub-project-open:hover{background:transparent}
+.hub-card-top{margin-bottom:14px}
+.hub-project-delete{position:absolute;top:17px;right:16px;min-height:32px;padding:0 9px;border:1px solid #62484a;border-radius:6px;background:#2a1e20;color:#e5b6b6;font-size:11px}
+.hub-project-delete:hover{border-color:#b87878;background:#392426;color:#ffe2e2}
+.hub-project-grid.is-list .hub-project-card{min-height:72px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.hub-project-grid.is-list .hub-project-open{min-height:72px;display:grid;grid-template-columns:32px minmax(110px,1fr) minmax(95px,auto) minmax(180px,auto);align-items:center;column-gap:12px;padding:10px 14px}
+.hub-project-grid.is-list .hub-card-top{width:auto;margin:0}
+.hub-project-grid.is-list .hub-project-open .hub-card-name,.hub-project-grid.is-list .hub-project-open .hub-card-target,.hub-project-grid.is-list .hub-project-open .hub-card-footer{margin:0}
+.hub-project-grid.is-list .hub-project-open .hub-card-footer{border:0;padding:0}
+.hub-project-grid.is-list .hub-project-delete{position:static;margin-right:12px}
+@media(max-width:820px){
+  .auth-layout{grid-template-columns:1fr;max-width:560px;gap:28px;padding:35px 0}
+  .auth-story h1{font-size:clamp(36px,6vw,48px)}
+  .auth-flow-node{min-width:0;flex:1}
+}
+@media(max-width:620px){
+  .auth-layout{width:min(92vw,500px);padding:25px 0}
+  .auth-story h1{font-size:34px;letter-spacing:-1.1px}
+  .auth-story>p{font-size:14px}
+  .auth-flow-visual{gap:7px}
+  .auth-flow-visual>b{font-size:12px}
+  .auth-flow-node{padding:10px 8px}
+  .auth-flow-node strong{font-size:11px}
+  .auth-flow-node small{font-size:10px}
+  .auth-local-note p{font-size:11px}
+  .auth-card{padding:21px}
+  .auth-social-pair{gap:8px}
+  .auth-social-button{min-height:45px;gap:7px;padding:0 8px;font-size:12px}
+  .auth-social-button img{width:19px;height:19px;flex-basis:19px}
+  .auth-provider-hint{font-size:11px}
+  .hub-project-grid.is-list .hub-project-card{grid-template-columns:minmax(0,1fr) auto}
+  .hub-project-grid.is-list .hub-project-open{grid-template-columns:32px minmax(90px,1fr);row-gap:6px}
+  .hub-project-grid.is-list .hub-project-open .hub-card-target{grid-column:2}
+  .hub-project-grid.is-list .hub-project-open .hub-card-footer{grid-column:2}
+  .hub-project-grid.is-list .hub-project-delete{margin-right:7px;padding:0 7px}
+}

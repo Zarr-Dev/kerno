@@ -3,7 +3,7 @@
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
 const DB_NAME = "kerno-workspaces";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const FILE_LIMIT = 2 * 1024 * 1024;
 const PROJECT_LIMIT = 20 * 1024 * 1024;
 let database = null;
@@ -642,7 +642,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 
 const KERNO_SETTING_HELP = {
  "Automatic save":"Saves source changes after you stop typing.",
@@ -863,9 +863,32 @@ function cycleTheme(){
   notify("Theme changed",label+" appearance applied across Kerno.");
 }
 function makeId(){return crypto&&crypto.randomUUID?crypto.randomUUID():"kerno-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
-function dbOpen(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("projects"))d.createObjectStore("projects",{keyPath:"id"});if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"key"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function dbOpen(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result,tx=r.transaction;const projects=d.objectStoreNames.contains("projects")?tx.objectStore("projects"):d.createObjectStore("projects",{keyPath:"id"});if(!projects.indexNames.contains("ownerId"))projects.createIndex("ownerId","ownerId",{unique:false});if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"key"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Tutup tab Kerno lain, lalu muat ulang agar penyimpanan lokal dapat diperbarui."));});}
 function dbReq(store,mode,fn){return new Promise((resolve,reject)=>{const tx=database.transaction(store,mode),r=fn(tx.objectStore(store));r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);tx.onabort=()=>reject(tx.error||Error("Storage transaction aborted"));});}
 const get=(s,k)=>dbReq(s,"readonly",o=>o.get(k)), put=(s,v)=>dbReq(s,"readwrite",o=>o.put(v)), all=s=>dbReq(s,"readonly",o=>o.getAll()), clear=s=>dbReq(s,"readwrite",o=>o.clear());
+function currentOwnerId(){return state.authenticated&&state.authUser&&state.authUser.id?String(state.authUser.id):"";}
+function recentStorageKey(ownerId=currentOwnerId()){return "hiddenRecent:"+String(ownerId||"anonymous");}
+async function listOwnedProjects(ownerId=currentOwnerId()){
+  if(!ownerId||!database)return [];
+  const rows=await dbReq("projects","readonly",store=>store.indexNames.contains("ownerId")?store.index("ownerId").getAll(String(ownerId)):store.getAll());
+  return (rows||[]).filter(project=>project&&String(project.ownerId||"")===String(ownerId));
+}
+async function deleteOwnedProjects(ownerId=currentOwnerId()){
+  if(!ownerId||!database)return 0;
+  const projects=await listOwnedProjects(ownerId);
+  for(const project of projects)await dbReq("projects","readwrite",store=>store.delete(project.id));
+  return projects.length;
+}
+async function claimLegacyProjectsForUser(ownerId){
+  if(!ownerId||!database)return 0;
+  const claim=await get("meta","legacyProjectOwner");
+  const legacy=(await all("projects")).filter(project=>project&&!project.ownerId);
+  if(!legacy.length)return 0;
+  if(claim&&claim.value&&String(claim.value)!==String(ownerId))return 0;
+  if(!claim)await put("meta",{key:"legacyProjectOwner",value:String(ownerId),claimedAt:Date.now()});
+  for(const project of legacy){project.ownerId=String(ownerId);await put("projects",project);}
+  return legacy.length;
+}
 async function loadSettings(){try{const x=await get("meta","settings");if(x&&x.value)state.settings=Object.assign({},DEFAULTS,x.value);}catch(_){try{state.settings=Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem("kerno-settings")||"{}"));}catch(__){}}}
 async function saveSettings(){try{await put("meta",{key:"settings",value:state.settings});}catch(_){try{localStorage.setItem("kerno-settings",JSON.stringify(state.settings));}catch(__){notify("Settings could not be saved","Browser storage is unavailable.");}}}
 function normalizePath(p){const raw=String(p||"").split(String.fromCharCode(92)).join("/").replace(/^\/+/,"");const parts=[];for(const x of raw.split("/")){if(!x||x===".")continue;if(x===".."||/[\x00-\x1f]/.test(x))return "";parts.push(x);}return parts.join("/");}
@@ -1036,32 +1059,48 @@ async function handleTutorialAction(action){
 
 function emptyRecent(){const d=document.createElement("div");d.className="recent-empty";d.innerHTML="<span>⌁</span><div><strong></strong><p></p></div>";$("strong",d).textContent=tr("noRecent");$("p",d).textContent=tr("noRecentDesc");return d;}
 async function clearRecentHistory(){
-  const button=$("#clearRecentButton");
+  const button=$("#clearRecentButton"),ownerId=currentOwnerId();
   if(!button||button.disabled)return;
+  if(!ownerId){notify("History not cleared","Masuk ke akun untuk mengelola riwayat proyek.");return;}
   if(!database){notify("History not cleared","Browser storage is not ready. Reload Kerno and try again.");return;}
-  button.disabled=true;
-  button.setAttribute("aria-busy","true");
+  button.disabled=true;button.setAttribute("aria-busy","true");
   try{
     if(state.settings.confirmDestructive&&!await confirmInApp(
-      "This hides every project from the recent list. Project files remain stored in this browser and are not deleted.",
-      "Clear all recent history?"
+      "Ini hanya menyembunyikan proyek akun aktif dari daftar terbaru. Source code tetap tersimpan di perangkat.",
+      "Bersihkan riwayat akun ini?"
     ))return;
-    const [projects,hidden]=await Promise.all([all("projects"),get("meta","hiddenRecent")]);
+    const [allProjects,hidden]=await Promise.all([all("projects"),get("meta",recentStorageKey(ownerId))]);
+    const projects=allProjects.filter(project=>String(project.ownerId||"")===String(ownerId));
     const previousIds=hidden&&Array.isArray(hidden.value)?hidden.value:[];
     const allIds=[...new Set([...previousIds,...projects.map(project=>project.id)])];
-    await put("meta",{key:"hiddenRecent",value:allIds,updatedAt:Date.now()});
+    await put("meta",{key:recentStorageKey(ownerId),value:allIds,updatedAt:Date.now()});
     await refreshRecent();
     notify("Recent history cleared",projects.length
       ?projects.length+" project(s) hidden. Project files were not deleted."
-      :"There were no saved projects in the recent history.");
+      :"There were no saved projects for this account.");
   }catch(error){
     notify("Could not clear history",error&&error.message?error.message:"Browser storage is unavailable.");
   }finally{
-    button.disabled=false;
-    button.removeAttribute("aria-busy");
+    button.disabled=false;button.removeAttribute("aria-busy");
   }
 }
-async function refreshRecent(){try{const hidden=await get("meta","hiddenRecent");const hiddenIds=new Set(hidden&&hidden.value||[]);state.recent=(await all("projects")).filter(p=>!hiddenIds.has(p.id)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,12);}catch(_){state.recent=[];}const host=$("#recentProjects");host.innerHTML="";if(!state.recent.length){host.append(emptyRecent());return;}state.recent.forEach(p=>{const b=document.createElement("button");b.className="recent-item";b.innerHTML='<span class="recent-icon">K</span><span class="recent-copy"><strong></strong><small></small></span><span class="recent-open">OPEN →</span>';$("strong",b).textContent=p.name;$("small",b).textContent=(p.config.architecture||"unknown")+" · "+Object.keys(p.files).length+" files · "+new Date(p.updatedAt).toLocaleDateString();b.onclick=()=>loadProject(p.id);host.append(b);});}
+async function refreshRecent(){
+  try{
+    const ownerId=currentOwnerId(),key=recentStorageKey(ownerId);
+    const [projects,hidden]=ownerId?await Promise.all([listOwnedProjects(ownerId),get("meta",key)]):[[],null];
+    const hiddenIds=new Set(hidden&&hidden.value||[]);
+    state.recent=projects.filter(project=>!hiddenIds.has(project.id)).sort((a,b)=>Number(b.updatedAt||b.createdAt||0)-Number(a.updatedAt||a.createdAt||0)).slice(0,12);
+  }catch(_){state.recent=[];}
+  const host=$("#recentProjects");host.innerHTML="";
+  if(!state.recent.length){host.append(emptyRecent());return;}
+  state.recent.forEach(project=>{
+    const button=document.createElement("button");button.className="recent-item";
+    button.innerHTML='<span class="recent-icon">K</span><span class="recent-copy"><strong></strong><small></small></span><span class="recent-open">OPEN →</span>';
+    $("strong",button).textContent=project.name;
+    $("small",button).textContent=(project.config&&project.config.architecture||"unknown")+" · "+Object.keys(project.files||{}).length+" files · "+new Date(project.updatedAt||project.createdAt).toLocaleDateString();
+    button.onclick=()=>loadProject(project.id);host.append(button);
+  });
+}
 function configFor(name){const s=state.settings;return {
   name:name,architecture:s.defaultArchitecture,firmware:s.defaultFirmware,bootloader:s.defaultBootloader,
   kernelLanguage:s.defaultKernelLanguage,optimization:s.optimization,
@@ -1435,7 +1474,7 @@ async function createProject(){
   state.settings.defaultKernelLanguage=c.kernelLanguage;state.settings.guestMemoryMiB=c.memory.guestMiB;state.settings.qemuVcpus=c.qemu.vcpus;
   state.settings.qemuMachine=c.qemu.machine;state.settings.qemuCpuModel=c.qemu.cpuModel;state.settings.qemuDisplay=c.qemu.display;
   state.settings.qemuAcceleration=c.qemu.acceleration;state.settings.qemuNetwork=c.qemu.network;state.settings.defaultTemplate=template;await saveSettings();
-  state.project={id:makeId(),name,config:c,files:scaffold(c,template),template,machines:createDefaultMachineProfiles(c),activeMachineId:null,createdAt:Date.now(),updatedAt:Date.now()};
+  state.project={id:makeId(),ownerId:currentOwnerId(),name,config:c,files:scaffold(c,template),template,machines:createDefaultMachineProfiles(c),activeMachineId:null,createdAt:Date.now(),updatedAt:Date.now()};
   state.project.activeMachineId=state.project.machines[0].id;syncMachineProfileToConfig(state.project);
   await saveProject(true);await openProject();notify(wizardText("Workspace OS berhasil dibuat","OS workspace created"),Object.keys(state.project.files).length+" "+wizardText("berkas awal berhasil dibuat","editable starter files generated")+".");
 }
@@ -1455,7 +1494,8 @@ function ensureModel(path){
   state.models[path]=m;scheduleQuickDiagnostics(m);return m;
 }
 function saveProject(silent){
-  if(!state.project) return Promise.resolve(false);
+  if(!state.project||!currentOwnerId())return Promise.resolve(false);
+  state.project.ownerId=currentOwnerId();
   syncEditor();
   const size=fileSize(state.project);
   if(size>PROJECT_LIMIT){
@@ -1467,7 +1507,7 @@ function saveProject(silent){
     if($("#editorStatus")) $("#editorStatus").textContent=editorText("saved");
     if($("#editorStatus")) $("#editorStatus").style.color="";
     if($("#sourceTree")) renderTree();
-    if(!silent) notify("Workspace saved","Project files are stored locally in IndexedDB.");
+    if(!silent) notify("Workspace saved","Project files are stored locally in IndexedDB for this account on this device.");
     return true;
   }).catch(error=>{
     if(!silent) notify("Save failed",error.message||"Export the project to keep a backup.");
@@ -1757,7 +1797,19 @@ function applyEditorSettings(){
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
 async function openProject(skipDesktopPrompt=false){if(!state.authenticated){showAuthScreen("login");return;}if(!skipDesktopPrompt){showDesktopInstallPrompt(state.project);return;}show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
-async function loadProject(id){try{state.project=await get("projects",id);if(!state.project)throw Error("Project not found in browser storage.");const hidden=await get("meta","hiddenRecent");const ids=(hidden&&hidden.value||[]).filter(x=>x!==id);await put("meta",{key:"hiddenRecent",value:ids});await openProject();}catch(e){notify("Could not load project",e.message);}}
+async function loadProject(id){
+  try{
+    if(!currentOwnerId())throw Error("Masuk ke akun Kerno terlebih dahulu.");
+    const project=await get("projects",id);
+    if(!project)throw Error("Project not found in browser storage.");
+    if(String(project.ownerId||"")!==currentOwnerId())throw Error("Proyek ini bukan milik akun aktif.");
+    state.project=project;
+    const key=recentStorageKey(),hidden=await get("meta",key);
+    const ids=(hidden&&hidden.value||[]).filter(value=>value!==id);
+    await put("meta",{key,value:ids});
+    await openProject();
+  }catch(error){notify("Could not load project",error.message);}
+}
 async function createSourceFile(){
   if(!state.project)return;
   const entered=await promptInApp("Enter a relative path for the new source file.","src/new_module.cpp","Create source file");
@@ -2540,8 +2592,8 @@ async function refreshHostMemoryEstimate(){
     host.textContent="Host available: "+available+" / "+total+" · "+verdict;
   }catch(error){host.textContent="Unavailable · "+error.message;}
 }
-async function exportAll(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
-async function clearAllProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every locally stored Kerno project in this browser profile.","Delete all local projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
+async function exportAll(){const projects=await listOwnedProjects();if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files||{}).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files||{}},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
+async function clearAllProjects(){if(!currentOwnerId()){notify("Masuk ke akun untuk menghapus proyek.");return;}if(state.settings.confirmDestructive&&!await confirmInApp("Ini menghapus permanen seluruh proyek milik akun aktif dari IndexedDB perangkat ini. Akun lain tidak terpengaruh.","Hapus semua proyek akun ini?"))return;const count=await deleteOwnedProjects();state.project=null;state.hubProjects=[];state.recent=[];renderRecent();if(state.authenticated)await renderProjectHub();show("hub");notify("Local project storage cleared",count+" project(s) deleted from this device.");}
 const MAX_MACHINE_PROFILES=8;
 function nextVncPort(project){const used=new Set((project.machines||[]).map(p=>Number(p.qemu&&p.qemu.vncPort)));for(let port=5901;port<=5999;port++)if(!used.has(port))return port;return 5901;}
 function createDefaultMachineProfiles(config){
@@ -3424,8 +3476,19 @@ document.addEventListener("keydown",e=>{
 
 const KERNO_DEMO_USERS_KEY="kerno-demo-users-v1";
 const KERNO_DEMO_SESSION_KEY="kerno-demo-session-v1";
+let kernoSupabaseClient=null;
 function readDemoUsers(){try{const value=JSON.parse(localStorage.getItem(KERNO_DEMO_USERS_KEY)||"[]");return Array.isArray(value)?value:[];}catch(_){return [];}}
 function writeDemoUsers(users){try{localStorage.setItem(KERNO_DEMO_USERS_KEY,JSON.stringify(users));return true;}catch(_){return false;}}
+function ensureDemoAccountId(account){
+  const users=readDemoUsers();
+  let stored=users.find(user=>user.email===account.email);
+  if(!stored){stored=Object.assign({},account);users.push(stored);}
+  if(!stored.id){
+    stored.id=account.id||makeId();
+    if(!writeDemoUsers(users))throw new Error("Identitas akun lokal tidak dapat disimpan pada browser ini.");
+  }
+  return stored;
+}
 function demoBytesToBase64(bytes){let binary="";bytes.forEach(value=>binary+=String.fromCharCode(value));return btoa(binary);}
 async function deriveDemoPasswordHash(password,saltBase64){
   if(!window.crypto||!crypto.subtle)throw new Error("Prototipe autentikasi memerlukan browser modern melalui HTTPS atau localhost.");
@@ -3435,9 +3498,42 @@ async function deriveDemoPasswordHash(password,saltBase64){
   return demoBytesToBase64(new Uint8Array(result));
 }
 function demoHashEqual(left,right){if(typeof left!=="string"||typeof right!=="string"||left.length!==right.length)return false;let difference=0;for(let i=0;i<left.length;i++)difference|=left.charCodeAt(i)^right.charCodeAt(i);return difference===0;}
+function supabaseSettings(){
+  const config=window.KERNO_SUPABASE_CONFIG||{};
+  return {url:String(config.url||"").trim(),key:String(config.publishableKey||config.anonKey||"").trim()};
+}
+function hasSupabaseConfig(){const config=supabaseSettings();return Boolean(config.url||config.key);}
+function getSupabaseClient(){
+  if(window.KERNO_SUPABASE_CLIENT&&window.KERNO_SUPABASE_CLIENT.auth)return window.KERNO_SUPABASE_CLIENT;
+  if(kernoSupabaseClient)return kernoSupabaseClient;
+  const config=supabaseSettings();
+  if(!config.url||!config.key||!window.supabase||typeof window.supabase.createClient!=="function")return null;
+  try{
+    kernoSupabaseClient=window.supabase.createClient(config.url,config.key,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:"pkce"}});
+    window.__KERNO_SUPABASE_CLIENT=kernoSupabaseClient;
+    return kernoSupabaseClient;
+  }catch(error){console.error("Kerno Supabase initialization failed:",error);return null;}
+}
 function setAuthFeedback(message,isError=false){
   const element=$("#authFeedback");if(!element)return;
   element.textContent=message||"";element.classList.toggle("is-error",Boolean(isError));element.classList.toggle("is-success",Boolean(message)&&!isError);
+}
+function updateAuthProviderPresentation(){
+  const configured=Boolean(getSupabaseClient()),partial=hasSupabaseConfig()&&!configured;
+  const heading=$("#authModeNoteHeading"),body=$("#authModeNoteBody"),hint=$("#authProviderHint"),security=$("#authSecurityNote");
+  if(heading)heading.textContent=configured?"Identitas via Supabase":"Penyimpanan lokal";
+  if(body)body.textContent=configured
+    ?"Akun ditangani Supabase. Source code dan proyek tetap tersimpan lokal di perangkat ini."
+    :"Akun demo tersimpan pada browser ini. Proyek dan source code tidak dikirim ke cloud.";
+  if(hint)hint.textContent=configured
+    ?"Login sosial siap digunakan setelah GitHub, Microsoft, dan Google diaktifkan di Supabase Dashboard."
+    :"Login sosial belum aktif. Tambahkan Project URL dan Publishable/anon key Supabase untuk mengaktifkannya.";
+  if(partial&&hint)hint.textContent="Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key.";
+  if(security)security.textContent=configured
+    ?"Akun dan sesi ditangani Supabase. Proyek, file kernel, dan pengaturan workspace disimpan lokal menggunakan IndexedDB."
+    :"Mode demo lokal: gunakan kata sandi khusus untuk prototipe. Proyek disimpan di IndexedDB pada browser ini.";
+  const signupLabel=$("#authSignupButtonLabel");
+  if(signupLabel)signupLabel.textContent=configured?"Buat akun Kerno":"Buat akun lokal";
 }
 function enterProjectHub(mode="login"){if(state.authenticated){show("hub");return;}showAuthScreen(mode);}
 function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard("hub");return;}showAuthScreen("signup");}
@@ -3448,15 +3544,44 @@ function showAuthScreen(mode="login"){
   $("#authLoginTab").classList.toggle("active",!signup);$("#authSignupTab").classList.toggle("active",signup);
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
-  $("#authSubheading").textContent=signup?"Buat akun prototipe lokal untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
-  setAuthFeedback("");
+  $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
+  updateAuthProviderPresentation();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
-function finishDemoAuth(account){
-  state.authenticated=true;state.authUser={name:account.name,email:account.email};
-  try{sessionStorage.setItem(KERNO_DEMO_SESSION_KEY,JSON.stringify({email:account.email,name:account.name}));}
+async function finishDemoAuth(account){
+  const stored=ensureDemoAccountId(account);
+  try{await claimLegacyProjectsForUser(stored.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
+  state.authenticated=true;state.authProvider="local";state.authUser={id:stored.id,name:stored.name,email:stored.email};
+  try{sessionStorage.setItem(KERNO_DEMO_SESSION_KEY,JSON.stringify({id:stored.id,email:stored.email,name:stored.name}));}
   catch(_){notify("Sesi tidak dapat disimpan","Browser memblokir session storage; sesi hanya aktif pada tab ini.","warning");}
   show("hub");notify("Berhasil masuk","Project Hub lokal siap digunakan.");
+}
+async function finishSupabaseAuth(user,{silent=false}={}){
+  if(!user||!user.id)return;
+  const metadata=user.user_metadata||{},email=String(user.email||"");
+  const name=metadata.full_name||metadata.name||metadata.preferred_username||email.split("@")[0]||"Kerno User";
+  state.authenticated=true;state.authProvider="supabase";state.authUser={id:String(user.id),name:String(name),email};
+  try{await claimLegacyProjectsForUser(user.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
+  show("hub");
+  if(!silent)notify("Berhasil masuk","Identitas Kerno terhubung. Proyek tetap tersimpan lokal di perangkat ini.");
+}
+async function handleQuickAuth(event){
+  const provider=event.currentTarget.dataset.oauthProvider,client=getSupabaseClient();
+  if(!client){
+    setAuthFeedback(hasSupabaseConfig()
+      ?"Supabase belum siap. Periksa Project URL, Publishable/anon key, dan pemuatan SDK."
+      :"Login cepat belum aktif. Tambahkan Project URL dan Publishable/anon key Supabase terlebih dahulu.",true);
+    return;
+  }
+  const options={redirectTo:window.location.origin+window.location.pathname};
+  if(provider==="github")options.scopes="read:user user:email";
+  if(provider==="azure")options.scopes="email";
+  if(provider==="google")options.scopes="openid email profile";
+  try{
+    const {error}=await client.auth.signInWithOAuth({provider,options});
+    if(error)throw error;
+    setAuthFeedback("Mengalihkan ke "+(provider==="azure"?"Microsoft":provider.charAt(0).toUpperCase()+provider.slice(1))+" untuk autentikasi…");
+  }catch(error){setAuthFeedback(error.message||"Autentikasi penyedia gagal dimulai.",true);}
 }
 async function handleDemoSignup(event){
   event.preventDefault();
@@ -3466,41 +3591,97 @@ async function handleDemoSignup(event){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAuthFeedback("Masukkan alamat email yang valid.",true);return;}
   if(password.length<8){setAuthFeedback("Kata sandi harus minimal 8 karakter.",true);return;}
   if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
+  if(hasSupabaseConfig()){
+    const client=getSupabaseClient();
+    if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
+    try{
+      const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+      if(error)throw error;
+      if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
+      else setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk ke Kerno.");
+    }catch(error){setAuthFeedback(error.message||"Akun Supabase gagal dibuat.",true);}
+    return;
+  }
   const users=readDemoUsers();
   if(users.some(user=>user.email===email)){setAuthFeedback("Email ini sudah terdaftar di browser tersebut. Silakan masuk.",true);return;}
   try{
     const salt=demoBytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
     const passwordHash=await deriveDemoPasswordHash(password,salt);
-    users.push({name,email,salt,passwordHash,createdAt:Date.now()});
+    const account={id:makeId(),name,email,salt,passwordHash,createdAt:Date.now()};
+    users.push(account);
     if(!writeDemoUsers(users))throw new Error("Penyimpanan browser tidak tersedia. Periksa izin penyimpanan situs.");
-    finishDemoAuth({name,email});
+    await finishDemoAuth(account);
   }catch(error){setAuthFeedback(error.message||"Akun lokal gagal dibuat.",true);}
 }
 async function handleDemoLogin(event){
   event.preventDefault();
   const email=$("#authLoginEmail").value.trim().toLowerCase(),password=$("#authLoginPassword").value;
   if(!email||!password){setAuthFeedback("Email dan kata sandi harus diisi.",true);return;}
+  if(hasSupabaseConfig()){
+    const client=getSupabaseClient();
+    if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
+    try{
+      const {data,error}=await client.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      if(data&&data.user)await finishSupabaseAuth(data.user);
+    }catch(error){setAuthFeedback(error.message||"Login Supabase gagal.",true);}
+    return;
+  }
   const account=readDemoUsers().find(user=>user.email===email);
   if(!account){setAuthFeedback("Akun lokal tidak ditemukan. Buat akun pada browser ini terlebih dahulu.",true);return;}
   try{
     const hash=await deriveDemoPasswordHash(password,account.salt);
     if(!demoHashEqual(hash,account.passwordHash)){setAuthFeedback("Email atau kata sandi tidak cocok.",true);return;}
-    finishDemoAuth(account);
+    await finishDemoAuth(ensureDemoAccountId(account));
   }catch(error){setAuthFeedback(error.message||"Login lokal gagal.",true);}
 }
-function restoreDemoSession(){
+async function initSupabaseAuth(){
+  const config=supabaseSettings();
+  if(!config.url&&!config.key){updateAuthProviderPresentation();return false;}
+  const client=getSupabaseClient();
+  if(!client){
+    setAuthFeedback(config.url&&config.key
+      ?"Supabase SDK tidak berhasil dimuat. Periksa koneksi CDN."
+      :"Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key.",true);
+    updateAuthProviderPresentation();return true;
+  }
+  try{
+    client.auth.onAuthStateChange((event,session)=>{
+      if(session&&session.user){
+        Promise.resolve().then(()=>finishSupabaseAuth(session.user,{silent:event==="INITIAL_SESSION"})).catch(error=>setAuthFeedback(error.message||"Sesi Supabase gagal dipulihkan.",true));
+      }else if(event==="SIGNED_OUT"){
+        state.authenticated=false;state.authUser=null;state.authProvider=null;state.project=null;state.activeFile=null;state.tabs=[];
+        if(state.screen!=="welcome")show("welcome");
+      }
+    });
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    if(data&&data.session&&data.session.user)await finishSupabaseAuth(data.session.user,{silent:true});
+  }catch(error){setAuthFeedback(error.message||"Sesi Supabase tidak dapat dipulihkan.",true);}
+  updateAuthProviderPresentation();return true;
+}
+async function restoreDemoSession(){
   try{
     const session=JSON.parse(sessionStorage.getItem(KERNO_DEMO_SESSION_KEY)||"null");
     if(!session||!session.email)return false;
     const account=readDemoUsers().find(user=>user.email===session.email);
     if(!account){sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);return false;}
-    state.authenticated=true;state.authUser={name:account.name,email:account.email};return true;
+    const stored=ensureDemoAccountId(account);
+    try{await claimLegacyProjectsForUser(stored.id);}catch(_){}
+    state.authenticated=true;state.authProvider="local";state.authUser={id:stored.id,name:stored.name,email:stored.email};return true;
   }catch(_){return false;}
 }
-function logoutDemoUser(){
+async function logoutDemoUser(){
+  if(state.authProvider==="supabase"){
+    const client=getSupabaseClient();
+    if(client){
+      const {error}=await client.auth.signOut();
+      if(error){notify("Gagal keluar",error.message||"Sesi Supabase belum dapat diakhiri.","error");return;}
+    }
+  }
   try{sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);}catch(_){}
-  state.authenticated=false;state.authUser=null;state.project=null;state.activeFile=null;state.tabs=[];
-  show("welcome");notify("Sesi berakhir","Kamu sudah keluar dari Project Hub.");
+  state.authenticated=false;state.authUser=null;state.authProvider=null;state.project=null;state.activeFile=null;state.tabs=[];state.hubProjects=[];
+  show("welcome");notify("Sesi berakhir","Kamu sudah keluar. Proyek lokal tetap tersimpan untuk akun ini di perangkat.");
 }
 function formatHubBytes(value){
   const bytes=Math.max(0,Number(value)||0);
@@ -3521,7 +3702,7 @@ function renderHubProjectCards(){
   const query=String(state.hubQuery||"").trim().toLowerCase(),now=Date.now();
   let projects=(state.hubProjects||[]).filter(project=>{
     const name=String(project.name||"").toLowerCase(),updated=Number(project.updatedAt||project.createdAt||0);
-    return (!query||name.includes(query))&&(state.hubStatus!=="recent"||now-updated<=30*86400000);
+    return String(project.ownerId||"")===currentOwnerId()&&(!query||name.includes(query))&&(state.hubStatus!=="recent"||now-updated<=30*86400000);
   });
   projects.sort((a,b)=>state.hubSort==="name"
     ?String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})
@@ -3529,34 +3710,36 @@ function renderHubProjectCards(){
   host.replaceChildren();$("#hubProjectCount").textContent=String(projects.length);
   empty.classList.toggle("hidden",projects.length!==0);
   if(!projects.length){$("#hubProjectStatus").textContent=query?"No projects match this search.":"No projects in this view.";return;}
-  $("#hubProjectStatus").textContent=projects.length+" project"+(projects.length===1?"":"s")+" available in this browser";
+  $("#hubProjectStatus").textContent=projects.length+" project"+(projects.length===1?"":"s")+" stored locally for this account";
   projects.forEach(project=>{
     const files=project.files&&typeof project.files==="object"?Object.keys(project.files):[];
     const architecture=project.config&&project.config.architecture||"x86_64";
     const bootloader=project.config&&project.config.bootloader||"GRUB";
-    const card=document.createElement("button");card.type="button";card.className="hub-project-card";card.dataset.projectId=String(project.id||"");
-    card.setAttribute("aria-label","Buka proyek "+(project.name||"Tanpa nama")+" melalui simulasi Kerno Desktop");
+    const card=document.createElement("article");card.className="hub-project-card";
+    const open=document.createElement("button");open.type="button";open.className="hub-project-open";open.dataset.projectId=String(project.id||"");
+    open.setAttribute("aria-label","Buka proyek "+(project.name||"Tanpa nama")+" di Kerno");
     const top=document.createElement("div");top.className="hub-card-top";
-    const glyph=document.createElement("span");glyph.className="hub-card-glyph";glyph.textContent="K";
-    const more=document.createElement("span");more.className="hub-card-more";more.textContent="···";top.append(glyph,more);
+    const glyph=document.createElement("span");glyph.className="hub-card-glyph";glyph.textContent="K";top.append(glyph);
     const name=document.createElement("strong");name.className="hub-card-name";name.textContent=project.name||"Untitled project";
     const target=document.createElement("span");target.className="hub-card-target";target.textContent=String(architecture)+" · "+String(bootloader);
     const footer=document.createElement("div");footer.className="hub-card-footer";
     const fileCount=document.createElement("span");fileCount.textContent="▤ "+files.length+" files";
     const updated=document.createElement("span");updated.textContent=relativeHubDate(project.updatedAt||project.createdAt);footer.append(fileCount,updated);
     const action=document.createElement("span");action.className="hub-card-open";action.textContent="Open project →";
-    card.append(top,name,target,footer,action);host.append(card);
+    footer.append(action);open.append(top,name,target,footer);
+    const remove=document.createElement("button");remove.type="button";remove.className="hub-project-delete";remove.dataset.deleteProjectId=String(project.id||"");
+    remove.setAttribute("aria-label","Hapus proyek "+(project.name||"Tanpa nama"));remove.title="Hapus proyek ini";remove.textContent="Hapus";
+    card.append(open,remove);host.append(card);
   });
 }
 async function renderProjectHub(){
-  if(!state.authenticated)return;
+  if(!state.authenticated||!currentOwnerId())return;
   const user=state.authUser||{name:"Kerno User",email:""};
   $("#hubUserEmail").textContent=user.email||"Local account";
   $("#hubGreeting").textContent="Welcome, "+(user.name||"Developer");
   $("#hubAvatarInitial").textContent=String(user.name||"K").trim().charAt(0).toUpperCase();
   try{
-    state.hubProjects=await all("projects");
-    if(!Array.isArray(state.hubProjects))state.hubProjects=[];
+    state.hubProjects=await listOwnedProjects(user.id);
     const totalFiles=state.hubProjects.reduce((count,project)=>count+Object.keys(project.files||{}).length,0);
     const totalBytes=state.hubProjects.reduce((count,project)=>count+Object.entries(project.files||{}).reduce((sum,entry)=>sum+new Blob([entry[0],String(entry[1]||"")]).size,0),0);
     $("#hubUsageProjects").textContent=String(state.hubProjects.length);
@@ -3569,7 +3752,7 @@ async function renderProjectHub(){
     try{
       if(navigator.storage&&navigator.storage.estimate){
         const estimate=await navigator.storage.estimate();
-        if(estimate&&Number.isFinite(estimate.usage))$("#hubProjectStatus").textContent+=" · Browser storage "+formatHubBytes(estimate.usage);
+        if(estimate&&Number.isFinite(estimate.usage))$("#hubProjectStatus").textContent+=" · This browser "+formatHubBytes(estimate.usage)+" used";
       }
     }catch(_){}
   }catch(error){
@@ -3593,9 +3776,22 @@ function closeDesktopInstallPrompt(){
 async function launchBrowserEditorPreview(){
   closeDesktopInstallPrompt();
   if(!state.project&&state.pendingDesktopProjectId)state.project=await get("projects",state.pendingDesktopProjectId);
-  if(!state.project){show("hub");notify("Project tidak ditemukan","Pilih proyek dari Project Hub lagi.","error");return;}
+  if(!state.project||String(state.project.ownerId||"")!==currentOwnerId()){state.project=null;show("hub");notify("Project tidak ditemukan","Pilih proyek milik akun aktif dari Project Hub lagi.","error");return;}
   notify("Simulasi unduhan Desktop","Installer .exe belum tersedia. Membuka workspace editor browser sebagai pratinjau.");
   await openProject(true);
+}
+async function deleteLocalProject(id){
+  const ownerId=currentOwnerId();
+  if(!ownerId){notify("Masuk ke akun untuk menghapus proyek.");return;}
+  try{
+    const project=await get("projects",id);
+    if(!project||String(project.ownerId||"")!==ownerId){notify("Proyek tidak ditemukan","Proyek ini bukan milik akun aktif.","error");await renderProjectHub();return;}
+    if(state.settings.confirmDestructive&&!await confirmInApp("Proyek "+String(project.name||"Untitled project")+" dan seluruh source code-nya akan dihapus permanen dari IndexedDB perangkat ini. Aksi ini tidak dapat dibatalkan.","Hapus proyek lokal?"))return;
+    await dbReq("projects","readwrite",store=>store.delete(id));
+    if(state.project&&state.project.id===id){state.project=null;state.activeFile=null;state.tabs=[];}
+    await refreshRecent();await renderProjectHub();
+    notify("Proyek dihapus",project.name+" telah dihapus dari perangkat ini.");
+  }catch(error){notify("Gagal menghapus proyek",error.message||"Penyimpanan lokal tidak tersedia.","error");}
 }
 function setHubView(mode){
   state.hubView=mode==="list"?"list":"grid";
@@ -3623,9 +3819,12 @@ function bindHybridEvents(){
   $("#hubSortSelect").onchange=event=>{state.hubSort=event.target.value;renderHubProjectCards();};
   $("#hubGridViewButton").onclick=()=>setHubView("grid");$("#hubListViewButton").onclick=()=>setHubView("list");
   $("#hubProjectGrid").addEventListener("click",event=>{
-    const card=event.target.closest("[data-project-id]");
-    if(card&&card.dataset.projectId)loadProject(card.dataset.projectId);
+    const remove=event.target.closest("[data-delete-project-id]");
+    if(remove){event.preventDefault();event.stopPropagation();deleteLocalProject(remove.dataset.deleteProjectId);return;}
+    const open=event.target.closest("[data-project-id]");
+    if(open&&open.dataset.projectId)loadProject(open.dataset.projectId);
   });
+  $("#authGithubButton").onclick=handleQuickAuth;$("#authMicrosoftButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
   $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaunchButton").onclick=launchBrowserEditorPreview;
@@ -3638,9 +3837,9 @@ function bindHybridEvents(){
 }
 
 function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.selectionStart).split("\n");$("#cursorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);}
-async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
-async function clearProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every Kerno project stored in this browser.","Delete all projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
-async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await all("projects")).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();restoreDemoSession();applyStartup();refreshRecent();setupLandingReveal();}
+async function exportAllProjects(){const projects=await listOwnedProjects();if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files||{}).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files||{}},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
+async function clearProjects(){if(!currentOwnerId()){notify("Masuk ke akun untuk menghapus proyek.");return;}if(state.settings.confirmDestructive&&!await confirmInApp("Ini menghapus permanen proyek milik akun aktif dari browser ini. Akun lain tidak terpengaruh.","Hapus semua proyek lokal akun ini?"))return;const count=await deleteOwnedProjects();state.project=null;state.hubProjects=[];state.recent=[];renderRecent();if(state.authenticated){show("hub");await renderProjectHub();}notify("Local project storage cleared",count+" project(s) deleted from this device.");}
+async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await listOwnedProjects()).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
+async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();const supabaseConfigured=await initSupabaseAuth();if(!supabaseConfigured)await restoreDemoSession();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();
