@@ -875,13 +875,13 @@ function renderTutorialProgress(){
   if(pct)pct.textContent=percent+"%";
   const nextIndex=TUTORIAL_STAGES.findIndex((_,index)=>!completed.has(index));
   if(next)next.textContent=nextIndex<0?"All stages completed":("Next: "+TUTORIAL_STAGES[nextIndex]);
-  $("[data-tutorial-step]").forEach(card=>{
+  $$("[data-tutorial-step]").forEach(card=>{
     const index=Number(card.dataset.tutorialStep),isDone=completed.has(index);
     card.classList.toggle("completed",isDone);
     const button=$('[data-complete-step="'+index+'"]',card);
     if(button){button.textContent=isDone?"Completed ✓ · Undo":"Mark stage complete";button.setAttribute("aria-pressed",String(isDone));}
   });
-  $("#tutorialContents a").forEach((link,index)=>link.classList.toggle("completed",completed.has(index)));
+  $$("#tutorialContents a").forEach((link,index)=>link.classList.toggle("completed",completed.has(index)));
 }
 async function toggleTutorialStep(index){
   if(!Number.isInteger(index)||index<0||index>=TUTORIAL_STAGES.length)return;
@@ -902,7 +902,7 @@ function setupTutorialObserver(){
   if(state.tutorialObserver){state.tutorialObserver.disconnect();state.tutorialObserver=null;}
   if(!("IntersectionObserver" in window))return;
   const screen=$("#tutorialScreen");
-  const links=$("#tutorialContents a");
+  const links=$$("#tutorialContents a");
   const observer=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
       if(entry.isIntersecting){
@@ -911,12 +911,12 @@ function setupTutorialObserver(){
       }
     });
   },{root:screen,rootMargin:"-15% 0px -70% 0px",threshold:0});
-  $("[data-tutorial-step]").forEach(card=>observer.observe(card));
+  $$("[data-tutorial-step]").forEach(card=>observer.observe(card));
   state.tutorialObserver=observer;
 }
 function setupLandingReveal(){
   if(state.landingRevealObserver){state.landingRevealObserver.disconnect();state.landingRevealObserver=null;}
-  const targets=$(".landing-section,.recent-section",$("#welcomeScreen"));
+  const targets=$$(".landing-section,.recent-section",$("#welcomeScreen"));
   document.body.classList.remove("reveal-ready");
   // Product content remains visible regardless of observer support or scroll-root behavior.
   targets.forEach(el=>el.classList.add("is-visible"));
@@ -1458,8 +1458,8 @@ function validateWizardStep(step){
 }
 function setWizardStep(step,validate=true){
   const next=Math.max(0,Math.min(3,Number(step)||0));if(validate&&next>state.wizardStep&&!validateWizardStep(state.wizardStep))return;state.wizardStep=next;
-  $(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
-  $(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
+  $$(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
+  $$(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
   $("#wizardPrevButton").disabled=next===0;$("#wizardPrevButton").classList.toggle("hidden",next===0);$("#wizardNextButton").classList.toggle("hidden",next===3);$("#createProjectButton").classList.toggle("hidden",next!==3);
   if(next===3)renderWizardReview();renderWizardPreview();
 }
@@ -2394,6 +2394,55 @@ function applyDensity(){
   document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);
   document.body.classList.toggle("high-contrast-focus",!!state.settings.highContrastFocus);
 }
+function renderMemory(){
+  const fill=$("#memoryMeterFill");
+  const reservedLabel=$("#memoryReservedLabel");
+  const availableLabel=$("#memoryAvailableLabel");
+  if(!fill&&!reservedLabel&&!availableLabel)return;
+
+  const projectMemory=state.project?.config?.memory||{};
+  const settings=state.settings||{};
+  const editingProject=!!state.project&&state.screen==="settings";
+  const readNumber=(value,fallback)=>{
+    const number=Number(value);
+    return Number.isFinite(number)&&number>=0?number:fallback;
+  };
+  const guestMiB=readNumber(
+    editingProject?settings.projectGuestMemoryMiB:(state.project?projectMemory.guestMiB:settings.guestMemoryMiB),
+    512
+  );
+  const heapMiB=readNumber(
+    editingProject?settings.projectHeapReserveMiB:(state.project?projectMemory.heapReserveMiB:settings.heapReserveMiB),
+    16
+  );
+  const stackKiB=readNumber(
+    editingProject?settings.projectStackReserveKiB:(state.project?projectMemory.stackReserveKiB:settings.stackReserveKiB),
+    512
+  );
+  const stackMiB=stackKiB/1024;
+  const reservedMiB=heapMiB+stackMiB;
+  const availableMiB=Math.max(0,guestMiB-reservedMiB);
+  const ratio=guestMiB>0?Math.min(100,(reservedMiB/guestMiB)*100):0;
+  const formatMiB=value=>{
+    const rounded=Math.round(value*10)/10;
+    return (activeLocale()==="id"?String(rounded).replace(".",","):String(rounded))+" MiB";
+  };
+
+  if(fill){
+    fill.style.width=ratio.toFixed(1)+"%";
+    fill.setAttribute("aria-valuemin","0");
+    fill.setAttribute("aria-valuemax","100");
+    fill.setAttribute("aria-valuenow",ratio.toFixed(1));
+    fill.setAttribute("role","progressbar");
+  }
+  if(reservedLabel){
+    reservedLabel.textContent=(activeLocale()==="id"?"Anggaran reservasi: ":"Reservation budget: ")+formatMiB(reservedMiB);
+  }
+  if(availableLabel){
+    availableLabel.textContent=(activeLocale()==="id"?"Sisa anggaran: ":"Remaining budget: ")+formatMiB(availableMiB);
+  }
+}
+
 async function refreshHostMemoryEstimate(){
   const host=$("#hostMemoryEstimate");
   if(!host)return;
