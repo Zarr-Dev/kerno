@@ -69,6 +69,9 @@ for (const snippet of [
   '"kind": "imported-iso"',
   'metadata.get("kind") == "imported-iso"',
   "imported_report[\"bootableBios\"]",
+  "boot_image_sector_count",
+  "boot_image_lba * 2048 + boot_image_bytes <= size",
+  "bootImageSectorCount512",
   "hashlib.sha256()",
   "X-Kerno-Project-Id"
 ]) {
