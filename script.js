@@ -1053,7 +1053,8 @@ async function handleTutorialAction(action){
   }
   if(action==="build"){
     if(!state.project){notify("Create a project first","The Build workspace needs a kernel project.");openNewProjectWizard("tutorial");return;}
-    show("app");switchWorkspace("build");return;
+    await openProject();
+    return;
   }
 }
 
