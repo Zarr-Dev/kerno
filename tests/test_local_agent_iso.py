@@ -335,7 +335,7 @@ class IsoRecognitionTests(unittest.TestCase):
         report = AGENT.inspect_iso_image(self.image)
         self.assertEqual(report["format"], "ISO9660")
         self.assertFalse(report["bootableBios"])
-        self.assertIn("not a usable bootable image", report["bootabilityReason"])
+        self.assertIn("not a usable in-range bootable image", report["bootabilityReason"])
 
     def test_efi_only_catalog_is_not_reported_as_bios_bootable(self):
         make_iso(self.image, platform_id=0xEF)
