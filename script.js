@@ -36,7 +36,7 @@ const DEFAULTS = {
   qemuBinary:"qemu-system-x86_64", qemuMachine:"q35", qemuDisplay:"std", qemuVcpus:2, qemuCpuModel:"max", qemuNetwork:"none",
   qemuVncPort:5901, qemuAcceleration:"auto",
   localServiceUrl:"http://127.0.0.1:8765", localServiceToken:"",
-  assembler:"nasm", crossCompiler:"x86_64-elf-g++", cCompiler:"x86_64-elf-gcc", linker:"x86_64-elf-ld", isoBuilder:"grub-mkrescue", objcopy:"x86_64-elf-objcopy", readelf:"x86_64-elf-readelf"
+  assembler:"nasm", crossCompiler:"x86_64-elf-g++", cCompiler:"x86_64-elf-gcc", linker:"x86_64-elf-ld", isoBuilder:"grub-mkrescue", xorriso:"xorriso", grubFile:"grub-file", objcopy:"x86_64-elf-objcopy", readelf:"x86_64-elf-readelf"
 };
 
 const LANGUAGES = {
