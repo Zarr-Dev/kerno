@@ -133,6 +133,9 @@ The current editor provides syntax highlighting, indentation, snippets, completi
 
 The first validated native build path is deliberately narrow:
 
+**Validated native target:** x86_64 + BIOS + GRUB + Multiboot2.
+
+
 <kbd>x86_64</kbd> + <kbd>BIOS</kbd> + <kbd>GRUB</kbd> + <kbd>Multiboot2</kbd>
 
 The pipeline uses the host's configured cross-toolchain to assemble, compile, link, create an ISO, and validate its boot structure. QEMU can then boot the generated image for inspection.
