@@ -166,14 +166,14 @@ def windows_tool_directories() -> list[Path]:
     if os.name != "nt":
         return []
     roots = [
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "qemu",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "qemu",
-        Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")) / "Programs" / "qemu",
-        Path(os.environ.get("USERPROFILE", Path.home())) / ".kerno" / "toolchain" / "bin",
-        Path(r"C:\kerno-toolchain\bin"),
-        Path(r"C:\msys64\ucrt64\bin"),
-        Path(r"C:\msys64\mingw64\bin"),
-        Path(r"C:\msys64\usr\bin"),
+        Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "qemu",
+        Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "qemu",
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local"))) / "Programs" / "qemu",
+        Path(os.environ.get("USERPROFILE", str(Path.home()))) / ".kerno" / "toolchain" / "bin",
+        Path("C:/kerno-toolchain/bin"),
+        Path("C:/msys64/ucrt64/bin"),
+        Path("C:/msys64/mingw64/bin"),
+        Path("C:/msys64/usr/bin"),
     ]
     return [path for path in roots if path.is_dir()]
 
@@ -207,16 +207,14 @@ def tool_environment(executable_path: str | None = None) -> dict:
     if executable_path:
         parent = Path(executable_path).resolve().parent
         additions.append(str(parent))
-        lowered = str(parent).lower().replace("/", "\\\\")
-        if "\\\\msys64\\\\ucrt64\\\\bin" in lowered:
-            additions.extend([r"C:\\msys64\\ucrt64\\bin", r"C:\\msys64\\usr\\bin"])
-        elif "\\\\msys64\\\\mingw64\\\\bin" in lowered:
-            additions.extend([r"C:\\msys64\\mingw64\\bin", r"C:\\msys64\\usr\\bin"])
-        elif "\\\\msys64\\\\usr\\\\bin" in lowered:
-            additions.extend([r"C:\\msys64\\usr\\bin", r"C:\\msys64\\mingw64\\bin"])
-    for directory in windows_tool_directories():
-        if directory.exists():
-            additions.append(str(directory))
+        parts = [part.lower() for part in parent.parts]
+        if "msys64" in parts and "ucrt64" in parts:
+            additions.extend(["C:/msys64/ucrt64/bin", "C:/msys64/usr/bin"])
+        elif "msys64" in parts and "mingw64" in parts:
+            additions.extend(["C:/msys64/mingw64/bin", "C:/msys64/usr/bin"])
+        elif "msys64" in parts and "usr" in parts:
+            additions.extend(["C:/msys64/usr/bin", "C:/msys64/mingw64/bin"])
+    additions.extend(str(directory) for directory in windows_tool_directories())
     current = env.get("PATH", "")
     seen = set()
     ordered = []
