@@ -2725,10 +2725,10 @@ async function useToolAsset(id){
   if(item.kind==="snippet"){
     if(!state.activeFile){
       const path=resolveSourcePath(toolAssetFilePath(item),null),created=await createProjectFile(path,item.content||"");
-      if(created)notify("Snippet ditambahkan",created);
+      if(created){notify("Snippet ditambahkan",created);switchWorkspace("source");}
       return;
     }
-    if(insertToolSnippet(item.content||""))notify("Snippet disisipkan",item.title+" → "+state.activeFile);
+    if(insertToolSnippet(item.content||"")){notify("Snippet disisipkan",item.title+" → "+state.activeFile);switchWorkspace("source");}
     return;
   }
   let content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
@@ -2749,7 +2749,7 @@ async function useToolAsset(id){
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
   const path=resolveSourcePath(suggested,null);
   const created=await createProjectFile(path,content);
-  if(created)notify(item.kind==="guide"?"Catatan belajar dibuat":"Template ditambahkan",created);
+  if(created){notify(item.kind==="guide"?"Catatan belajar dibuat":item.kind==="reference"?"Catatan referensi dibuat":"Template ditambahkan",created);switchWorkspace("source");}
 }
 function clearToolsSearch(){activeToolSearch="";activeToolPage=1;activeToolDetailId="";const input=$("#toolsSearchInput");if(input)input.value="";renderTools();}
 function switchWorkspace(name){
