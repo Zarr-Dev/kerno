@@ -6,6 +6,8 @@ const allowedOrigins = new Set([
   "https://kerno-zarr-devs-projects.vercel.app",
   "https://kerno-git-main-zarr-devs-projects.vercel.app",
   "https://kerno-g84gy3vqv-zarr-devs-projects.vercel.app",
+  "https://kerno-git-fix-auth-lifecycle-desktop-gate-zarr-devs-projects.vercel.app",
+  "https://kerno-j0qygivpn-zarr-devs-projects.vercel.app",
 ]);
 const isLocalOrigin = (origin: string) =>
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
