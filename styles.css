@@ -2326,3 +2326,8 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
 .desktop-install-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none}
 .desktop-install-actions a:hover{filter:brightness(1.08)}
 @media(max-width:520px){.desktop-install-meta{grid-template-columns:1fr 1fr}.auth-card{padding:22px}}
+
+.auth-card.is-recovery .auth-social-divider,
+.auth-card.is-recovery .auth-social-stack,
+.auth-card.is-recovery .auth-provider-hint,
+.auth-card.is-recovery .auth-security-note{display:none}
