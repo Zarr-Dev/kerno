@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
@@ -99,7 +99,7 @@ def safe_name(value: object) -> str:
 
 def normalize_project_path(value: object) -> str:
     raw = str(value or "").replace("\\", "/")
-    if not raw or "\x00" in raw or raw.startswith("/") or re.match(r"^[A-Za-z]:", raw):
+    if not raw or "x00" in raw or raw.startswith("/") or re.match(r"^[A-Za-z]:", raw):
         raise ValueError("Project file paths must be relative.")
     path = PurePosixPath(raw)
     if any(part in ("", ".", "..") for part in path.parts):
@@ -161,27 +161,91 @@ def write_project(project: dict, destination: Path) -> None:
         target.write_text(content, encoding="utf-8", newline="\n")
 
 
+def windows_tool_directories() -> list[Path]:
+    """Known, non-recursive install locations; never crawl the user's disk."""
+    if os.name != "nt":
+        return []
+    roots = [
+        Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "qemu",
+        Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "qemu",
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local"))) / "Programs" / "qemu",
+        Path(os.environ.get("USERPROFILE", str(Path.home()))) / ".kerno" / "toolchain" / "bin",
+        Path("C:/kerno-toolchain/bin"),
+        Path("C:/msys64/ucrt64/bin"),
+        Path("C:/msys64/mingw64/bin"),
+        Path("C:/msys64/usr/bin"),
+    ]
+    return [path for path in roots if path.is_dir()]
+
+
+def resolve_executable(value: object, fallback: str) -> str | None:
+    candidate = str(value or fallback).strip()
+    if not candidate or any(char in candidate for char in ("\x00", "\n", "\r")):
+        return None
+    direct = Path(candidate).expanduser()
+    if direct.is_file():
+        return str(direct.resolve())
+    found = shutil.which(candidate)
+    if found:
+        return found
+    if os.name == "nt":
+        name = candidate if Path(candidate).suffix.lower() == ".exe" else candidate + ".exe"
+        for directory in windows_tool_directories():
+            possible = directory / name
+            if possible.is_file():
+                return str(possible.resolve())
+    return None
+
+
+
+def tool_environment(executable_path: str | None = None) -> dict:
+    """Provide adjacent DLLs and known MSYS2 runtime directories to native tools on Windows."""
+    env = os.environ.copy()
+    if os.name != "nt":
+        return env
+    additions = []
+    if executable_path:
+        parent = Path(executable_path).resolve().parent
+        additions.append(str(parent))
+        parts = [part.lower() for part in parent.parts]
+        if "msys64" in parts and "ucrt64" in parts:
+            additions.extend(["C:/msys64/ucrt64/bin", "C:/msys64/usr/bin"])
+        elif "msys64" in parts and "mingw64" in parts:
+            additions.extend(["C:/msys64/mingw64/bin", "C:/msys64/usr/bin"])
+        elif "msys64" in parts and "usr" in parts:
+            additions.extend(["C:/msys64/usr/bin", "C:/msys64/mingw64/bin"])
+    additions.extend(str(directory) for directory in windows_tool_directories())
+    current = env.get("PATH", "")
+    seen = set()
+    ordered = []
+    for item in additions + current.split(os.pathsep):
+        normalized = os.path.normcase(os.path.normpath(item))
+        if item and normalized not in seen:
+            seen.add(normalized)
+            ordered.append(item)
+    env["PATH"] = os.pathsep.join(ordered)
+    return env
+
+
 def executable(value: object, fallback: str) -> str:
     candidate = str(value or fallback).strip()
-    if not candidate or "\x00" in candidate or "\n" in candidate or "\r" in candidate:
-        raise ValueError("Invalid tool executable setting.")
-    found = shutil.which(candidate)
+    found = resolve_executable(candidate, fallback)
     if not found:
-        raise FileNotFoundError("Required tool was not found on PATH: " + candidate)
+        raise FileNotFoundError("Required tool was not found. Checked the configured path, PATH and known Windows install locations: " + candidate)
     return found
 
 
 def probe_tool(value: object, fallback: str) -> dict:
     candidate = str(value or fallback).strip()
-    found = shutil.which(candidate) if candidate else None
+    found = resolve_executable(candidate, fallback)
     if not found:
-        return {"available": False, "command": candidate, "path": None, "version": None}
+        return {"available": False, "command": candidate, "path": None, "version": None, "reason": "Not found in configured path, PATH or known Windows install locations."}
     version = ""
     for flag in ("--version", "-v"):
         try:
             result = subprocess.run(
                 [found, flag], capture_output=True, text=True,
-                timeout=3, check=False, encoding="utf-8", errors="replace"
+                timeout=4, check=False, encoding="utf-8", errors="replace", env=tool_environment(found)
             )
             output = (result.stdout or result.stderr or "").strip()
             if output:
@@ -189,7 +253,88 @@ def probe_tool(value: object, fallback: str) -> dict:
                 break
         except (OSError, subprocess.TimeoutExpired):
             continue
-    return {"available": True, "command": candidate, "path": found, "version": version}
+    return {"available": True, "command": candidate, "path": found, "version": version or "Executable found; version probe unavailable."}
+
+
+def qemu_capabilities(binary: str) -> dict:
+    report = {"accelerators": [], "machineTypes": [], "version": None}
+    try:
+        version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=4, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
+        report["version"] = (version.stdout or version.stderr).strip().splitlines()[0][:180] if (version.stdout or version.stderr).strip() else None
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        accel = subprocess.run([binary, "-accel", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
+        output = (accel.stdout or "") + "\n" + (accel.stderr or "")
+        known = ("tcg", "kvm", "whpx", "hvf", "hax", "nvmm")
+        report["accelerators"] = [item for item in known if re.search(r"(?<![A-Za-z0-9_])" + item + r"(?![A-Za-z0-9_])", output, re.I)]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
+        output = (machines.stdout or "") + "\n" + (machines.stderr or "")
+        has_q35 = re.search(r"(?m)^\s*(?:q35|pc-q35[-\s])", output) is not None
+        has_pc = re.search(r"(?m)^\s*(?:pc|pc-i440fx[-\s])", output) is not None
+        report["machineTypes"] = (["q35"] if has_q35 else []) + (["pc"] if has_pc else [])
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return report
+
+
+def windows_hypervisor_status() -> dict:
+    if os.name != "nt":
+        return {"supported": False, "enabled": False, "detail": "WHPX is a Windows host accelerator."}
+    dism = shutil.which("dism.exe") or shutil.which("dism")
+    if not dism:
+        return {"supported": True, "enabled": None, "detail": "DISM was not found; WHPX feature state could not be inspected."}
+    try:
+        result = subprocess.run(
+            [dism, "/online", "/Get-FeatureInfo", "/FeatureName:HypervisorPlatform"],
+            capture_output=True, text=True, timeout=12, check=False,
+            encoding="utf-8", errors="replace",
+        )
+        output = (result.stdout or "") + "\n" + (result.stderr or "")
+        match = re.search(r"State\s*:\s*(Enabled|Disabled)", output, re.I)
+        if match:
+            enabled = match.group(1).lower() == "enabled"
+            return {"supported": True, "enabled": enabled, "detail": "Windows Hypervisor Platform feature is " + match.group(1).lower() + "."}
+        return {"supported": True, "enabled": None, "detail": "DISM could not report the HypervisorPlatform feature state."}
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {"supported": True, "enabled": None, "detail": "WHPX feature query failed: " + str(error)}
+
+
+def validate_cross_compiler_target(target: str, label: str) -> None:
+    normalized = str(target or "").strip().lower()
+    if normalized != "x86_64-elf":
+        raise RuntimeError(
+            label + " must target the bare-metal x86_64-elf ABI. Reported target: "
+            + (normalized or "unknown")
+            + ". A Windows-hosted MinGW target such as x86_64-w64-mingw32 is not a kernel cross-compiler."
+        )
+
+
+def choose_qemu_acceleration(requested: str, available: list[str], system: str, kvm_available: bool = False, whpx_available: bool = False) -> str:
+    allowed = {"tcg", "kvm", "whpx", "hvf"}
+    if requested != "auto" and requested not in allowed:
+        raise ValueError("Unsupported QEMU acceleration setting.")
+    capabilities = set(available)
+    if requested != "auto":
+        if requested not in capabilities:
+            raise RuntimeError("Requested QEMU accelerator '" + requested + "' is not available in this QEMU build/host. Available: " + (", ".join(sorted(capabilities)) or "none reported"))
+        if requested == "kvm" and not kvm_available:
+            raise RuntimeError("KVM was requested but /dev/kvm is not accessible to the Local Service.")
+        if requested == "whpx" and not whpx_available:
+            raise RuntimeError("WHPX is present in QEMU but Windows Hypervisor Platform is not confirmed enabled. Enable the Windows feature or choose TCG.")
+        return requested
+    if system == "Windows" and "whpx" in capabilities and whpx_available:
+        return "whpx"
+    if system == "Linux" and "kvm" in capabilities and kvm_available:
+        return "kvm"
+    if system == "Darwin" and "hvf" in capabilities:
+        return "hvf"
+    if "tcg" in capabilities:
+        return "tcg"
+    raise RuntimeError("QEMU did not report a usable accelerator. Install a QEMU build with TCG support or configure a supported host accelerator.")
 
 
 def host_memory() -> dict:
@@ -225,24 +370,63 @@ def host_memory() -> dict:
     return {"totalMiB": total, "availableMiB": available}
 
 
+
+def compiler_target_report(tool: dict, label: str) -> dict:
+    if not tool.get("available") or not tool.get("path"):
+        return {"target": None, "compatible": False, "detail": label + " is not available."}
+    try:
+        result = subprocess.run(
+            [tool["path"], "-dumpmachine"], capture_output=True, text=True,
+            timeout=6, check=False, encoding="utf-8", errors="replace",
+            env=tool_environment(tool["path"]),
+        )
+        target = (result.stdout or result.stderr or "").strip().splitlines()[0]
+        compatible = result.returncode == 0 and target.lower() == "x86_64-elf"
+        return {
+            "target": target or None,
+            "compatible": compatible,
+            "detail": "Bare-metal x86_64-elf target confirmed." if compatible else "Host compiler target is not the required x86_64-elf ABI.",
+        }
+    except (OSError, subprocess.TimeoutExpired, IndexError) as error:
+        return {"target": None, "compatible": False, "detail": "Could not query compiler target: " + str(error)}
+
+
+
 def toolchain_report(settings: dict) -> dict:
     settings = settings if isinstance(settings, dict) else {}
-    return {
+    tools = {
         "assembler": probe_tool(settings.get("assembler"), "nasm"),
         "crossCompiler": probe_tool(settings.get("crossCompiler"), "x86_64-elf-g++"),
         "cCompiler": probe_tool(settings.get("cCompiler"), "x86_64-elf-gcc"),
         "linker": probe_tool(settings.get("linker"), "x86_64-elf-ld"),
         "isoBuilder": probe_tool(settings.get("isoBuilder"), "grub-mkrescue"),
-        "xorriso": probe_tool("xorriso", "xorriso"),
+        "xorriso": probe_tool(settings.get("xorriso"), "xorriso"),
+        "grubFile": probe_tool(settings.get("grubFile"), "grub-file"),
         "objcopy": probe_tool(settings.get("objcopy"), "x86_64-elf-objcopy"),
         "readelf": probe_tool(settings.get("readelf"), "x86_64-elf-readelf"),
-        "make": probe_tool("make", "make"),
+        "make": probe_tool(settings.get("make"), "make"),
         "qemu": probe_tool(settings.get("qemuBinary"), "qemu-system-x86_64"),
+    }
+
+    tools["crossCompiler"]["abi"] = compiler_target_report(tools["crossCompiler"], "C++ cross compiler")
+    tools["cCompiler"]["abi"] = compiler_target_report(tools["cCompiler"], "C cross compiler")
+    qemu = tools["qemu"]
+    capabilities = qemu_capabilities(qemu["path"]) if qemu["available"] and qemu["path"] else {"accelerators": [], "machineTypes": [], "version": None}
+    qemu["capabilities"] = capabilities
+    return {
+        "tools": tools,
+        "host": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
+        "qemuCapabilities": capabilities,
+        "windowsHypervisor": windows_hypervisor_status(),
+        "windowsSearchPaths": [str(path) for path in windows_tool_directories()],
+        "buildTarget": "x86_64-elf",
+        "note": "Tool presence is not proof of target compatibility. Native build validates compiler triples, linker emulation and real freestanding C/C++ compile probes."
     }
 
 
 def host_diagnostics(settings: dict | None = None) -> dict:
     memory = host_memory()
+    toolchain = toolchain_report(settings or {})
     shell_name = "cmd.exe" if os.name == "nt" else ("zsh" if os.environ.get("SHELL", "").endswith("zsh") else "bash/sh")
     shell_path = shutil.which("cmd.exe" if os.name == "nt" else "bash") or shutil.which("sh")
     return {
@@ -256,7 +440,8 @@ def host_diagnostics(settings: dict | None = None) -> dict:
         "commandPrompt": shell_name,
         "commandPromptPath": shell_path,
         "memory": memory,
-        "toolchain": toolchain_report(settings or {}),
+        "toolchain": toolchain["tools"],
+        "toolchainDetails": {"buildTarget": toolchain["buildTarget"], "qemuCapabilities": toolchain["qemuCapabilities"], "windowsHypervisor": toolchain["windowsHypervisor"]},
         "note": "Host diagnostics only. Kerno does not allocate host RAM or execute arbitrary commands from the browser."
     }
 
@@ -379,7 +564,7 @@ def run_command(argv: list[str], cwd: Path, log: list[str], timeout: int = 45) -
     try:
         result = subprocess.run(
             argv, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout, check=False, encoding="utf-8", errors="replace"
+            timeout=timeout, check=False, encoding="utf-8", errors="replace", env=tool_environment(argv[0])
         )
     except subprocess.TimeoutExpired as error:
         out = error.stdout or ""
@@ -395,6 +580,56 @@ def run_command(argv: list[str], cwd: Path, log: list[str], timeout: int = 45) -
     if result.returncode != 0:
         log.append("Exit code: " + str(result.returncode))
         raise RuntimeError("Command failed: " + argv[0] + " (exit " + str(result.returncode) + ")")
+
+
+
+def verify_elf64_object(path: Path, label: str) -> None:
+    import struct
+    data = path.read_bytes()
+    if len(data) < 64 or data[:4] != b"\x7fELF":
+        raise RuntimeError(label + " did not emit an ELF object.")
+    if data[4] != 2 or data[5] != 1 or data[6] != 1:
+        raise RuntimeError(label + " must emit ELF64 little-endian objects.")
+    e_type, e_machine = struct.unpack_from("<HH", data, 16)
+    if e_type != 1 or e_machine != 62:
+        raise RuntimeError(label + " emitted an object with the wrong ABI (expected ET_REL / EM_X86_64).")
+
+
+def validate_native_toolchain(nasm: str, cpp_compiler: str, c_compiler: str, linker: str, workspace: Path, logs: list[str]) -> dict:
+    """Prove that selected tools can produce the exact freestanding x86_64 ELF ABI."""
+    cpp_target = run_capture([cpp_compiler, "-dumpmachine"], workspace, logs, timeout=8).splitlines()[0].strip()
+    c_target = run_capture([c_compiler, "-dumpmachine"], workspace, logs, timeout=8).splitlines()[0].strip()
+    validate_cross_compiler_target(cpp_target, "C++ cross compiler")
+    validate_cross_compiler_target(c_target, "C cross compiler")
+    if cpp_target != c_target:
+        raise RuntimeError("C and C++ cross compilers must report the same target triple.")
+    linker_info = run_capture([linker, "-V"], workspace, logs, timeout=8)
+    if "elf_x86_64" not in linker_info.lower():
+        raise RuntimeError("Configured linker does not advertise the elf_x86_64 output emulation.")
+    with tempfile.TemporaryDirectory(prefix="kerno-abi-probe-", dir=str(BUILDS)) as temp:
+        probe = Path(temp)
+        c_source = probe / "probe.c"
+        cpp_source = probe / "probe.cpp"
+        c_object = probe / "probe-c.o"
+        cpp_object = probe / "probe-cpp.o"
+        asm_source = probe / "probe.asm"
+        asm_object = probe / "probe-asm.o"
+        c_source.write_text("void kerno_c_abi_probe(void) {}\n", encoding="utf-8")
+        cpp_source.write_text('extern "C" void kerno_cpp_abi_probe() {}\n', encoding="utf-8")
+        asm_source.write_text("BITS 64\nSECTION .text\nGLOBAL kerno_asm_abi_probe\nkerno_asm_abi_probe:\n    ret\n", encoding="utf-8")
+        common = ["-m64", "-mcmodel=kernel", "-mno-red-zone", "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-fno-pie", "-fno-builtin", "-c"]
+        run_command([c_compiler, "-std=c11"] + common + [str(c_source), "-o", str(c_object)], probe, logs, timeout=20)
+        run_command([cpp_compiler, "-std=c++20", "-fno-exceptions", "-fno-rtti"] + common + [str(cpp_source), "-o", str(cpp_object)], probe, logs, timeout=20)
+        run_command([nasm, "-f", "elf64", str(asm_source), "-o", str(asm_object)], probe, logs, timeout=10)
+        verify_elf64_object(c_object, "C compiler")
+        verify_elf64_object(cpp_object, "C++ compiler")
+        verify_elf64_object(asm_object, "NASM assembler")
+    return {
+        "target": cpp_target,
+        "linkerEmulation": "elf_x86_64",
+        "probes": ["C11 freestanding ELF64", "C++20 freestanding ELF64", "NASM ELF64"],
+        "status": "passed",
+    }
 
 
 def verify_multiboot2_header(kernel: Path) -> None:
@@ -413,7 +648,7 @@ def verify_multiboot2_header(kernel: Path) -> None:
         raise RuntimeError("Multiboot2 header length is invalid.")
     if (header_magic + architecture + length + checksum) & 0xFFFFFFFF:
         raise RuntimeError("Multiboot2 header checksum is invalid.")
-    if data[offset + length - 8:offset + length] != b"\x00" * 8:
+    if data[offset + length - 8:offset + length] != b"x00" * 8:
         raise RuntimeError("Multiboot2 end tag is missing or invalid.")
 
 
@@ -421,7 +656,7 @@ def verify_elf64_x86_64(kernel: Path) -> dict:
     import struct
 
     data = kernel.read_bytes()
-    if len(data) < 64 or data[:4] != b"\x7fELF":
+    if len(data) < 64 or data[:4] != b"x7fELF":
         raise RuntimeError("Kernel is not a complete ELF image.")
     ident = data[:16]
     if ident[4] != 2 or ident[5] != 1 or ident[6] != 1:
@@ -464,7 +699,7 @@ def run_capture(argv: list[str], cwd: Path, log: list[str], timeout: int = 30) -
     try:
         result = subprocess.run(
             argv, cwd=str(cwd), capture_output=True, text=True,
-            timeout=timeout, check=False, encoding="utf-8", errors="replace"
+            timeout=timeout, check=False, encoding="utf-8", errors="replace", env=tool_environment(argv[0])
         )
     except subprocess.TimeoutExpired as error:
         output = error.stdout or ""
@@ -506,7 +741,7 @@ def verify_iso_image(image_path: Path, xorriso: str, cwd: Path, log: list[str]) 
             if len(descriptor) != 2048 or descriptor[1:6] != b"CD001" or descriptor[6] != 1:
                 continue
             descriptor_type = descriptor[0]
-            if descriptor_type == 0 and descriptor[7:30].rstrip(b" \x00") == b"EL TORITO SPECIFICATION":
+            if descriptor_type == 0 and descriptor[7:30].rstrip(b" x00") == b"EL TORITO SPECIFICATION":
                 boot_catalog_lba = struct.unpack_from("<I", descriptor, 71)[0]
             if descriptor_type == 255:
                 has_terminator = True
@@ -631,16 +866,13 @@ def build_project(payload: dict) -> dict:
         c_compiler = executable(settings.get("cCompiler"), "x86_64-elf-gcc")
         linker = executable(settings.get("linker"), "x86_64-elf-ld")
         grub = executable(settings.get("isoBuilder"), "grub-mkrescue")
-        xorriso = shutil.which("xorriso")
+        xorriso = executable(settings.get("xorriso"), "xorriso")
         if not xorriso:
             raise RuntimeError("xorriso was not found. grub-mkrescue requires xorriso to package the ISO.")
-        compiler_machine = run_capture([cpp_compiler, "-dumpmachine"], BUILDS, logs, timeout=8).splitlines()[0].strip()
-        c_compiler_machine = run_capture([c_compiler, "-dumpmachine"], BUILDS, logs, timeout=8).splitlines()[0].strip()
-        if not compiler_machine.startswith("x86_64-"):
-            raise RuntimeError("Configured C++ cross compiler must target x86_64; reported target: " + (compiler_machine or "unknown"))
-        if not c_compiler_machine.startswith("x86_64-"):
-            raise RuntimeError("Configured C cross compiler must target x86_64; reported target: " + (c_compiler_machine or "unknown"))
-        health("Native toolchain health", "NASM, C/C++ compilers, linker, GRUB and xorriso resolved; both compiler targets are x86_64.")
+        # Reject host-target MinGW/Cygwin GCC even though its machine name starts with x86_64.
+        abi_probe = validate_native_toolchain(nasm, cpp_compiler, c_compiler, linker, BUILDS, logs)
+        health("Native toolchain ABI", "C and C++ target " + abi_probe["target"] + "; linker emulation elf_x86_64; NASM/C/C++ smoke objects verified as ELF64.")
+        health("Native toolchain health", "NASM, bare-metal GCC/G++, ELF linker, GRUB and xorriso resolved and executed.")
 
         stage("Prepare build workspace")
         build_id = uuid.uuid4().hex
@@ -726,7 +958,7 @@ def build_project(payload: dict) -> dict:
             raise RuntimeError("The staged ISO root is missing the kernel or GRUB configuration.")
         health("Stage bootable ISO root", "Kernel and GRUB configuration copied to their required paths.")
         stage("Bootloader compatibility validation")
-        grub_file = shutil.which("grub-file")
+        grub_file = resolve_executable(settings.get("grubFile"), "grub-file")
         if grub_file:
             run_command([grub_file, "--is-x86-multiboot2", str(kernel)], workspace, logs, timeout=10)
             health("GRUB Multiboot2 compatibility", "grub-file confirms an x86 Multiboot2 kernel.")
@@ -883,7 +1115,7 @@ def start_qemu(payload: dict) -> dict:
     expected_sha256 = str(metadata.get("sha256") or "")
     if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256):
         raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Rebuild the project with the current Kerno Local Agent.")
-    xorriso = executable("xorriso", "xorriso")
+    xorriso = executable(settings.get("xorriso"), "xorriso")
     verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
     actual_sha256 = sha256_file(iso_path)
     if not hmac.compare_digest(actual_sha256.lower(), expected_sha256.lower()):
@@ -895,7 +1127,7 @@ def start_qemu(payload: dict) -> dict:
     cpus = int(qemu_cfg.get("vcpus", settings.get("qemuVcpus", 2)))
     machine = str(qemu_cfg.get("machine", settings.get("qemuMachine", "q35")))
     display = str(qemu_cfg.get("display", settings.get("qemuDisplay", "std")))
-    accel = str(qemu_cfg.get("acceleration", settings.get("qemuAcceleration", "auto")))
+    requested_accel = str(qemu_cfg.get("acceleration", settings.get("qemuAcceleration", "auto")))
     cpu_model = str(qemu_cfg.get("cpuModel", settings.get("qemuCpuModel", "max")))
     network = str(qemu_cfg.get("network", settings.get("qemuNetwork", "none")))
     diagnostics = config.get("diagnostics") or {}
@@ -913,9 +1145,15 @@ def start_qemu(payload: dict) -> dict:
         preflight_checks.append({"stage": "Host memory capacity", "status": "passed", "detail": "Host memory estimate is sufficient for the configured guest RAM."})
     if machine not in ("q35", "pc"):
         raise ValueError("For x86_64, choose the q35 or pc machine profile.")
+    qemu_report = qemu_capabilities(binary)
+    kvm_available = os.name != "nt" and Path("/dev/kvm").exists() and os.access("/dev/kvm", os.R_OK | os.W_OK)
+    whpx_state = windows_hypervisor_status()
+    accel = choose_qemu_acceleration(requested_accel, qemu_report["accelerators"], platform.system(), kvm_available, whpx_state.get("enabled") is True)
+    if qemu_report["machineTypes"] and machine not in qemu_report["machineTypes"]:
+        raise RuntimeError("Selected QEMU machine '" + machine + "' is not reported by this binary. Available: " + ", ".join(qemu_report["machineTypes"]))
     if display not in ("std", "virtio", "none"):
         raise ValueError("Unsupported QEMU display profile.")
-    if accel not in ("auto", "kvm", "whpx", "tcg"):
+    if requested_accel not in ("auto", "kvm", "whpx", "hvf", "tcg"):
         raise ValueError("Unsupported QEMU acceleration setting.")
     if cpu_model not in ("max", "qemu64", "Nehalem"):
         raise ValueError("Unsupported QEMU CPU model.")
@@ -949,8 +1187,8 @@ def start_qemu(payload: dict) -> dict:
         cmd[cmd.index("-vga") + 1] = "virtio"
     elif display == "none":
         cmd[cmd.index("-vga") + 1] = "none"
-    if accel != "auto":
-        cmd.extend(["-accel", accel])
+    # Resolve auto to an accelerator confirmed by this exact QEMU binary and host.
+    cmd.extend(["-accel", accel])
 
     log_handle = process_log.open("ab")
     try:
@@ -960,6 +1198,7 @@ def start_qemu(payload: dict) -> dict:
             "stdout": log_handle,
             "stderr": subprocess.STDOUT,
             "close_fds": True,
+            "env": tool_environment(binary),
         }
         if os.name == "nt":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
@@ -1111,7 +1350,7 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
         if path == "/api/v1/toolchain":
-            self.send_json(200, {"tools": toolchain_report({})})
+            self.send_json(200, toolchain_report({}))
             return
         if path == "/api/v1/host/diagnostics":
             self.send_json(200, host_diagnostics({}))
@@ -1149,7 +1388,7 @@ class Handler(BaseHTTPRequestHandler):
             data = self.read_json()
             if path == "/api/v1/toolchain":
                 settings = data.get("settings") or {}
-                self.send_json(200, {"tools": toolchain_report(settings)})
+                self.send_json(200, toolchain_report(settings))
                 return
             if path == "/api/v1/host/diagnostics":
                 settings = data.get("settings") or {}

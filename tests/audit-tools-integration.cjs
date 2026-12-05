@@ -69,6 +69,10 @@ assert(agent.includes('[cmd, "/d", "/c", "where.exe", executable_name]'),
 assert(agent.includes('[cmd, "/d", "/k"]'), "Native CMD must open as a separate user-controlled window.");
 assert(!/data\.get\(["']command["']\)/.test(agent),
   "Local Service must not accept arbitrary browser-provided command strings.");
+assert(agent.includes('normalized != "x86_64-elf"'), "Compiler ABI validation must reject host-target GCC triples.");
+assert(agent.includes("def validate_native_toolchain(") && agent.includes("verify_elf64_object"), "Native toolchain must run real freestanding C/C++/NASM ABI smoke probes.");
+assert(agent.includes("def qemu_capabilities(") && agent.includes("def choose_qemu_acceleration("), "QEMU capability-aware acceleration selection is missing.");
+assert(agent.includes("def windows_tool_directories(") && agent.includes("def tool_environment("), "Windows/MSYS2 tool discovery and runtime PATH support are missing.");
 
 assert(css.includes(".kerno-help::after"), "Hover explanation styling is missing.");
 assert(css.includes(".tool-asset-grid") && css.includes(".local-service-guide"),
