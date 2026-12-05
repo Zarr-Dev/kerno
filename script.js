@@ -653,6 +653,47 @@ function kernoSettingHelp(label) {
  return '<button class="kerno-help" type="button" data-help="'+kernoEscape(explanation)+'" aria-label="Help: '+kernoEscape(label)+'" title="Hover for an explanation">!</button>';
 }
 
+
+const TOOL_ASSET_CATALOG = Array.isArray(window.KERNO_ASSET_CATALOG) ? window.KERNO_ASSET_CATALOG : [];
+let selectedToolAssetId = TOOL_ASSET_CATALOG[0] ? TOOL_ASSET_CATALOG[0].id : "";
+const KERNO_GLOSSARY = [
+ ["Kernel","Inti sistem operasi yang mengatur sumber daya dasar dan menyediakan layanan untuk komponen lain."],
+ ["BIOS","Firmware PC generasi lama yang memulai proses boot dan memilih perangkat boot."],
+ ["UEFI","Standar firmware modern dengan alur boot yang berbeda dari BIOS."],
+ ["Bootloader","Program yang memuat kernel serta meneruskan informasi awal saat boot."],
+ ["GRUB","Bootloader yang dapat memuat kernel melalui protokol seperti Multiboot2."],
+ ["Multiboot2","Protokol untuk komunikasi antara bootloader dan kernel saat proses boot."],
+ ["Freestanding","Mode program yang tidak mengasumsikan adanya sistem operasi host atau pustaka standar lengkap."],
+ ["Cross-compiler","Compiler yang berjalan pada satu komputer tetapi menghasilkan kode untuk target lain."],
+ ["Toolchain","Sekumpulan assembler, compiler, linker, dan utilitas yang bekerja dalam alur build."],
+ ["Assembler","Program yang menerjemahkan instruksi Assembly menjadi object code."],
+ ["Linker","Program yang menggabungkan object file dan menata alamat serta section executable."],
+ ["ELF","Format executable dan object yang menyimpan section, simbol, dan metadata."],
+ ["ISO9660","Sistem berkas yang lazim digunakan untuk isi citra ISO."],
+ ["El Torito","Spesifikasi yang mendeskripsikan katalog boot pada media optik."],
+ ["RAM guest","Memori yang diberikan kepada OS virtual, bukan RAM fisik yang dijanjikan browser."],
+ ["vCPU","Inti prosesor virtual yang disajikan QEMU kepada guest OS."],
+ ["Paging","Mekanisme penerjemahan alamat virtual ke alamat fisik menggunakan page table."],
+ ["PMM","Physical Memory Manager, yaitu pengelola frame memori fisik di kernel."],
+ ["MMIO","Memory-mapped I/O: register perangkat yang diakses melalui alamat memori."],
+ ["I/O port","Ruang alamat perangkat x86 yang diakses menggunakan instruksi input/output."],
+ ["IDT","Interrupt Descriptor Table, tabel x86 yang menunjuk handler interrupt dan exception."],
+ ["GDT","Global Descriptor Table, struktur x86 yang menyimpan descriptor segment."],
+ ["PIC","Programmable Interrupt Controller, pengatur interrupt pada PC kompatibel generasi lama."],
+ ["PIT","Programmable Interval Timer, timer perangkat lama untuk peristiwa berkala."],
+ ["COM1","Nama konvensional port serial pertama pada PC, sering dipakai untuk log kernel."],
+ ["UART","Universal Asynchronous Receiver/Transmitter, perangkat pengirim dan penerima data serial."],
+ ["QEMU","Emulator mesin untuk menjalankan guest OS dengan CPU dan perangkat virtual."],
+ ["KVM","Fasilitas virtualisasi kernel Linux yang dapat mempercepat eksekusi guest."],
+ ["WHPX","Windows Hypervisor Platform, antarmuka virtualisasi pada host Windows."],
+ ["TCG","Tiny Code Generator QEMU untuk menerjemahkan instruksi guest saat emulasi perangkat lunak."],
+ ["VNC","Protokol untuk mengirim tampilan layar mesin virtual."],
+ ["SHA-256","Fungsi hash yang menghasilkan ringkasan 256-bit untuk memeriksa integritas file."],
+ ["Preflight","Pemeriksaan prasyarat sebelum build; preflight belum menjalankan kompilasi."],
+ ["Pairing token","Token otorisasi yang mengizinkan website mengirim permintaan ke Local Service."],
+ ["Local Service","Agen di komputer pengguna yang menjadi jembatan website dengan tool native."]
+];
+
 const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",settingsReturn:"welcome",newProjectReturn:"welcome",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 function activeLocale(){
   const requested=state.settings.locale||"id";
