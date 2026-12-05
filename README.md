@@ -125,6 +125,8 @@ The future desktop application will communicate with native capabilities through
 | Host tools | Read-only host scan and Windows CMD diagnostics through Local Service |
 | Kerno Academy | Nine-stage guided tutorial, with local completion state |
 
+The current editor provides syntax highlighting, indentation, snippets, completions, and debounced structural diagnostics for unmatched brackets and unfinished strings/comments. JSON files also receive syntax validation. These live diagnostics are **not a C/C++ compiler or a semantic language server**: they do not prove that identifiers, types, symbols, or target-specific code are valid. The native compiler remains the source of truth for build-time language and target checks.
+
 ### Native build support
 
 The first validated native build path is deliberately narrow:
