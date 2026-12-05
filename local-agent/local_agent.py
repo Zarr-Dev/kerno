@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
@@ -161,27 +161,61 @@ def write_project(project: dict, destination: Path) -> None:
         target.write_text(content, encoding="utf-8", newline="\n")
 
 
+def windows_tool_directories() -> list[Path]:
+    """Known, non-recursive install locations; never crawl the user's disk."""
+    if os.name != "nt":
+        return []
+    roots = [
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "qemu",
+        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "qemu",
+        Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")) / "Programs" / "qemu",
+        Path(os.environ.get("USERPROFILE", Path.home())) / ".kerno" / "toolchain" / "bin",
+        Path(r"C:\kerno-toolchain\bin"),
+        Path(r"C:\msys64\ucrt64\bin"),
+        Path(r"C:\msys64\mingw64\bin"),
+        Path(r"C:\msys64\usr\bin"),
+    ]
+    return [path for path in roots if path.is_dir()]
+
+
+def resolve_executable(value: object, fallback: str) -> str | None:
+    candidate = str(value or fallback).strip()
+    if not candidate or any(char in candidate for char in ("\\x00", "\\n", "\\r")):
+        return None
+    direct = Path(candidate).expanduser()
+    if direct.is_file():
+        return str(direct.resolve())
+    found = shutil.which(candidate)
+    if found:
+        return found
+    if os.name == "nt":
+        name = candidate if Path(candidate).suffix.lower() == ".exe" else candidate + ".exe"
+        for directory in windows_tool_directories():
+            possible = directory / name
+            if possible.is_file():
+                return str(possible.resolve())
+    return None
+
+
 def executable(value: object, fallback: str) -> str:
     candidate = str(value or fallback).strip()
-    if not candidate or "\x00" in candidate or "\n" in candidate or "\r" in candidate:
-        raise ValueError("Invalid tool executable setting.")
-    found = shutil.which(candidate)
+    found = resolve_executable(candidate, fallback)
     if not found:
-        raise FileNotFoundError("Required tool was not found on PATH: " + candidate)
+        raise FileNotFoundError("Required tool was not found. Checked the configured path, PATH and known Windows install locations: " + candidate)
     return found
 
 
 def probe_tool(value: object, fallback: str) -> dict:
     candidate = str(value or fallback).strip()
-    found = shutil.which(candidate) if candidate else None
+    found = resolve_executable(candidate, fallback)
     if not found:
-        return {"available": False, "command": candidate, "path": None, "version": None}
+        return {"available": False, "command": candidate, "path": None, "version": None, "reason": "Not found in configured path, PATH or known Windows install locations."}
     version = ""
     for flag in ("--version", "-v"):
         try:
             result = subprocess.run(
                 [found, flag], capture_output=True, text=True,
-                timeout=3, check=False, encoding="utf-8", errors="replace"
+                timeout=4, check=False, encoding="utf-8", errors="replace"
             )
             output = (result.stdout or result.stderr or "").strip()
             if output:
@@ -189,7 +223,84 @@ def probe_tool(value: object, fallback: str) -> dict:
                 break
         except (OSError, subprocess.TimeoutExpired):
             continue
-    return {"available": True, "command": candidate, "path": found, "version": version}
+    return {"available": True, "command": candidate, "path": found, "version": version or "Executable found; version probe unavailable."}
+
+
+def qemu_capabilities(binary: str) -> dict:
+    report = {"accelerators": [], "machineTypes": [], "version": None}
+    try:
+        version = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=4, check=False, encoding="utf-8", errors="replace")
+        report["version"] = (version.stdout or version.stderr).strip().splitlines()[0][:180] if (version.stdout or version.stderr).strip() else None
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        accel = subprocess.run([binary, "-accel", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
+        output = (accel.stdout or "") + "\\n" + (accel.stderr or "")
+        known = ("tcg", "kvm", "whpx", "hvf", "hax", "nvmm")
+        report["accelerators"] = [item for item in known if re.search(r"(?<![A-Za-z0-9_])" + item + r"(?![A-Za-z0-9_])", output, re.I)]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
+        output = (machines.stdout or "") + "\\n" + (machines.stderr or "")
+        report["machineTypes"] = [item for item in ("q35", "pc") if re.search(r"(?m)^\\s*" + item + r"\\s", output)]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return report
+
+
+def windows_hypervisor_status() -> dict:
+    if os.name != "nt":
+        return {"supported": False, "enabled": False, "detail": "WHPX is a Windows host accelerator."}
+    dism = shutil.which("dism.exe") or shutil.which("dism")
+    if not dism:
+        return {"supported": True, "enabled": None, "detail": "DISM was not found; WHPX feature state could not be inspected."}
+    try:
+        result = subprocess.run(
+            [dism, "/online", "/Get-FeatureInfo", "/FeatureName:HypervisorPlatform"],
+            capture_output=True, text=True, timeout=12, check=False,
+            encoding="utf-8", errors="replace",
+        )
+        output = (result.stdout or "") + "\\n" + (result.stderr or "")
+        match = re.search(r"State\\s*:\\s*(Enabled|Disabled)", output, re.I)
+        if match:
+            enabled = match.group(1).lower() == "enabled"
+            return {"supported": True, "enabled": enabled, "detail": "Windows Hypervisor Platform feature is " + match.group(1).lower() + "."}
+        return {"supported": True, "enabled": None, "detail": "DISM could not report the HypervisorPlatform feature state."}
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {"supported": True, "enabled": None, "detail": "WHPX feature query failed: " + str(error)}
+
+
+def validate_cross_compiler_target(target: str, label: str) -> None:
+    normalized = str(target or "").strip().lower()
+    if not re.fullmatch(r"x86_64-elf(?:-[A-Za-z0-9_.+-]+)?", normalized):
+        raise RuntimeError(
+            label + " must target the bare-metal x86_64-elf ABI. Reported target: "
+            + (normalized or "unknown")
+            + ". A Windows-hosted MinGW target such as x86_64-w64-mingw32 is not a kernel cross-compiler."
+        )
+
+
+def choose_qemu_acceleration(requested: str, available: list[str], system: str, kvm_available: bool = False) -> str:
+    allowed = {"tcg", "kvm", "whpx", "hvf"}
+    if requested != "auto" and requested not in allowed:
+        raise ValueError("Unsupported QEMU acceleration setting.")
+    capabilities = set(available)
+    if requested != "auto":
+        if requested not in capabilities:
+            raise RuntimeError("Requested QEMU accelerator '" + requested + "' is not available in this QEMU build/host. Available: " + (", ".join(sorted(capabilities)) or "none reported"))
+        if requested == "kvm" and not kvm_available:
+            raise RuntimeError("KVM was requested but /dev/kvm is not accessible to the Local Service.")
+        return requested
+    if system == "Windows" and "whpx" in capabilities:
+        return "whpx"
+    if system == "Linux" and "kvm" in capabilities and kvm_available:
+        return "kvm"
+    if system == "Darwin" and "hvf" in capabilities:
+        return "hvf"
+    if "tcg" in capabilities:
+        return "tcg"
+    raise RuntimeError("QEMU did not report a usable accelerator. Install a QEMU build with TCG support or configure a supported host accelerator.")
 
 
 def host_memory() -> dict:
@@ -227,17 +338,30 @@ def host_memory() -> dict:
 
 def toolchain_report(settings: dict) -> dict:
     settings = settings if isinstance(settings, dict) else {}
-    return {
+    tools = {
         "assembler": probe_tool(settings.get("assembler"), "nasm"),
         "crossCompiler": probe_tool(settings.get("crossCompiler"), "x86_64-elf-g++"),
         "cCompiler": probe_tool(settings.get("cCompiler"), "x86_64-elf-gcc"),
         "linker": probe_tool(settings.get("linker"), "x86_64-elf-ld"),
         "isoBuilder": probe_tool(settings.get("isoBuilder"), "grub-mkrescue"),
-        "xorriso": probe_tool("xorriso", "xorriso"),
+        "xorriso": probe_tool(settings.get("xorriso"), "xorriso"),
+        "grubFile": probe_tool(settings.get("grubFile"), "grub-file"),
         "objcopy": probe_tool(settings.get("objcopy"), "x86_64-elf-objcopy"),
         "readelf": probe_tool(settings.get("readelf"), "x86_64-elf-readelf"),
-        "make": probe_tool("make", "make"),
+        "make": probe_tool(settings.get("make"), "make"),
         "qemu": probe_tool(settings.get("qemuBinary"), "qemu-system-x86_64"),
+    }
+    qemu = tools["qemu"]
+    capabilities = qemu_capabilities(qemu["path"]) if qemu["available"] and qemu["path"] else {"accelerators": [], "machineTypes": [], "version": None}
+    qemu["capabilities"] = capabilities
+    return {
+        "host": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
+        "tools": tools,
+        "qemuCapabilities": capabilities,
+        "windowsHypervisor": windows_hypervisor_status(),
+        "windowsSearchPaths": [str(path) for path in windows_tool_directories()],
+        "buildTarget": "x86_64-elf",
+        "note": "Tool presence is not proof of target compatibility. Native build validates compiler triples, linker emulation and real freestanding C/C++ compile probes."
     }
 
 
