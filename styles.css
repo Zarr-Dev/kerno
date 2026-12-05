@@ -2213,3 +2213,63 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
   .hub-project-grid.is-list .hub-project-open .hub-card-footer{grid-column:2}
   .hub-project-grid.is-list .hub-project-delete{margin-right:7px;padding:0 7px}
 }
+
+
+/* Readability pass across navigation, learning, settings, build and tool panels. */
+.local-status,.welcome-card>span:not(.action-icon),.welcome-card b,
+.recent-empty strong,.recent-copy strong,.recent-open,
+.aside-title,.settings-nav-item,.settings-category-heading p,
+.setting-row label,.setting-copy strong,.setting-row select,
+.setting-row input[type="text"],.setting-row input[type="number"],
+.app-project strong,.workspace-nav-item,.app-actions .tool-button,
+.tree-folder-head,.tree-file,.tree-file-name,.editor-tool,.source-tab,
+.editor-empty p,.split-pane-heading,.split-pane-heading select,
+.editor-status,.machine-heading p,.build-overview>p,.machine-status,
+.viewport-empty p,.console-head,.machine-spec span,.machine-spec strong,
+.control-note,.build-config-grid span,.build-disclaimer,.log-heading,
+.empty-state-note,.app-actions .primary-button,.editor-toolbar-actions .editor-tool,
+.statusbar,.artifact-download-link,.build-health-copy strong,
+.build-health-copy small,.build-health-note,.sidebar-top strong,
+.editor-breadcrumb,.tutorial-level-chip,.tutorial-header .quiet-button,
+.tutorial-side nav a,.tutorial-stage-number,.tutorial-chain span,
+.tutorial-footer,.tutorial-progress-foot,.welcome-footer-note,
+.welcome-top-actions button,.hero-proof b,.hero-footnote,.hero-visual-bottom,
+.hero-pipeline,.hero-code,.editor-engine-fallback small,
+.wizard-review-card span,.wizard-preview-count,.wizard-native-target small,
+.machine-profile-heading .section-kicker,.machine-profile-card-sub,
+.machine-profile-toolbar>span,.machine-profile-toolbar .quiet-button,
+.machine-runtime-limit,.wizard-step b,.tools-library-stats small,
+.local-guide-step p,.tool-asset-card p,.tool-asset-detail .asset-meta span,
+.tool-asset-actions button,.tool-glossary summary span,.glossary-entry p,
+.build-profile-actions button,.preflight-check-row strong,
+.preflight-check-row span,#runBuildPreflightButton,
+.local-service-action-row button,.local-service-troubleshooting summary span,
+.troubleshooting-grid p,.tool-asset-pagination button,
+.tutorial-diagram small,.iso-pipeline small,.tutorial-side-note p,
+.welcome-footer,.welcome-footer:after,.recent-empty p,
+.recent-copy small,.setting-copy small,.setting-note,.tree-folder-count,
+.machine-profile-toolbar .quiet-button,.machine-profile-card-sub{
+  font-size:11px;
+}
+.welcome-card>span:not(.action-icon),.welcome-card b,.recent-empty strong,
+.recent-copy strong,.settings-nav-item,.setting-row label,
+.setting-copy strong,.setting-row select,.setting-row input[type="text"],
+.setting-row input[type="number"],.app-project strong,.workspace-nav-item,
+.tutorial-side nav a,.tutorial-stage-number,.tool-asset-actions button,
+.build-profile-actions button,.preflight-check-row strong,
+.preflight-check-row span,.local-service-action-row button{
+  font-size:12px;
+}
+.tree-folder-head,.tree-file,.tree-file-name,.editor-toolbar-actions .editor-tool,
+.editor-breadcrumb,.editor-status,.statusbar,.machine-status,.machine-spec span,
+.machine-spec strong,.console-head,#buildLog{
+  line-height:1.55;
+}
+.hero-pipeline{font-size:11px}
+.hero-visual-bottom{font-size:11px}
+@media(max-width:620px){
+  .auth-card-heading h2{font-size:23px}
+  .welcome-footer,.recent-copy small,.recent-open{font-size:11px}
+  .settings-nav-item,.workspace-nav-item{font-size:11px}
+  .tree-folder-head,.tree-file,.tree-file-name{font-size:11px}
+}
