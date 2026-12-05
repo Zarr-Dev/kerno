@@ -424,6 +424,7 @@ def toolchain_report(settings: dict) -> dict:
 
 def host_diagnostics(settings: dict | None = None) -> dict:
     memory = host_memory()
+    toolchain = toolchain_report(settings or {})
     shell_name = "cmd.exe" if os.name == "nt" else ("zsh" if os.environ.get("SHELL", "").endswith("zsh") else "bash/sh")
     shell_path = shutil.which("cmd.exe" if os.name == "nt" else "bash") or shutil.which("sh")
     return {
@@ -437,8 +438,8 @@ def host_diagnostics(settings: dict | None = None) -> dict:
         "commandPrompt": shell_name,
         "commandPromptPath": shell_path,
         "memory": memory,
-        "toolchain": toolchain_report(settings or {})["tools"],
-        "toolchainDetails": {"buildTarget": "x86_64-elf", "qemuCapabilities": toolchain_report(settings or {})["qemuCapabilities"], "windowsHypervisor": toolchain_report(settings or {})["windowsHypervisor"]},
+        "toolchain": toolchain["tools"],
+        "toolchainDetails": {"buildTarget": toolchain["buildTarget"], "qemuCapabilities": toolchain["qemuCapabilities"], "windowsHypervisor": toolchain["windowsHypervisor"]},
         "note": "Host diagnostics only. Kerno does not allocate host RAM or execute arbitrary commands from the browser."
     }
 
