@@ -62,3 +62,6 @@ jobs:
 
       - name: Audit OS wizard and machine profiles
         run: node tests/audit-machine-wizard.cjs
+
+      - name: Audit Tools, CMD integration and build preflight
+        run: node tests/audit-tools-integration.cjs
