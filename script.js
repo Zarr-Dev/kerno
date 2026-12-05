@@ -3559,8 +3559,23 @@ async function finishDemoAuth(account){
 async function finishSupabaseAuth(user,{silent=false}={}){
   if(!user||!user.id)return;
   const metadata=user.user_metadata||{},email=String(user.email||"");
-  const name=metadata.full_name||metadata.name||metadata.preferred_username||email.split("@")[0]||"Kerno User";
+  const name=metadata.full_name||metadata.name||metadata.preferred_username||metadata.display_name||email.split("@")[0]||"Kerno User";
   state.authenticated=true;state.authProvider="supabase";state.authUser={id:String(user.id),name:String(name),email};
+  const client=getSupabaseClient();
+  if(client){
+    try{
+      const {error}=await client.from("profiles").upsert({
+        id:String(user.id),
+        display_name:String(name).slice(0,80),
+        avatar_url:metadata.avatar_url||metadata.picture||null,
+        updated_at:new Date().toISOString()
+      },{onConflict:"id"});
+      if(error)throw error;
+    }catch(error){
+      console.warn("Kerno profile sync deferred:",error);
+      if(!silent)notify("Akun aktif, profil belum tersinkron",error.message||"Periksa akses tabel profiles di Supabase.","warning");
+    }
+  }
   try{await claimLegacyProjectsForUser(user.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
   show("hub");
   if(!silent)notify("Berhasil masuk","Identitas Kerno terhubung. Proyek tetap tersimpan lokal di perangkat ini.");
