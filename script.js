@@ -3790,7 +3790,7 @@ function updateAuthProviderPresentation(){
 function enterProjectHub(mode="login"){if(state.authenticated){show("hub");return;}showAuthScreen(mode);}
 function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard("hub");return;}showAuthScreen("signup");}
 function showAuthScreen(mode="login"){
-  state.authMode=mode==="signup"?"signup":"login";show("auth");
+  state.authMode=mode==="signup"?"signup":"login";$(".auth-card").classList.remove("is-recovery");show("auth");
   const signup=state.authMode==="signup";
   $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);$("#authRecoveryForm").classList.add("hidden");
   $("#authLoginTab").parentElement.classList.remove("hidden");
@@ -3802,7 +3802,7 @@ function showAuthScreen(mode="login"){
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
 function showPasswordRecoveryForm(){
-  state.authMode="recovery";show("auth");
+  state.authMode="recovery";$(".auth-card").classList.add("is-recovery");show("auth");
   $("#authLoginForm").classList.add("hidden");$("#authSignupForm").classList.add("hidden");$("#authRecoveryForm").classList.remove("hidden");
   $("#authLoginTab").parentElement.classList.add("hidden");
   $("#authHeading").textContent="Atur kata sandi baru";
