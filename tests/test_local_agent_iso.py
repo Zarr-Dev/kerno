@@ -17,7 +17,7 @@ assert SPEC and SPEC.loader
 SPEC.loader.exec_module(AGENT)
 
 
-def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0) -> None:
+def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0, logical_block_size: int = 2048) -> None:
     sectors = 22
     image = bytearray(sectors * 2048)
 
@@ -29,8 +29,8 @@ def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0) -> None
     pvd[40:72] = b"KERNO TEST ISO".ljust(32, b" ")
     struct.pack_into("<I", pvd, 80, sectors)
     struct.pack_into(">I", pvd, 84, sectors)
-    struct.pack_into("<H", pvd, 128, 2048)
-    struct.pack_into(">H", pvd, 130, 2048)
+    struct.pack_into("<H", pvd, 128, logical_block_size)
+    struct.pack_into(">H", pvd, 130, logical_block_size)
 
     boot_record = memoryview(image)[17 * 2048:18 * 2048]
     boot_record[0] = 0
@@ -232,6 +232,11 @@ class IsoRecognitionTests(unittest.TestCase):
         report = AGENT.inspect_iso_image(self.image)
         self.assertFalse(report["bootableBios"])
         self.assertEqual(report["elToritoPlatform"], "EFI")
+
+    def test_invalid_logical_block_size_is_rejected(self):
+        make_iso(self.image, logical_block_size=1024)
+        with self.assertRaisesRegex(RuntimeError, "logical block size"):
+            AGENT.inspect_iso_image(self.image)
 
     def test_non_iso_file_is_rejected(self):
         self.image.write_bytes(b"not an iso image" * 1024)
