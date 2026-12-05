@@ -5,7 +5,7 @@ const css = fs.readFileSync("styles.css", "utf8");
 const edge = fs.readFileSync("supabase/functions/kerno-delete-account/index.ts", "utf8");
 function assert(value, message) { if (!value) throw new Error(message); }
 
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m => m[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 assert(!duplicates.length, "Duplicate HTML IDs: " + duplicates.join(", "));
 for (const id of [
@@ -34,6 +34,7 @@ for (const token of [
   "async function deleteKernoAccount", "async function logoutDemoUser"
 ]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
 
+assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");
 assert(!script.includes("async function launchBrowserEditorPreview") && !script.includes("openProject(true)"),
   "The browser editor must not be reachable through the Web project gate.");
 assert(script.includes('async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}'),
