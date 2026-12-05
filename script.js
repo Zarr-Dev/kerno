@@ -2733,9 +2733,16 @@ async function useToolAsset(id){
   }
   let content=(activeLocale()==="id"?item.contentId:item.contentEn)||item.content||("# "+item.title+"\n\n"+(item.summary||"")+
     "\n\n## Catatan belajar\n\n- Catat prasyarat dan istilah utama.\n- Bandingkan dengan dokumentasi resmi.\n- Uji satu konsep pada proyek kecil sebelum mengintegrasikannya ke kernel.\n");
+  if(item.kind==="reference"||item.kind==="guide"){
+    const idLocale=activeLocale()==="id";
+    const detail=idLocale?item.detailId:item.detailEn;
+    const extension=item.fileExtension||toolAssetExtension(toolAssetFilePath(item));
+    content+="\n\n## "+(idLocale?"Detail teknis":"Technical details")+"\n\n"+(detail||item.summary||"");
+    content+="\n\n## "+(idLocale?"Lokasi berkas di proyek":"Project file location")+"\n\n- **Path:** \`"+toolAssetFilePath(item)+"\`\n- **Ekstensi:** \`"+extension+"\`\n- **Kategori:** "+item.category+"\n- **Sumber:** "+(item.source||"Kerno local")+"\n";
+  }
   if(item.exampleCode&&item.kind!=="template"&&item.kind!=="snippet"){
     const codeLanguage=item.id.startsWith("x86-")?"nasm":item.id.startsWith("a64-")?"asm":item.id.startsWith("riscv-")?"asm":String(item.filename||"").endsWith(".asm")?"nasm":"text";
-    content+="\n\n## Contoh instruksi\n\n\x60\x60\x60"+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n\x60\x60\x60\n";
+    content+="\n\n## "+(activeLocale()==="id"?"Contoh kode":"Code example")+"\n\n\`\`\`"+codeLanguage+"\n"+String(item.exampleCode).replace(/\\n/g,"\n").trimEnd()+"\n\`\`\`\n";
   }
   const suggested=item.filename||(item.kind==="guide"?"docs/learning/"+safeName(item.id)+".md":"docs/references/"+safeName(item.id)+".md");
   const path=resolveSourcePath(suggested,null);
