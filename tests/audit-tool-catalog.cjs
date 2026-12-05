@@ -88,6 +88,8 @@ assert(/\$\("#toolsSearchClear"\)\.onclick=clearToolsSearch/.test(script), "Tool
 assert(/\$\("#toolsLoadMoreButton"\)\.onclick=/.test(script), "Tools progressive loading action must be wired.");
 assert(script.includes("Technical details"), "Saved references must include technical details.");
 assert(script.includes("Project file location"), "Saved references must identify the project destination.");
+assert(script.includes('notify(item.kind==="guide"?"Catatan belajar dibuat":item.kind==="reference"?"Catatan referensi dibuat":"Template ditambahkan",created);switchWorkspace("source")'), "Creating a Tools asset must return to Source so the new file is visible.");
+assert(script.includes('notify("Snippet disisipkan",item.title+" → "+state.activeFile);switchWorkspace("source")'), "Inserting a Tools snippet must return to the active editor workspace.");
 assert(script.includes("toolAssetFilePath(item)"), "Saved reference notes must use the resolved project path.");
 console.log("Tools catalog audit passed: " + baseCount + " base entries + " + (entries.length - baseCount) +
   " expanded entries = " + entries.length + ", with " + urls.length + " HTTPS documentation links and paginated workspace hooks.");
