@@ -75,6 +75,12 @@ class OriginPolicyTests(unittest.TestCase):
 
 class IsoImportApiTests(unittest.TestCase):
     def setUp(self):
+        with AGENT.STATE_LOCK:
+            AGENT.ARTIFACTS.clear()
+            AGENT.PROJECT_ARTIFACTS.clear()
+        for stale in AGENT.ARTIFACTS_DIR.iterdir():
+            if stale.is_file():
+                stale.unlink()
         self.temp = tempfile.TemporaryDirectory(prefix="kerno-iso-api-test-")
         self.image = Path(self.temp.name) / "api-import.iso"
         make_iso(self.image)
