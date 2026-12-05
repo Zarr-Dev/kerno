@@ -2331,3 +2331,17 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
 .auth-card.is-recovery .auth-social-stack,
 .auth-card.is-recovery .auth-provider-hint,
 .auth-card.is-recovery .auth-security-note{display:none}
+
+/* Disable only OAuth providers that Supabase explicitly reports as inactive. */
+.auth-social-button:disabled,
+.auth-social-button[aria-disabled="true"]{
+  opacity:.48;
+  cursor:not-allowed;
+  pointer-events:none;
+  transform:none;
+  border-color:#36413d;
+}
+.auth-social-button[aria-busy="true"]{
+  opacity:.72;
+  cursor:progress;
+}

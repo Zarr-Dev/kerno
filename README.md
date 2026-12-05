@@ -332,10 +332,12 @@ Kerno Web uses Supabase Auth for identity and session management. Project source
 
 ### Supabase Auth configuration checklist
 
-- Set the Supabase Site URL to the canonical production origin.
-- Add each active Kerno Vercel domain as an allowed redirect URL, including `https://kernomus.vercel.app/**`, `https://kerno-drab.vercel.app/**`, `https://kerno-zarr-devs-projects.vercel.app/**`, and `https://kerno-git-main-zarr-devs-projects.vercel.app/**`. Add the local development origin separately when testing locally.
+- Set the Supabase Site URL to `https://kernomus.vercel.app`.
+- Add each active Kerno Vercel origin as an allowed redirect URL: `https://kernomus.vercel.app/**`, `https://kerno-drab.vercel.app/**`, `https://kerno-zarr-devs-projects.vercel.app/**`, and `https://kerno-git-main-zarr-devs-projects.vercel.app/**`. Add the local development origin separately when testing locally.
+- The OAuth callback URI that must be registered in each identity-provider console is `https://waizbdcqvsvtwqbwojhr.supabase.co/auth/v1/callback`. This is different from the Kerno app redirect URLs above.
 - Confirm email/password sign-up and email confirmations are enabled; ensure the Auth email template redirects through the requested `emailRedirectTo` URL.
-- Configure GitHub, Google, and Azure (Microsoft) OAuth credentials under Supabase Auth Providers. The browser only contains the Supabase publishable key; provider client secrets and service/secret keys must remain server-side.
+- Enable each social provider under Supabase Dashboard → Authentication → Sign In / Providers, and enter its OAuth Client ID and Client Secret there: **Google** uses the Google Cloud Web OAuth client; **Microsoft** uses Azure / Microsoft Entra ID and the Supabase provider name `azure`; **GitHub** uses a GitHub OAuth App. Register the Supabase callback URI above in each provider's OAuth application. Do not place provider secrets or Supabase service/secret keys in the browser or Git repository.
+- Kerno now reads the public Auth settings endpoint (`/auth/v1/settings`) and disables a social-login button only when Supabase explicitly reports that provider as inactive. It also converts the raw `provider is not enabled` response into an actionable message.
 - Keep the `kerno-delete-account` Edge Function JWT verification enabled. Its CORS allowlist must match the active Kerno domains.
 
 ### Manual end-to-end acceptance test

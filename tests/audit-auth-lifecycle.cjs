@@ -17,8 +17,12 @@ for (const id of [
 
 assert(html.includes("SECURE ACCOUNT") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
   "Auth header must not imply a local-only preview.");
-assert(html.includes("cdn.simpleicons.org/github") && html.includes("cdn.simpleicons.org/microsoft") && html.includes("cdn.simpleicons.org/google"),
-  "GitHub, Microsoft and Google provider logos are missing.");
+assert(html.includes("cdn.simpleicons.org/github") &&
+        html.includes('src="./assets/microsoft-logo.webp"') &&
+        html.includes('src="./assets/google-logo.webp"'),
+  "GitHub, Microsoft and Google provider logos are missing or not using their intended local assets.");
+assert(fs.existsSync("assets/microsoft-logo.webp") && fs.existsSync("assets/google-logo.webp"),
+  "The supplied Google and Microsoft logo assets must be present in the repository.");
 assert((html.match(/onerror="this.hidden=true"/g) || []).length === 3,
   "Provider logos need a fallback when the icon CDN is unavailable.");
 assert(html.includes('href="https://github.com/Zarr-Dev/kerno/releases"') && html.includes("Kerno Desktop belum dirilis"),
@@ -31,7 +35,9 @@ for (const token of [
   "resetPasswordForEmail(email", "updateUser({password})", 'event==="PASSWORD_RECOVERY"',
   "client.auth.onAuthStateChange", 'event==="INITIAL_SESSION"', "persistSession:true", "autoRefreshToken:true",
   "async function changeKernoEmail", "async function changeKernoPassword",
-  "async function deleteKernoAccount", "async function logoutDemoUser"
+  "async function deleteKernoAccount", "async function logoutDemoUser",
+  "auth/v1/settings", "external.github===true", "external.azure===true", "external.google===true",
+  "refreshKernoOAuthProviderStatus", "provider belum diaktifkan pada Supabase Auth"
 ]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
 
 assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");

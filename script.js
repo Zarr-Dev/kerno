@@ -3766,6 +3766,15 @@ function getSupabaseClient(){
     return kernoSupabaseClient;
   }catch(error){console.error("Kerno Supabase initialization failed:",error);return null;}
 }
+const KERNO_OAUTH_PROVIDERS = [
+  {key:"github",label:"GitHub",selector:"#authGithubButton"},
+  {key:"azure",label:"Microsoft",selector:"#authMicrosoftButton"},
+  {key:"google",label:"Google",selector:"#authGoogleButton"}
+];
+let kernoOAuthProviderStatus={github:null,azure:null,google:null};
+let kernoOAuthStatusCheckedAt=0;
+let kernoOAuthStatusRequest=null;
+
 function setAuthFeedback(message,isError=false){
   const element=$("#authFeedback");if(!element)return;
   element.textContent=message||"";element.classList.toggle("is-error",Boolean(isError));element.classList.toggle("is-success",Boolean(message)&&!isError);
@@ -3777,15 +3786,70 @@ function updateAuthProviderPresentation(){
   if(body)body.textContent=configured
     ?"Akun ditangani Supabase. Source code dan proyek tetap tersimpan lokal di perangkat ini."
     :"Akun demo tersimpan pada browser ini. Proyek dan source code tidak dikirim ke cloud.";
-  if(hint)hint.textContent=configured
-    ?"Login sosial siap digunakan setelah GitHub, Microsoft, dan Google diaktifkan di Supabase Dashboard."
-    :"Login sosial belum aktif. Tambahkan Project URL dan Publishable/anon key Supabase untuk mengaktifkannya.";
-  if(partial&&hint)hint.textContent="Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key.";
+
+  const inactive=KERNO_OAUTH_PROVIDERS.filter(provider=>kernoOAuthProviderStatus[provider.key]===false);
+  const active=KERNO_OAUTH_PROVIDERS.filter(provider=>kernoOAuthProviderStatus[provider.key]===true);
+  const allUnknown=KERNO_OAUTH_PROVIDERS.every(provider=>kernoOAuthProviderStatus[provider.key]===null);
+  if(hint){
+    if(!configured)hint.textContent=partial
+      ?"Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key."
+      :"Login sosial membutuhkan koneksi Supabase Auth.";
+    else if(inactive.length)hint.textContent="Belum aktif di Supabase Auth: "+inactive.map(provider=>provider.label).join(", ")+". Aktifkan provider dan simpan kredensial OAuth di Supabase Dashboard → Authentication → Sign In / Providers.";
+    else if(active.length===KERNO_OAUTH_PROVIDERS.length)hint.textContent="GitHub, Microsoft, dan Google terdeteksi aktif di Supabase Auth. Pilih salah satu untuk melanjutkan.";
+    else if(allUnknown&&kernoOAuthStatusCheckedAt)hint.textContent="Status provider tidak dapat diverifikasi saat ini. Periksa koneksi Supabase; server akan tetap memvalidasi provider saat login.";
+    else if(active.length)hint.textContent="Provider aktif: "+active.map(provider=>provider.label).join(", ")+". Status provider lainnya belum dapat diverifikasi.";
+    else hint.textContent="Memeriksa status GitHub, Microsoft, dan Google langsung dari Supabase Auth…";
+  }
   if(security)security.textContent=configured
     ?"Akun dan sesi ditangani Supabase. Proyek, file kernel, dan pengaturan workspace disimpan lokal menggunakan IndexedDB."
     :"Mode demo lokal: gunakan kata sandi khusus untuk prototipe. Proyek disimpan di IndexedDB pada browser ini.";
   const signupLabel=$("#authSignupButtonLabel");
   if(signupLabel)signupLabel.textContent=configured?"Buat akun Kerno":"Buat akun lokal";
+
+  KERNO_OAUTH_PROVIDERS.forEach(provider=>{
+    const button=$(provider.selector);
+    if(!button)return;
+    const enabled=kernoOAuthProviderStatus[provider.key];
+    button.disabled=enabled===false;
+    button.setAttribute("aria-disabled",String(enabled===false));
+    button.title=enabled===false
+      ?"Login "+provider.label+" belum aktif pada konfigurasi Supabase Auth."
+      :enabled===true
+        ?"Login dengan "+provider.label
+        :"Status provider "+provider.label+" sedang diperiksa.";
+  });
+}
+async function refreshKernoOAuthProviderStatus(force=false){
+  const config=supabaseSettings();
+  if(!getSupabaseClient()||!config.url||!config.key)return null;
+  if(!force&&kernoOAuthStatusCheckedAt&&Date.now()-kernoOAuthStatusCheckedAt<60000)return kernoOAuthProviderStatus;
+  if(kernoOAuthStatusRequest)return kernoOAuthStatusRequest;
+  kernoOAuthStatusRequest=(async()=>{
+    try{
+      const endpoint=config.url.replace(/\/+$/,"")+"/auth/v1/settings";
+      const response=await fetch(endpoint,{method:"GET",headers:{apikey:config.key,Accept:"application/json"},cache:"no-store"});
+      if(!response.ok)throw new Error("Supabase Auth settings returned HTTP "+response.status);
+      const settings=await response.json();
+      const external=settings&&settings.external&&typeof settings.external==="object"?settings.external:{};
+      kernoOAuthProviderStatus={
+        github:external.github===true,
+        azure:external.azure===true,
+        google:external.google===true
+      };
+      kernoOAuthStatusCheckedAt=Date.now();
+      updateAuthProviderPresentation();
+      return kernoOAuthProviderStatus;
+    }catch(error){
+      console.warn("Kerno OAuth provider status check failed:",error);
+      kernoOAuthProviderStatus={github:null,azure:null,google:null};
+      kernoOAuthStatusCheckedAt=Date.now();
+      updateAuthProviderPresentation();
+      return null;
+    }finally{
+      kernoOAuthStatusRequest=null;
+    }
+  })();
+  return kernoOAuthStatusRequest;
 }
 function enterProjectHub(mode="login"){if(state.authenticated){show("hub");return;}showAuthScreen(mode);}
 function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard("hub");return;}showAuthScreen("signup");}
@@ -3798,7 +3862,7 @@ function showAuthScreen(mode="login"){
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
   $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
-  updateAuthProviderPresentation();setAuthFeedback("");
+  updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
 function showPasswordRecoveryForm(){
@@ -3882,22 +3946,42 @@ async function finishSupabaseAuth(user,{silent=false}={}){
   if(!silent)notify("Berhasil masuk","Identitas Kerno terhubung. Proyek tetap tersimpan lokal di perangkat ini.");
 }
 async function handleQuickAuth(event){
-  const provider=event.currentTarget.dataset.oauthProvider,client=getSupabaseClient();
+  const button=event.currentTarget;
+  const provider=button.dataset.oauthProvider;
+  const providerLabel=KERNO_OAUTH_PROVIDERS.find(item=>item.key===provider)?.label||provider;
+  const client=getSupabaseClient();
   if(!client){
     setAuthFeedback(hasSupabaseConfig()
       ?"Supabase belum siap. Periksa Project URL, Publishable/anon key, dan pemuatan SDK."
       :"Login cepat belum aktif. Tambahkan Project URL dan Publishable/anon key Supabase terlebih dahulu.",true);
     return;
   }
-  const options={redirectTo:window.location.origin+window.location.pathname};
-  if(provider==="github")options.scopes="read:user user:email";
-  if(provider==="azure")options.scopes="email";
-  if(provider==="google")options.scopes="openid email profile";
+  button.disabled=true;button.setAttribute("aria-busy","true");
   try{
+    const providerStatus=await refreshKernoOAuthProviderStatus(true);
+    if(providerStatus&&providerStatus[provider]===false){
+      setAuthFeedback("Login "+providerLabel+" belum tersedia. Provider ini belum diaktifkan pada Supabase Auth → Sign In / Providers.",true);
+      return;
+    }
+    const options={redirectTo:window.location.origin+window.location.pathname};
+    if(provider==="github")options.scopes="read:user user:email";
+    if(provider==="azure")options.scopes="email";
+    if(provider==="google")options.scopes="openid email profile";
     const {error}=await client.auth.signInWithOAuth({provider,options});
     if(error)throw error;
-    setAuthFeedback("Mengalihkan ke "+(provider==="azure"?"Microsoft":provider.charAt(0).toUpperCase()+provider.slice(1))+" untuk autentikasi…");
-  }catch(error){setAuthFeedback(error.message||"Autentikasi penyedia gagal dimulai.",true);}
+    setAuthFeedback("Mengalihkan ke "+providerLabel+" untuk autentikasi…");
+  }catch(error){
+    const message=String(error&&error.message||"Autentikasi penyedia gagal dimulai.");
+    if(/unsupported provider|provider.*not enabled/i.test(message)){
+      kernoOAuthProviderStatus[provider]=false;
+      kernoOAuthStatusCheckedAt=Date.now();
+      updateAuthProviderPresentation();
+      setAuthFeedback("Login "+providerLabel+" belum aktif di Supabase Auth. Aktifkan provider dan lengkapi Client ID serta Client Secret OAuth di Supabase Dashboard.",true);
+    }else setAuthFeedback(message,true);
+  }finally{
+    button.removeAttribute("aria-busy");
+    button.disabled=kernoOAuthProviderStatus[provider]===false;
+  }
 }
 async function handleDemoSignup(event){
   event.preventDefault();
@@ -3977,7 +4061,7 @@ async function initSupabaseAuth(){
     // INITIAL_SESSION is emitted by onAuthStateChange; do not hydrate the same
     // profile a second time through a parallel getSession() call.
   }catch(error){setAuthFeedback(error.message||"Sesi Supabase tidak dapat dipulihkan.",true);}
-  updateAuthProviderPresentation();return true;
+  updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();return true;
 }
 async function restoreDemoSession(){
   try{
