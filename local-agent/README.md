@@ -22,6 +22,16 @@ Run `diagnose-windows.cmd` from Command Prompt to check Python, NASM, the x86_64
 
 Kerno's **Settings → Toolchain → Host PC & Command Prompt** panel can also inspect host OS, CPU architecture, logical CPU count, memory and PATH-resolved tool availability while the Local Service is connected.
 
+## Automatic discovery, pairing and CMD integration
+
+The Tools workspace checks the loopback discovery endpoint when opened. Discovery reports only the service identity and API version; it never returns the pairing token or host file paths. After the token is saved in **Settings → Advanced → Pairing token**, Kerno can authenticate host diagnostics and build requests.
+
+On Windows, the Tools workspace provides two actions through the paired Local Service:
+- **CMD diagnostics** runs a fixed, read-only allow-list of version and PATH checks for the Kerno toolchain.
+- **Open Windows CMD** opens a native Command Prompt window in the Kerno local data directory. Commands typed into that window remain under the user's direct control.
+
+The browser does not send arbitrary command strings to the Local Service. On Linux and macOS, use the general host diagnostics and the terminal already available on that system.
+
 ## Start
 
 Windows:
@@ -55,8 +65,9 @@ Set KERNO_DATA_DIR to use a different path. Set KERNO_LOCAL_PORT to change the p
 
 ## API
 
-All routes require the X-Kerno-Token header. Browser origins are restricted to the service allow-list.
+Operational routes require the X-Kerno-Token header. The read-only discovery route is the sole exception and is restricted to approved browser origins and loopback Host headers. Browser origins are restricted to the service allow-list.
 
+- GET /api/v1/discovery (read-only, no token; allow-listed browser origins only)
 - GET /api/v1/health
 - POST /api/v1/toolchain
 - POST /api/v1/memory/estimate
@@ -66,7 +77,7 @@ All routes require the X-Kerno-Token header. Browser origins are restricted to t
 - POST /api/v1/emulator/stop
 - GET /api/v1/artifacts/{artifact_id}
 
-## Build health and ISO integrity (Local Agent 0.3.0)
+## Build health and ISO integrity (Local Agent 0.4.0)
 
 Each native build returns phase-by-phase health checks. The builder verifies the ELF64 x86_64 executable and entry segment, Multiboot2 header structure, GRUB compatibility when `grub-file` is available, the staged boot files, ISO9660 descriptors, El Torito validation/catalog entries, and an SHA-256 digest. An ISO is registered for download only after the required validations pass.
 

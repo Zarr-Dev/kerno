@@ -59,6 +59,26 @@
     return result;
   }
 
+  async function discover() {
+    return request("/api/v1/discovery", { method: "GET", timeout: 2500 });
+  }
+
+  async function commandPromptDiagnostics() {
+    return request("/api/v1/host/cmd-diagnostics", {
+      method: "POST",
+      timeout: 45000,
+      body: {}
+    });
+  }
+
+  async function openCommandPrompt() {
+    return request("/api/v1/host/terminal/open", {
+      method: "POST",
+      timeout: 5000,
+      body: {}
+    });
+  }
+
   async function build(project, settings) {
     return request("/api/v1/build", {
       method: "POST",
@@ -141,6 +161,9 @@
     configure: configure,
     getUrl: function () { return baseUrl; },
     health: health,
+    discover: discover,
+    commandPromptDiagnostics: commandPromptDiagnostics,
+    openCommandPrompt: openCommandPrompt,
     build: build,
     startEmulator: startEmulator,
     stopEmulator: stopEmulator,

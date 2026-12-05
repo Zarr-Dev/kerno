@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
@@ -258,6 +258,107 @@ def host_diagnostics(settings: dict | None = None) -> dict:
         "memory": memory,
         "toolchain": toolchain_report(settings or {}),
         "note": "Host diagnostics only. Kerno does not allocate host RAM or execute arbitrary commands from the browser."
+    }
+
+
+
+def command_prompt_diagnostics() -> dict:
+    """Run a fixed, read-only Windows CMD inspection; never accept shell text from the browser."""
+    report = {
+        "supported": os.name == "nt",
+        "shell": "cmd.exe" if os.name == "nt" else None,
+        "checks": [],
+        "note": "Only fixed, read-only version and PATH lookups are executed. Browser-supplied command strings are never accepted.",
+    }
+    if os.name != "nt":
+        report["message"] = "Native Command Prompt diagnostics are available on Windows. Use the host scan for this platform."
+        return report
+
+    cmd = shutil.which("cmd.exe") or os.environ.get("COMSPEC")
+    if not cmd or Path(cmd).name.lower() not in ("cmd.exe", "cmd"):
+        report["message"] = "Windows Command Prompt could not be resolved from the host environment."
+        return report
+
+    try:
+        version = subprocess.run(
+            [cmd, "/d", "/c", "ver"],
+            capture_output=True, text=True, timeout=3, check=False,
+            encoding="utf-8", errors="replace",
+        )
+        report["cmdVersion"] = (version.stdout or version.stderr).strip()[:300]
+    except (OSError, subprocess.TimeoutExpired) as error:
+        report["message"] = "Command Prompt version check failed: " + str(error)
+        return report
+
+    # These names are an application-owned allow-list, not user input.
+    executables = (
+        ("Python", "python"),
+        ("NASM", "nasm"),
+        ("C cross compiler", "x86_64-elf-gcc"),
+        ("C++ cross compiler", "x86_64-elf-g++"),
+        ("ELF linker", "x86_64-elf-ld"),
+        ("GRUB ISO builder", "grub-mkrescue"),
+        ("xorriso", "xorriso"),
+        ("QEMU", "qemu-system-x86_64"),
+    )
+    for label, executable_name in executables:
+        item = {"label": label, "command": executable_name, "available": False, "path": None, "version": None}
+        try:
+            located = subprocess.run(
+                [cmd, "/d", "/c", "where.exe", executable_name],
+                capture_output=True, text=True, timeout=3, check=False,
+                encoding="utf-8", errors="replace",
+            )
+            candidates = [line.strip() for line in (located.stdout or "").splitlines() if line.strip()]
+            if located.returncode == 0 and candidates:
+                executable_path = candidates[0]
+                item["path"] = executable_path[:1000]
+                item["available"] = True
+                try:
+                    version_result = subprocess.run(
+                        [executable_path, "--version"],
+                        capture_output=True, text=True, timeout=3, check=False,
+                        encoding="utf-8", errors="replace",
+                    )
+                    output = (version_result.stdout or version_result.stderr or "").strip()
+                    item["version"] = output.splitlines()[0][:220] if output else "Located; version not reported"
+                except (OSError, subprocess.TimeoutExpired):
+                    item["version"] = "Located; version check timed out or was unavailable"
+            else:
+                item["detail"] = "Not found through Windows PATH."
+        except (OSError, subprocess.TimeoutExpired) as error:
+            item["detail"] = "Lookup failed: " + str(error)
+        report["checks"].append(item)
+
+    report["availableCount"] = sum(1 for item in report["checks"] if item["available"])
+    report["missingCount"] = len(report["checks"]) - report["availableCount"]
+    report["message"] = "Read-only CMD inspection completed."
+    return report
+
+
+def open_native_command_prompt() -> dict:
+    """Open a user-controlled CMD window in Kerno's local data directory."""
+    if os.name != "nt":
+        return {
+            "opened": False,
+            "supported": False,
+            "message": "Opening a native Windows Command Prompt is only available on Windows.",
+        }
+    cmd = shutil.which("cmd.exe") or os.environ.get("COMSPEC")
+    if not cmd or Path(cmd).name.lower() not in ("cmd.exe", "cmd"):
+        raise FileNotFoundError("cmd.exe could not be found on this Windows host.")
+    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+    subprocess.Popen(
+        [cmd, "/d", "/k"],
+        cwd=str(ROOT),
+        creationflags=flags,
+        close_fds=True,
+    )
+    return {
+        "opened": True,
+        "supported": True,
+        "workingDirectory": str(ROOT),
+        "message": "A native Command Prompt window was opened. Commands entered there are controlled by the user.",
     }
 
 
@@ -983,9 +1084,24 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self) -> None:
+        path = urlparse(self.path).path
+        # Discovery exposes no token, host paths, project data or process details.
+        # It is available only to explicitly allow-listed browser origins.
+        if path == "/api/v1/discovery":
+            origin = self.request_origin()
+            if not self.valid_host_header() or not origin or origin not in ALLOWED_ORIGINS:
+                self.send_json(403, {"message": "Kerno discovery is restricted to approved browser origins on this host."})
+                return
+            self.send_json(200, {
+                "service": "kerno-local-agent",
+                "apiVersion": VERSION,
+                "pairingRequired": True,
+                "tokenSource": "local-terminal",
+                "message": "Local Service detected. Pairing is required before host operations are enabled.",
+            })
+            return
         if not self.authorized():
             return
-        path = urlparse(self.path).path
         if path == "/api/v1/health":
             self.send_json(200, {
                 "service": "kerno-local-agent",
@@ -1038,6 +1154,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/v1/host/diagnostics":
                 settings = data.get("settings") or {}
                 self.send_json(200, host_diagnostics(settings))
+                return
+            if path == "/api/v1/host/cmd-diagnostics":
+                self.send_json(200, command_prompt_diagnostics())
+                return
+            if path == "/api/v1/host/terminal/open":
+                self.send_json(200, open_native_command_prompt())
                 return
             if path == "/api/v1/build":
                 result = build_project(data)
