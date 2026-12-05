@@ -510,6 +510,10 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
         volume_blocks_be = struct.unpack_from(">I", primary, 84)[0]
         if not volume_blocks_le or volume_blocks_le != volume_blocks_be:
             raise RuntimeError("ISO9660 volume-space size fields are invalid or inconsistent.")
+        logical_block_le = struct.unpack_from("<H", primary, 128)[0]
+        logical_block_be = struct.unpack_from(">H", primary, 130)[0]
+        if logical_block_le != logical_block_be or logical_block_le != 2048:
+            raise RuntimeError("ISO9660 logical block size must be 2048 bytes with matching little/big-endian fields.")
         if volume_blocks_le > total_sectors:
             raise RuntimeError("ISO9660 volume-space size exceeds the uploaded image length.")
 
@@ -585,6 +589,7 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
         "format": "ISO9660",
         "sizeBytes": size,
         "sectorSizeBytes": 2048,
+        "logicalBlockSizeBytes": logical_block_le,
         "sectorCount": total_sectors,
         "volumeBlocks": volume_blocks_le,
         "volumeId": volume_id,
