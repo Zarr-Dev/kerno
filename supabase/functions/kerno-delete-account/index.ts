@@ -1,12 +1,24 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = new Set(["https://kernomus.vercel.app"]);
+const allowedOrigins = new Set([
+  "https://kernomus.vercel.app",
+  "https://kerno-drab.vercel.app",
+  "https://kerno-zarr-devs-projects.vercel.app",
+  "https://kerno-git-main-zarr-devs-projects.vercel.app",
+  "https://kerno-g84gy3vqv-zarr-devs-projects.vercel.app",
+  "https://kerno-git-fix-auth-lifecycle-desktop-gate-zarr-devs-projects.vercel.app",
+  "https://kerno-j0qygivpn-zarr-devs-projects.vercel.app",
+]);
 const isLocalOrigin = (origin: string) =>
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+const isKernoPreviewOrigin = (origin: string) =>
+  /^https:\/\/kerno-[a-z0-9-]+-zarr-devs-projects\.vercel\.app$/.test(origin);
+const isAllowedOrigin = (origin: string) =>
+  allowedOrigins.has(origin) || isLocalOrigin(origin) || isKernoPreviewOrigin(origin);
 
 function headersFor(origin: string) {
   return {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) || isLocalOrigin(origin) ? origin : "https://kernomus.vercel.app",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://kernomus.vercel.app",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -40,7 +52,7 @@ function readAdminKey(): string {
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin") || "";
-  const allowed = allowedOrigins.has(origin) || isLocalOrigin(origin);
+  const allowed = isAllowedOrigin(origin);
 
   if (request.method === "OPTIONS") {
     if (!allowed) return new Response("Forbidden origin", { status: 403 });

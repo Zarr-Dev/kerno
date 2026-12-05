@@ -1,0 +1,66 @@
+const fs = require("node:fs");
+const html = fs.readFileSync("index.html", "utf8");
+const script = fs.readFileSync("script.js", "utf8");
+const css = fs.readFileSync("styles.css", "utf8");
+const edge = fs.readFileSync("supabase/functions/kerno-delete-account/index.ts", "utf8");
+function assert(value, message) { if (!value) throw new Error(message); }
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+assert(!duplicates.length, "Duplicate HTML IDs: " + duplicates.join(", "));
+for (const id of [
+  "authLoginForm", "authSignupForm", "authRecoveryForm", "authForgotPasswordButton",
+  "authRecoveryPassword", "authRecoveryConfirm", "authRecoveryBackLogin",
+  "authGithubButton", "authMicrosoftButton", "authGoogleButton",
+  "hubScreen", "hubProjectGrid", "desktopInstallOverlay", "desktopInstallTarget", "desktopInstallBoot"
+]) assert(ids.includes(id), "Missing Auth/Hub element: " + id);
+
+assert(html.includes("SECURE ACCOUNT") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
+  "Auth header must not imply a local-only preview.");
+assert(html.includes("cdn.simpleicons.org/github") && html.includes("cdn.simpleicons.org/microsoft") && html.includes("cdn.simpleicons.org/google"),
+  "GitHub, Microsoft and Google provider logos are missing.");
+assert((html.match(/onerror="this.hidden=true"/g) || []).length === 3,
+  "Provider logos need a fallback when the icon CDN is unavailable.");
+assert(html.includes('href="https://github.com/Zarr-Dev/kerno/releases"') && html.includes("Kerno Desktop belum dirilis"),
+  "Desktop release state must be explicit and link to the official release page.");
+assert(!html.includes("Unduh .exe (simulasi)") && !html.includes("Membuka editor browser sebagai pratinjau"),
+  "Do not advertise a simulated installer or route users into the browser editor.");
+
+for (const token of [
+  "signUp({email,password", "signInWithPassword({email,password", "signInWithOAuth({provider,options})",
+  "resetPasswordForEmail(email", "updateUser({password})", 'event==="PASSWORD_RECOVERY"',
+  "client.auth.onAuthStateChange", 'event==="INITIAL_SESSION"', "persistSession:true", "autoRefreshToken:true",
+  "async function changeKernoEmail", "async function changeKernoPassword",
+  "async function deleteKernoAccount", "async function logoutDemoUser"
+]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
+
+assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");
+assert(!script.includes("async function launchBrowserEditorPreview") && !script.includes("openProject(true)"),
+  "The browser editor must not be reachable through the Web project gate.");
+assert(script.includes('async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}'),
+  "Opening a Web project must show the Desktop gate, not the source editor.");
+assert(!script.includes('$("#desktopInstallLaunchButton").onclick='),
+  "The Desktop release link must not be wired to a browser editor action.");
+assert(script.includes('functions.invoke("kerno-delete-account"'),
+  "Account deletion must call the authenticated Edge Function.");
+assert(script.includes('storage.from("kerno-avatars")') && script.includes("avatar_path"),
+  "Avatar upload and owner-scoped cleanup must remain connected.");
+assert(script.includes('$(".auth-card").classList.add("is-recovery")') && script.includes('$(".auth-card").classList.remove("is-recovery")'), "Password recovery mode must isolate its form from OAuth controls.");
+assert(css.includes(".auth-forgot-button") && css.includes(".auth-recovery-copy") && css.includes(".desktop-install-meta"),
+  "Auth recovery and Desktop project configuration styles are missing.");
+
+for (const origin of [
+  "https://kernomus.vercel.app", "https://kerno-drab.vercel.app",
+  "https://kerno-zarr-devs-projects.vercel.app",
+  "https://kerno-git-main-zarr-devs-projects.vercel.app",
+  "https://kerno-g84gy3vqv-zarr-devs-projects.vercel.app"
+]) assert(edge.includes(origin), "Delete-account CORS allowlist is missing " + origin);
+assert(edge.includes('request.headers.get("authorization")') && edge.includes("auth.getUser(token)") && edge.includes("recentWindowMs"),
+  "Deletion must verify the caller token and require recent authentication.");
+assert(edge.includes("admin.auth.admin.deleteUser(userId, false)"),
+  "Account deletion must use the server-side Auth Admin API.");
+assert(!html.includes("SUPABASE_SERVICE_ROLE_KEY") && !html.includes("SUPABASE_SECRET_KEYS") &&
+       !script.includes("SUPABASE_SERVICE_ROLE_KEY") && !script.includes("SUPABASE_SECRET_KEYS"),
+  "Server-side Supabase credentials must never be embedded in browser assets.");
+
+console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and Desktop-only editor gate.");

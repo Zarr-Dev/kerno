@@ -34,10 +34,11 @@
       <span class="section-kicker">KERNO DESKTOP CLIENT</span>
       <h2 id="desktopInstallTitle">Buka proyek melalui Kerno Desktop</h2>
       <p id="desktopInstallDescription">Kerno Desktop dirancang untuk editor kernel, toolchain native, build ISO, dan QEMU. Aplikasi Desktop belum tersedia untuk diunduh pada versi prototipe ini.</p>
-      <div class="desktop-install-project"><span class="desktop-project-glyph">K</span><div><small>PROJECT SELECTED</small><strong id="desktopInstallProjectName">Kernel project</strong></div><span class="desktop-install-status">READY</span></div>
-      <div class="desktop-install-steps"><div><b>01</b><span>Unduh installer <strong>.exe</strong> saat rilis tersedia</span></div><div><b>02</b><span>Install Kerno Desktop pada Windows</span></div><div><b>03</b><span>Buka proyek dengan identitas Kerno yang sama</span></div></div>
-      <div class="desktop-install-prototype"><span>i</span><p><strong>Simulasi saat ini</strong>Tombol di bawah belum mengunduh file .exe. Aksi ini membuka editor browser Kerno yang sudah ada sebagai pratinjau, tanpa mengubah implementasi editor.</p></div>
-      <div class="desktop-install-actions"><button class="quiet-button" id="desktopInstallLaterButton" type="button">Kembali ke Projects</button><button class="primary-button" id="desktopInstallLaunchButton" type="button">Unduh .exe (simulasi) <span>→</span></button></div>
+      <div class="desktop-install-project"><span class="desktop-project-glyph">K</span><div><small>PROJECT SELECTED</small><strong id="desktopInstallProjectName">Kernel project</strong></div><span class="desktop-install-status">WEB READY</span></div>
+      <div class="desktop-install-meta"><div><span>Arsitektur</span><strong id="desktopInstallTarget">x86_64</strong></div><div><span>Bootloader</span><strong id="desktopInstallBoot">GRUB</strong></div></div>
+      <div class="desktop-install-steps"><div><b>01</b><span>Kelola metadata dan konfigurasi proyek di Kerno Web</span></div><div><b>02</b><span>Pasang Kerno Desktop ketika installer resmi dirilis</span></div><div><b>03</b><span>Buka proyek dengan identitas Kerno yang sama untuk mengedit source dan menjalankan toolchain native</span></div></div>
+      <div class="desktop-install-prototype"><span>i</span><p><strong>Kerno Desktop belum dirilis</strong>Editor source mendalam, build ISO native, terminal, dan QEMU tidak dijalankan di browser. Tombol editor web sengaja dinonaktifkan sampai aplikasi Desktop tersedia. Proyek dan konfigurasi tetap dapat dikelola melalui Project Hub.</p></div>
+      <div class="desktop-install-actions"><button class="quiet-button" id="desktopInstallLaterButton" type="button">Kembali ke Projects</button><a class="primary-button" id="desktopInstallLaunchButton" href="https://github.com/Zarr-Dev/kerno/releases" target="_blank" rel="noopener noreferrer">Lihat rilis Desktop <span>↗</span></a></div>
     </section>
   </div>
 
@@ -170,7 +171,7 @@
   <main class="screen auth-screen hidden" id="authScreen">
     <header class="auth-topbar">
       <button class="brand-lockup auth-brand-button" id="authBackIntroButton" type="button" aria-label="Kembali ke pengenalan Kerno"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small>HYBRID PLATFORM</small></span></button>
-      <span class="auth-top-note">PROJECT ACCESS <i></i> LOCAL PREVIEW</span>
+      <span class="auth-top-note">SECURE ACCOUNT <i></i> SUPABASE AUTH</span>
     </header>
     <section class="auth-layout">
       <div class="auth-story">
@@ -193,6 +194,7 @@
         <form id="authLoginForm" class="auth-form">
           <label for="authLoginEmail">Email</label><input id="authLoginEmail" type="email" autocomplete="username" required placeholder="nama@email.com">
           <label for="authLoginPassword">Kata sandi</label><input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimal 8 karakter">
+          <button class="auth-forgot-button" id="authForgotPasswordButton" type="button">Lupa kata sandi?</button>
           <button class="primary-button auth-submit" type="submit">Masuk ke Kerno <span>→</span></button>
           <p class="auth-form-foot">Belum punya akun? <button type="button" id="authSwitchToSignup">Daftar sekarang</button></p>
         </form>
@@ -204,18 +206,25 @@
           <button class="primary-button auth-submit" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span> <span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
         </form>
+        <form id="authRecoveryForm" class="auth-form hidden">
+          <p class="auth-recovery-copy">Buat kata sandi baru untuk melanjutkan ke Project Hub.</p>
+          <label for="authRecoveryPassword">Kata sandi baru</label><input id="authRecoveryPassword" type="password" autocomplete="new-password" required minlength="10" placeholder="Minimal 10 karakter">
+          <label for="authRecoveryConfirm">Ulangi kata sandi baru</label><input id="authRecoveryConfirm" type="password" autocomplete="new-password" required minlength="10" placeholder="Ketik ulang kata sandi">
+          <button class="primary-button auth-submit" type="submit">Simpan kata sandi baru <span>→</span></button>
+          <p class="auth-form-foot"><button type="button" id="authRecoveryBackLogin">Kembali ke login</button></p>
+        </form>
         <div class="auth-social-divider"><span>ATAU LANJUTKAN DENGAN</span></div>
         <div class="auth-social-stack" aria-label="Login cepat dengan penyedia akun">
           <button class="auth-social-button auth-social-github" id="authGithubButton" type="button" data-oauth-provider="github">
-            <img src="https://cdn.simpleicons.org/github/FFFFFF" width="22" height="22" alt="" loading="eager" decoding="async">
+            <img src="https://cdn.simpleicons.org/github/FFFFFF" width="22" height="22" alt="" loading="eager" decoding="async" onerror="this.hidden=true">
             <span>Lanjutkan dengan GitHub</span><span class="auth-social-arrow" aria-hidden="true">↗</span>
           </button>
           <div class="auth-social-pair">
             <button class="auth-social-button" id="authMicrosoftButton" type="button" data-oauth-provider="azure">
-              <img src="https://cdn.simpleicons.org/microsoft/737373" width="22" height="22" alt="" loading="eager" decoding="async"><span>Microsoft</span>
+              <img src="https://cdn.simpleicons.org/microsoft/737373" width="22" height="22" alt="" loading="eager" decoding="async" onerror="this.hidden=true"><span>Microsoft</span>
             </button>
             <button class="auth-social-button" id="authGoogleButton" type="button" data-oauth-provider="google">
-              <img src="https://cdn.simpleicons.org/google/4285F4" width="22" height="22" alt="" loading="eager" decoding="async"><span>Google</span>
+              <img src="https://cdn.simpleicons.org/google/4285F4" width="22" height="22" alt="" loading="eager" decoding="async" onerror="this.hidden=true"><span>Google</span>
             </button>
           </div>
         </div>
@@ -239,7 +248,7 @@
       </aside>
       <div class="hub-main-shell">
         <header class="hub-topbar">
-          <div class="hub-top-brand"><span class="hub-mini-mark">◆</span><strong>Kerno</strong><span class="hub-plan-chip">LOCAL PREVIEW</span><span class="hub-breadcrumb">/ Projects</span></div>
+          <div class="hub-top-brand"><span class="hub-mini-mark">◆</span><strong>Kerno</strong><span class="hub-plan-chip">WEB WORKSPACE</span><span class="hub-breadcrumb">/ Projects</span></div>
           <div class="hub-top-actions"><span class="hub-top-user" id="hubUserEmail">Account</span><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
         </header>
         <section class="hub-content">

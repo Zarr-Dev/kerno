@@ -2312,3 +2312,22 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
   .account-form-grid{grid-template-columns:1fr}
   .account-session-group,.account-danger-group{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Authentication recovery and Desktop-only editor boundary. */
+.auth-forgot-button{align-self:flex-end;margin-top:1px;padding:2px 0;border:0;background:transparent;color:#a6d9c0;font-size:10px;font-weight:650;cursor:pointer}
+.auth-forgot-button:hover,.auth-form-foot button:hover{text-decoration:underline}
+.auth-forgot-button:disabled{opacity:.55;cursor:wait}
+.auth-recovery-copy{margin:2px 0 5px;color:#91a49a;font-size:11px;line-height:1.7}
+.desktop-install-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0;padding:12px;border:1px solid #35473e;border-radius:8px;background:#111a17}
+.desktop-install-meta>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.desktop-install-meta span{color:#87988e;font-size:9px}
+.desktop-install-meta strong{overflow-wrap:anywhere;color:#dcebe2;font:600 11px var(--mono)}
+.desktop-install-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none}
+.desktop-install-actions a:hover{filter:brightness(1.08)}
+@media(max-width:520px){.desktop-install-meta{grid-template-columns:1fr 1fr}.auth-card{padding:22px}}
+
+.auth-card.is-recovery .auth-social-divider,
+.auth-card.is-recovery .auth-social-stack,
+.auth-card.is-recovery .auth-provider-hint,
+.auth-card.is-recovery .auth-security-note{display:none}

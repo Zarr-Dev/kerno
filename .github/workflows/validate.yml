@@ -66,6 +66,9 @@ jobs:
       - name: Audit Hybrid authentication, Project Hub and Desktop gate
         run: node tests/audit-hybrid-flow.cjs
 
+      - name: Audit real Auth lifecycle and Desktop-only editor gate
+        run: node tests/audit-auth-lifecycle.cjs
+
       - name: Audit recent-history clearing semantics
         run: node tests/audit-clear-recent.cjs
 
