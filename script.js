@@ -2442,6 +2442,256 @@ async function deleteMachineProfile(){
  const index=profiles.findIndex(p=>p.id===state.project.activeMachineId);profiles.splice(Math.max(0,index),1);state.project.activeMachineId=profiles[Math.max(0,index-1)]?.id||profiles[0].id;syncMachineProfileToConfig(state.project);
  await saveProject(true);renderMachine();renderBuild();renderMemory();
 }
+
+function renderToolGlossary(){
+  const host=$("#toolGlossaryList");if(!host)return;host.innerHTML="";
+  KERNO_GLOSSARY.forEach(([term,description])=>{
+    const card=document.createElement("article");card.className="glossary-entry";
+    const title=document.createElement("strong");title.textContent=term;
+    const body=document.createElement("p");body.textContent=description;
+    card.append(title,body);host.append(card);
+  });
+}
+function renderToolAssetDetail(asset){
+  const host=$("#toolAssetDetail");if(!host)return;host.innerHTML="";
+  if(!asset){
+    const title=document.createElement("h3");title.textContent="Tidak ada hasil";
+    const body=document.createElement("p");body.textContent="Ubah kata kunci atau kategori pencarian.";
+    host.append(title,body);return;
+  }
+  const kicker=document.createElement("span");kicker.className="section-kicker";
+  kicker.textContent=asset.category==="snippet"?"SOURCE TEMPLATE":asset.category==="cpu"?"CPU REFERENCE":asset.category==="hardware"?"HARDWARE REFERENCE":"TOOL REFERENCE";
+  const title=document.createElement("h3");title.textContent=asset.title;
+  const body=document.createElement("p");body.textContent=asset.description||"Referensi teknis Kerno.";
+  host.append(kicker,title,body);
+  const meta=document.createElement("div");meta.className="asset-meta";
+  if(asset.path){const item=document.createElement("span");item.textContent="Path saran: "+asset.path;meta.append(item);}
+  if(asset.language){const item=document.createElement("span");item.textContent="Bahasa: "+asset.language;meta.append(item);}
+  if(asset.era){const item=document.createElement("span");item.textContent="Periode/kelompok: "+asset.era;meta.append(item);}
+  if(asset.tags&&asset.tags.length){const item=document.createElement("span");item.textContent="Tag: "+asset.tags.join(" · ");meta.append(item);}
+  host.append(meta);
+  if(asset.content){const preview=document.createElement("pre");preview.className="asset-code-preview";preview.textContent=asset.content;host.append(preview);}
+  const actions=document.createElement("div");actions.className="tool-asset-actions";
+  if(asset.content){
+    const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Tambah sebagai file";
+    add.onclick=()=>addToolAssetAsFile(asset);actions.append(add);
+    if(asset.category==="snippet"){
+      const insert=document.createElement("button");insert.type="button";insert.className="quiet-button";insert.textContent="Sisipkan ke editor";
+      insert.onclick=()=>insertToolSnippet(asset);actions.append(insert);
+    }
+    const copy=document.createElement("button");copy.type="button";copy.className="quiet-button";copy.textContent="Salin kode";
+    copy.onclick=()=>copyToolAsset(asset);actions.append(copy);
+  }
+  if(asset.docsUrl){
+    const link=document.createElement("a");link.className="tool-button";link.href=asset.docsUrl;
+    link.target="_blank";link.rel="noopener noreferrer";link.textContent="Buka dokumentasi";actions.append(link);
+  }
+  host.append(actions);
+}
+function renderToolsWorkspace(){
+  const grid=$("#toolAssetGrid");if(!grid)return;
+  const query=String($("#toolAssetSearch")?.value||"").trim().toLowerCase();
+  const category=$("#toolAssetCategory")?.value||"all";
+  const filtered=TOOL_ASSET_CATALOG.filter(asset=>{
+    if(category!=="all"&&asset.category!==category)return false;
+    const searchable=[asset.title,asset.description,asset.category,asset.language,asset.path,asset.era,...(asset.tags||[])].join(" ").toLowerCase();
+    return !query||searchable.includes(query);
+  });
+  const total=$("#toolAssetCount");if(total)total.textContent=String(TOOL_ASSET_CATALOG.length);
+  const count=$("#toolCatalogFilteredCount");if(count)count.textContent=filtered.length+" item";
+  grid.innerHTML="";
+  if(!filtered.length){
+    const empty=document.createElement("div");empty.className="tool-asset-empty";
+    empty.textContent="Tidak ada hasil yang cocok. Coba kata kunci atau kategori lain.";grid.append(empty);
+  }
+  filtered.forEach(asset=>{
+    const card=document.createElement("button");card.type="button";
+    card.className="tool-asset-card"+(asset.id===selectedToolAssetId?" selected":"");
+    card.setAttribute("role","listitem");
+    const top=document.createElement("span");top.className="tool-asset-card-top";
+    const categoryLabel=document.createElement("span");categoryLabel.className="tool-asset-category";
+    categoryLabel.textContent=asset.category==="snippet"?"Snippet":asset.category==="cpu"?"CPU":asset.category==="hardware"?"Hardware":"Tools";
+    const kind=document.createElement("span");kind.className="tool-asset-kind";kind.textContent=asset.content?"Code":asset.docsUrl?"Docs":"Reference";
+    top.append(categoryLabel,kind);
+    const title=document.createElement("strong");title.textContent=asset.title;
+    const desc=document.createElement("p");desc.textContent=asset.description||"Referensi teknis Kerno.";
+    const tags=document.createElement("span");tags.className="tool-asset-tags";
+    (asset.tags||[]).slice(0,3).forEach(tag=>{const chip=document.createElement("span");chip.textContent=tag;tags.append(chip);});
+    card.append(top,title,desc,tags);
+    card.onclick=()=>{selectedToolAssetId=asset.id;renderToolsWorkspace();};
+    grid.append(card);
+  });
+  const selected=filtered.find(asset=>asset.id===selectedToolAssetId)||filtered[0]||null;
+  if(selected)selectedToolAssetId=selected.id;
+  renderToolAssetDetail(selected);renderToolGlossary();
+}
+async function copyToolAsset(asset){
+  const value=asset.content||asset.docsUrl||[asset.title,asset.description].join("\n");
+  try{
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+    else{
+      const temp=document.createElement("textarea");temp.value=value;temp.style.position="fixed";temp.style.opacity="0";
+      document.body.append(temp);temp.select();const copied=document.execCommand("copy");temp.remove();
+      if(!copied)throw Error("Akses clipboard tidak tersedia.");
+    }
+    notify("Referensi disalin",asset.title);
+  }catch(error){notify("Tidak dapat menyalin referensi",error.message,"error");}
+}
+async function addToolAssetAsFile(asset){
+  if(!state.project){notify("Buat proyek terlebih dahulu","Buka workspace proyek sebelum menambahkan template.","error");return;}
+  if(!asset.content){notify("Item bukan template source","Referensi ini tidak memiliki kode untuk ditambahkan.");return;}
+  let path=normalizePath(asset.path||("docs/"+asset.id+".txt"));
+  if(!path){notify("Path template tidak valid",asset.title,"error");return;}
+  if(state.project.files[path]!==undefined){
+    const dot=path.lastIndexOf("."),hasExtension=dot>path.lastIndexOf("/");
+    const stem=hasExtension?path.slice(0,dot):path,ext=hasExtension?path.slice(dot):"";
+    let candidate="",number=2;
+    do{candidate=stem+"-"+number+ext;number++;}while(state.project.files[candidate]!==undefined&&number<1000);
+    path=candidate;
+  }
+  state.project.files[path]=asset.content;
+  if(!state.tabs.includes(path))state.tabs.push(path);
+  openFile(path);await saveProject(true);switchWorkspace("source");
+  notify("Template ditambahkan",path);
+}
+async function insertToolSnippet(asset){
+  if(!state.project||!state.activeFile){
+    notify("Pilih file source terlebih dahulu","Buka file pada workspace Source sebelum menyisipkan snippet.","error");
+    switchWorkspace("source");return;
+  }
+  const snippet=String(asset.content||"");
+  if(state.editor&&state.editor.getModel()){
+    const selection=state.editor.getSelection();
+    state.editor.executeEdits("kerno-tools-catalog",[{range:selection,text:snippet,forceMoveMarkers:true}]);
+    state.editor.focus();
+  }else{
+    const area=$("#plainEditor");
+    if(!area||area.style.display==="none"){notify("Editor belum siap","Buka file source terlebih dahulu.","error");return;}
+    area.setRangeText(snippet,area.selectionStart,area.selectionEnd,"end");
+    state.project.files[state.activeFile]=area.value;plainCursor();
+  }
+  syncEditor();await saveProject(true);notify("Snippet disisipkan",asset.title);
+}
+async function detectLocalService(){
+  const status=$("#localServiceDiscoveryStatus"),badge=$("#localServiceDiscoveryBadge");
+  if(status)status.textContent="Mendeteksi Local Service di komputer ini…";
+  if(badge){badge.textContent="Memeriksa";badge.className="service-state-pill";}
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    const discovery=await KernoLocalService.discover();
+    if(state.settings.localServiceToken){
+      const connected=await testService();
+      if(connected){
+        if(status)status.textContent="Local Service aktif dan token pairing tervalidasi. Host scan, CMD, build, dan QEMU tersedia.";
+        if(badge){badge.textContent="Terhubung";badge.className="service-state-pill is-ready";}
+      }else{
+        if(status)status.textContent="Agen terdeteksi, tetapi token belum valid. Periksa Pengaturan → Lanjutan → Pairing token.";
+        if(badge){badge.textContent="Perlu pairing";badge.className="service-state-pill is-pairing";}
+      }
+    }else{
+      if(status)status.textContent="Local Service ditemukan (API "+(discovery.apiVersion||"tersedia")+"), tetapi perlu pairing. Salin token dari terminal agen lalu masukkan ke Pengaturan → Lanjutan.";
+      if(badge){badge.textContent="Terdeteksi · belum pairing";badge.className="service-state-pill is-pairing";}
+    }
+    return true;
+  }catch(error){
+    if(status)status.textContent="Local Service belum terdeteksi. Jalankan local-agent/start-local-agent.bat (Windows) atau local-agent/start-local-agent.sh (Linux/macOS), lalu ulangi deteksi.";
+    if(badge){badge.textContent="Belum berjalan";badge.className="service-state-pill";}
+    return false;
+  }
+}
+async function runCommandPromptDiagnostics(){
+  const output=$("#cmdDiagnosticsOutput"),status=$("#cmdDiagnosticsStatus");
+  if(!output||!status)return;
+  status.textContent="Memeriksa koneksi…";
+  output.textContent="Memastikan Local Service terhubung dan pairing telah diotorisasi…";
+  if(!await testService()){
+    status.textContent="Pairing diperlukan";
+    output.textContent="Agen lokal belum terhubung atau token belum benar. Ikuti langkah pairing pada panel di atas.";
+    return;
+  }
+  try{
+    const report=await KernoLocalService.commandPromptDiagnostics();
+    if(!report.supported){
+      status.textContent="Khusus Windows";
+      output.textContent=report.message||"CMD native hanya tersedia di Windows. Gunakan Scan Host PC untuk Linux/macOS.";
+      return;
+    }
+    const lines=["Command Prompt: "+(report.cmdVersion||"versi tidak tersedia"),"",report.message||"Pemeriksaan selesai.",""];
+    (report.checks||[]).forEach(item=>{
+      lines.push((item.available?"[FOUND] ":"[MISSING] ")+item.label+" ("+item.command+")");
+      if(item.path)lines.push("  Path: "+item.path);
+      if(item.version)lines.push("  Version: "+item.version);
+      if(item.detail)lines.push("  Detail: "+item.detail);
+    });
+    lines.push("","Tool tersedia: "+(report.availableCount||0)+" · Tidak ditemukan: "+(report.missingCount||0));
+    output.textContent=lines.join("\n");status.textContent="Pemeriksaan selesai";
+    notify("CMD diagnostics selesai",(report.availableCount||0)+" tool ditemukan.");
+  }catch(error){
+    status.textContent="Pemeriksaan gagal";output.textContent=error.message;
+    notify("CMD diagnostics gagal",error.message,"error");
+  }
+}
+async function openNativeCommandPrompt(){
+  if(!await testService())return;
+  try{
+    const result=await KernoLocalService.openCommandPrompt();
+    if(result.opened)notify("Command Prompt dibuka","Folder kerja lokal: "+result.workingDirectory);
+    else notify("CMD native tidak tersedia",result.message||"Gunakan terminal pada sistem operasi host.");
+  }catch(error){notify("Tidak dapat membuka CMD",error.message,"error");}
+}
+async function runBuildPreflight(silent,requireQemu){
+  if(!state.project){notify("Buat proyek terlebih dahulu","Build membutuhkan workspace kernel.","error");return {ok:false,checks:[]};}
+  const summary=$("#buildPreflightSummary"),host=$("#buildPreflightChecks");
+  if(summary)summary.textContent="Sedang memeriksa…";
+  if(host)host.innerHTML="";
+  const checks=[];
+  const add=(label,passed,detail)=>checks.push({label,passed:!!passed,detail:String(detail||"")});
+  const config=state.project.config||{},files=state.project.files||{};
+  const supported=config.architecture==="x86_64"&&config.firmware==="bios"&&config.bootloader==="grub";
+  add("Target x86_64 · BIOS · GRUB / Multiboot2",supported,supported?"Sesuai target native tervalidasi Kerno.":"Pilihan ini masih scaffold pembelajaran dan belum didukung native ISO.");
+  const filePaths=Object.keys(files);
+  const hasKernel=filePaths.some(path=>/^src\/.*\.(c|cpp|cc|cxx)$/i.test(path));
+  const hasEntry=filePaths.some(path=>/^boot\/.*\.(asm|s)$/i.test(path));
+  const hasGrub=typeof files["boot/grub.cfg"]==="string";
+  const hasLinker=typeof files["linker.ld"]==="string";
+  add("Source kernel C/C++",hasKernel,hasKernel?"Source kernel ditemukan.":"Tambahkan file kernel C/C++ di folder src/.");
+  add("Boot entry Assembly",hasEntry,hasEntry?"File Assembly boot ditemukan.":"Tambahkan file entry Assembly di folder boot/.");
+  add("Konfigurasi GRUB",hasGrub,hasGrub?"boot/grub.cfg ditemukan.":"File boot/grub.cfg belum tersedia.");
+  add("Linker script",hasLinker,hasLinker?"linker.ld ditemukan.":"File linker.ld belum tersedia.");
+  let connected=false,toolReport=null;
+  try{
+    KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);
+    connected=await testService();
+    add("Kerno Local Service",connected,connected?"Agen lokal aktif dan token tervalidasi.":"Jalankan agen lokal dan masukkan pairing token di Settings → Advanced.");
+    if(connected)toolReport=await KernoLocalService.toolchain(state.settings);
+  }catch(error){add("Kerno Local Service",false,error.message);}
+  const tools=toolReport&&toolReport.tools||{};
+  const required=[["assembler","NASM assembler"],["cCompiler","C cross compiler"],["crossCompiler","C++ cross compiler"],["linker","ELF linker"],["isoBuilder","GRUB ISO builder"],["xorriso","xorriso ISO utility"]];
+  if(!toolReport)add("Native toolchain scan",false,"Scan memerlukan Local Service yang terhubung.");
+  required.forEach(([key,label])=>{
+    const tool=tools[key],ready=!!(tool&&tool.available);
+    const detail=ready?((tool.version||"Terdeteksi")+(tool.path?" · "+tool.path:"")):"Tool tidak ditemukan. Periksa nama executable dan PATH di komputer host.";
+    add(label,ready,detail);
+  });
+  if(requireQemu){
+    const qemu=tools.qemu,ready=!!(qemu&&qemu.available);
+    add("QEMU emulator",ready,ready?"QEMU ditemukan untuk proses boot guest.":"QEMU belum ditemukan. Instal QEMU atau jalankan Build tanpa boot otomatis.");
+  }
+  if(host){
+    host.innerHTML="";
+    checks.forEach(check=>{
+      const row=document.createElement("div");row.className="preflight-check-row "+(check.passed?"pass":"fail");
+      const label=document.createElement("strong");label.textContent=check.label;
+      const detail=document.createElement("span");detail.textContent=(check.passed?"LULUS · ":"PERLU PERBAIKAN · ")+check.detail;
+      row.append(label,detail);host.append(row);
+    });
+  }
+  const ok=checks.every(check=>check.passed);
+  if(summary)summary.textContent=ok?"Semua pemeriksaan lulus":"Ada "+checks.filter(check=>!check.passed).length+" pemeriksaan yang perlu diperbaiki";
+  if(!silent)notify(ok?"Preflight lulus":"Preflight belum siap",ok?"Konfigurasi siap untuk native build.":"Lihat hasil pemeriksaan dan perbaiki item yang belum lulus.",ok?"success":"error");
+  return {ok,checks};
+}
+
 function renderBuild(){if(!state.project)return;$("#buildTarget").textContent=state.project.config.architecture;$("#buildBootloader").textContent=state.project.config.bootloader;$("#buildLanguage").textContent=state.project.config.kernelLanguage.toUpperCase();}
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
 function switchWorkspace(name){["source","machine","build"].forEach(x=>$("#"+x+"Workspace").classList.toggle("hidden",x!==name));$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
