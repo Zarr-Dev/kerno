@@ -64,6 +64,9 @@ for (const snippet of [
   "function renderTools()",
   "function toolAssetFilePath(item)",
   "function renderToolAssetDetails(item,card,idLocale)",
+  "const detail=idLocale?item.detailId:item.detailEn;",
+  "const extension=item.fileExtension||toolAssetExtension(toolAssetFilePath(item));",
+  "String.fromCharCode(96)",
   "function insertToolSnippet(content)",
   "async function useToolAsset(id)",
   "if(name===\"tools\")renderTools()",
@@ -83,5 +86,8 @@ for (const selector of [".machine-profile-actions", ".tools-catalog-grid", ".too
 assert(/\$\("#toolsSearchInput"\)\.oninput=/.test(script), "Tools search input must be interactive.");
 assert(/\$\("#toolsSearchClear"\)\.onclick=clearToolsSearch/.test(script), "Tools search clear action must be wired.");
 assert(/\$\("#toolsLoadMoreButton"\)\.onclick=/.test(script), "Tools progressive loading action must be wired.");
+assert(script.includes("Technical details"), "Saved references must include technical details.");
+assert(script.includes("Project file location"), "Saved references must identify the project destination.");
+assert(script.includes("toolAssetFilePath(item)"), "Saved reference notes must use the resolved project path.");
 console.log("Tools catalog audit passed: " + baseCount + " base entries + " + (entries.length - baseCount) +
   " expanded entries = " + entries.length + ", with " + urls.length + " HTTPS documentation links and paginated workspace hooks.");
