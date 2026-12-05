@@ -26,7 +26,12 @@ assert(new Set(ids).size === ids.length, "Combined Tools catalog IDs must be uni
 assert(entries.every(entry => entry.title && entry.category && entry.summary), "Every catalog entry needs a title, category and summary.");
 assert(context.KernoToolCatalogMeta?.totalCount === entries.length, "Catalog metadata must match the enriched catalog.");
 assert(entries.every(entry => entry.detailId && entry.detailEn && entry.fileExtension), "Every Tools asset must explain its category, language and file extension.");
-assert(entries.filter(entry => entry.category === "assembly" && entry.exampleCode).length >= 25, "Assembly references must expose concrete code examples.");
+const assemblyReferences = entries.filter(entry => entry.category === "assembly" && entry.kind === "reference");
+assert(assemblyReferences.length >= 110, "The full x86-64, AArch64 and RISC-V instruction reference sets must remain indexed.");
+assert(assemblyReferences.every(entry => entry.exampleCode && entry.filename && entry.filename.endsWith(".md")),
+  "Every Assembly reference must include a concrete example and a Markdown project destination.");
+assert(entries.filter(entry => entry.category === "assembly" && entry.exampleCode).length >= 110,
+  "Assembly examples must cover the three supported reference families.");
 assert(entries.some(entry => entry.filename === "kernel.cpp" && entry.fileExtension === ".cpp"), "C++ starter path/extension metadata is missing.");
 assert(entries.some(entry => entry.filename === "linker.ld" && entry.fileExtension === ".ld"), "Linker script path/extension metadata is missing.");
 assert(entries.some(entry => entry.url && entry.fileExtension === "external"), "External documentation must be identified separately from local files.");
