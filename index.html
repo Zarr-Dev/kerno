@@ -359,6 +359,17 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
             <div class="local-guide-step"><b>03</b><div><strong>Verifikasi dan pindai toolchain</strong><p>Klik <em>Deteksi layanan</em>. Setelah status terhubung, jalankan pemeriksaan CMD dan pemindaian toolchain. Kerno hanya menjalankan pemeriksaan yang sudah ditentukan, bukan perintah bebas dari halaman web.</p></div></div>
             <div class="local-guide-step"><b>04</b><div><strong>Jalankan Build &amp; Boot</strong><p>Pindah ke Build, jalankan preflight, perbaiki tool yang belum ditemukan, lalu build ISO. QEMU dijalankan melalui agen lokal setelah artefak build terverifikasi.</p></div></div>
           </div>
+          <details class="local-service-troubleshooting">
+            <summary>Panduan pemecahan masalah <span>Pairing, koneksi, toolchain, dan build</span></summary>
+            <div class="troubleshooting-grid">
+              <article><strong>Local Service tidak terdeteksi</strong><p>Pastikan terminal agen masih berjalan. Periksa alamat layanan <code>http://127.0.0.1:8765</code>, lalu tekan Deteksi layanan. Agen hanya menerima koneksi loopback dari origin website yang telah diizinkan.</p></article>
+              <article><strong>Pairing token belum diisi atau ditolak</strong><p>Salin token terbaru dari terminal Local Service, buka Pengaturan → Lanjutan, tempel pada Pairing token, lalu simpan. Jangan membagikan token pada screenshot atau repository.</p></article>
+              <article><strong>Compiler atau program tidak ditemukan</strong><p>Periksa path yang ditampilkan oleh diagnostik. Tambahkan folder executable toolchain ke PATH Windows, tutup dan jalankan ulang Local Service agar ia membaca environment terbaru, lalu pindai ulang.</p></article>
+              <article><strong>CMD diagnostics tidak tersedia</strong><p>CMD native hanya berlaku pada Windows. Di Linux atau macOS, gunakan pemindaian host untuk melihat tool yang tersedia dan jalankan terminal sistem Anda secara langsung.</p></article>
+              <article><strong>Preflight atau native build gagal</strong><p>Periksa item yang bertanda Perlu perbaikan. Target native yang saat ini tervalidasi adalah x86_64 + BIOS + GRUB + Multiboot2; pilihan arsitektur lain belum dinyatakan bootable.</p></article>
+              <article><strong>ISO berhasil dibuat tetapi QEMU gagal</strong><p>Pastikan QEMU tersedia, periksa profil mesin dan port VNC, lalu coba Build tanpa boot otomatis untuk memisahkan masalah pembuatan ISO dari masalah emulator.</p></article>
+            </div>
+          </details>
           <div class="cmd-report-panel">
             <div class="cmd-report-heading"><strong>CMD / HOST DIAGNOSTICS</strong><span id="cmdDiagnosticsStatus">Belum dijalankan</span></div>
             <pre id="cmdDiagnosticsOutput" aria-live="polite">Hasil pemeriksaan CMD akan ditampilkan di sini. Pemeriksaan ini hanya membaca versi dan lokasi tool yang sudah tersedia.</pre>
