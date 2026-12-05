@@ -1342,3 +1342,9 @@ body.light-theme .build-preflight-panel { background:#fff; }
 body.light-theme .asset-code-preview { background:#f2f6f4; color:#344d43; }
 body.light-theme .troubleshooting-grid article { background:#f6f9f8; }
 @media(max-width:780px) { .troubleshooting-grid { grid-template-columns:1fr; } }
+
+.tool-asset-pagination { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin:13px 0 6px; }
+.tool-asset-pagination[hidden] { display:none; }
+.tool-asset-pagination button { min-height:32px; padding:0 11px; font-size:10px; }
+.tool-asset-page-summary { color:var(--muted); font:10px var(--mono); text-align:center; }
+@media(max-width:560px) { .tool-asset-pagination { gap:6px; } .tool-asset-page-summary { flex:1 1 100%; order:-1; } }

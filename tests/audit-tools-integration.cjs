@@ -74,6 +74,8 @@ assert(css.includes(".kerno-help::after"), "Hover explanation styling is missing
 assert(css.includes(".tool-asset-grid") && css.includes(".local-service-guide"),
   "Tools workspace styles are incomplete.");
 assert(css.includes(".troubleshooting-grid"), "Local Service troubleshooting layout is missing.");
+assert(script.includes("const TOOL_ASSET_PAGE_SIZE = 48") && script.includes("filtered.slice(startIndex,startIndex+TOOL_ASSET_PAGE_SIZE)"), "Asset rendering must be paginated for large catalogues.");
+assert(html.includes('id="toolAssetPagination"'), "Asset catalogue pagination controls are missing.");
 
 global.window = {};
 require(path.join(__dirname, "..", "assets", "catalog.js"));

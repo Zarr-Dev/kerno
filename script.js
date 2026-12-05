@@ -657,6 +657,8 @@ function kernoSettingHelp(label) {
 
 const TOOL_ASSET_CATALOG = Array.isArray(window.KERNO_ASSET_CATALOG) ? window.KERNO_ASSET_CATALOG : [];
 let selectedToolAssetId = TOOL_ASSET_CATALOG[0] ? TOOL_ASSET_CATALOG[0].id : "";
+const TOOL_ASSET_PAGE_SIZE = 48;
+let toolAssetPage = 0;
 const KERNO_GLOSSARY = [
  ["Kernel","Inti sistem operasi yang mengatur sumber daya dasar dan menyediakan layanan untuk komponen lain."],
  ["BIOS","Firmware PC generasi lama yang memulai proses boot dan memilih perangkat boot."],
@@ -2488,7 +2490,7 @@ function renderToolAssetDetail(asset){
   host.append(actions);
 }
 function renderToolsWorkspace(){
-  const grid=$("#toolAssetGrid");if(!grid)return;
+  const grid=$("#toolAssetGrid"),pagination=$("#toolAssetPagination");if(!grid)return;
   const query=String($("#toolAssetSearch")?.value||"").trim().toLowerCase();
   const category=$("#toolAssetCategory")?.value||"all";
   const filtered=TOOL_ASSET_CATALOG.filter(asset=>{
@@ -2498,12 +2500,16 @@ function renderToolsWorkspace(){
   });
   const total=$("#toolAssetCount");if(total)total.textContent=String(TOOL_ASSET_CATALOG.length);
   const count=$("#toolCatalogFilteredCount");if(count)count.textContent=filtered.length+" item";
+  const pageCount=Math.max(1,Math.ceil(filtered.length/TOOL_ASSET_PAGE_SIZE));
+  toolAssetPage=Math.max(0,Math.min(toolAssetPage,pageCount-1));
+  const startIndex=toolAssetPage*TOOL_ASSET_PAGE_SIZE;
+  const visible=filtered.slice(startIndex,startIndex+TOOL_ASSET_PAGE_SIZE);
   grid.innerHTML="";
   if(!filtered.length){
     const empty=document.createElement("div");empty.className="tool-asset-empty";
     empty.textContent="Tidak ada hasil yang cocok. Coba kata kunci atau kategori lain.";grid.append(empty);
   }
-  filtered.forEach(asset=>{
+  visible.forEach(asset=>{
     const card=document.createElement("button");card.type="button";
     card.className="tool-asset-card"+(asset.id===selectedToolAssetId?" selected":"");
     card.setAttribute("role","listitem");
@@ -2523,6 +2529,21 @@ function renderToolsWorkspace(){
   const selected=filtered.find(asset=>asset.id===selectedToolAssetId)||filtered[0]||null;
   if(selected)selectedToolAssetId=selected.id;
   renderToolAssetDetail(selected);renderToolGlossary();
+  if(pagination){
+    pagination.innerHTML="";
+    const from=filtered.length?startIndex+1:0;
+    const to=Math.min(startIndex+TOOL_ASSET_PAGE_SIZE,filtered.length);
+    const previous=document.createElement("button");previous.type="button";previous.className="quiet-button";
+    previous.textContent="← Sebelumnya";previous.disabled=toolAssetPage===0;
+    previous.onclick=()=>{toolAssetPage=Math.max(0,toolAssetPage-1);renderToolsWorkspace();};
+    const summary=document.createElement("span");summary.className="tool-asset-page-summary";
+    summary.textContent="Halaman "+(toolAssetPage+1)+" / "+pageCount+" · "+from+"–"+to+" dari "+filtered.length+" aset";
+    const next=document.createElement("button");next.type="button";next.className="quiet-button";
+    next.textContent="Berikutnya →";next.disabled=toolAssetPage>=pageCount-1;
+    next.onclick=()=>{toolAssetPage=Math.min(pageCount-1,toolAssetPage+1);renderToolsWorkspace();};
+    pagination.append(previous,summary,next);
+    pagination.hidden=pageCount<=1;
+  }
 }
 async function copyToolAsset(asset){
   const value=asset.content||asset.docsUrl||[asset.title,asset.description].join("\n");
@@ -3169,7 +3190,7 @@ $("#machineNewProfileButton").onclick=()=>addMachineProfile(false);$("#machineDu
 ["#machineProfileNameInput","#machineMemoryInput","#machineVcpusInput","#machineTypeSelect","#machineCpuSelect","#machineDisplaySelect","#machineAccelerationSelect","#machineNetworkSelect"].forEach(id=>$(id).addEventListener("change",machineProfileChanged));
 $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true);};$("#runBuildButton").onclick=()=>nativeBuild(false);$("#openSettingsFromBuild").onclick=()=>{state.category="toolchain";openSettings("app");};
  $("#detectLocalServiceButton").onclick=detectLocalService;$("#openLocalPairingSettingsButton").onclick=()=>{state.category="advanced";openSettings("app");};$("#runCmdDiagnosticsButton").onclick=runCommandPromptDiagnostics;$("#openNativeCmdButton").onclick=openNativeCommandPrompt;$("#copyCmdChecksToolsButton").onclick=copyCommandPromptChecks;
- $("#toolAssetSearch").oninput=renderToolsWorkspace;$("#toolAssetCategory").onchange=renderToolsWorkspace;$("#runBuildPreflightButton").onclick=()=>runBuildPreflight(false,false);
+ $("#toolAssetSearch").oninput=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#toolAssetCategory").onchange=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#runBuildPreflightButton").onclick=()=>runBuildPreflight(false,false);
  $("#openBuildTargetSettings").onclick=()=>{state.category="architecture";openSettings("app");};$("#openBuildBootSettings").onclick=()=>{state.category="boot";openSettings("app");};$("#openBuildMachineSettings").onclick=()=>{state.category="emulator";openSettings("app");};$("#openBuildToolchainSettings").onclick=()=>{state.category="toolchain";openSettings("app");};
 $$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
 $("#architectureSelect").onchange=()=>{
