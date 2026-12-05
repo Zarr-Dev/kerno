@@ -3812,7 +3812,7 @@ function showPasswordRecoveryForm(){
 }
 async function requestKernoPasswordReset(){
   const email=$("#authLoginEmail").value.trim().toLowerCase(),client=getSupabaseClient();
-  const validEmail=new RegExp("^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$").test(email);
+  const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
   if(!validEmail){setAuthFeedback("Masukkan email akun terlebih dahulu.",true);$("#authLoginEmail").focus();return;}
   if(!client){setAuthFeedback("Layanan pemulihan tidak tersedia. Periksa koneksi dan konfigurasi Supabase.",true);return;}
   const button=$("#authForgotPasswordButton");button.disabled=true;
