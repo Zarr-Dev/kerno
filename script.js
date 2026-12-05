@@ -1796,7 +1796,7 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(skipDesktopPrompt=false){if(!state.authenticated){showAuthScreen("login");return;}if(!skipDesktopPrompt){showDesktopInstallPrompt(state.project);return;}show("app");$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();$("#plainEditor").style.display="none";state.activeFile=null;disposeEditors();state.tabs=[];state.activeFile=Object.keys(state.project.files).find(x=>/kernel\.(c|cpp)$/.test(x))||Object.keys(state.project.files)[0]||null;state.tabs=state.activeFile?[state.activeFile]:[];state.splitFile=Object.keys(state.project.files).find(x=>x!==state.activeFile)||state.activeFile;renderTree();renderTabs();renderEditor();renderMachine();renderBuild();renderMemory();initMonaco();await saveProject(true);}
+async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}
 async function loadProject(id){
   try{
     if(!currentOwnerId())throw Error("Masuk ke akun Kerno terlebih dahulu.");
@@ -3791,13 +3791,53 @@ function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard
 function showAuthScreen(mode="login"){
   state.authMode=mode==="signup"?"signup":"login";show("auth");
   const signup=state.authMode==="signup";
-  $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);
+  $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);$("#authRecoveryForm").classList.add("hidden");
+  $("#authLoginTab").parentElement.classList.remove("hidden");
   $("#authLoginTab").classList.toggle("active",!signup);$("#authSignupTab").classList.toggle("active",signup);
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
   $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
   updateAuthProviderPresentation();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
+}
+function showPasswordRecoveryForm(){
+  state.authMode="recovery";show("auth");
+  $("#authLoginForm").classList.add("hidden");$("#authSignupForm").classList.add("hidden");$("#authRecoveryForm").classList.remove("hidden");
+  $("#authLoginTab").parentElement.classList.add("hidden");
+  $("#authHeading").textContent="Atur kata sandi baru";
+  $("#authSubheading").textContent="Tautan pemulihan terverifikasi. Buat kata sandi baru untuk akun Kerno.";
+  setAuthFeedback("");
+  requestAnimationFrame(()=>$("#authRecoveryPassword").focus({preventScroll:true}));
+}
+async function requestKernoPasswordReset(){
+  const email=$("#authLoginEmail").value.trim().toLowerCase(),client=getSupabaseClient();
+  const validEmail=new RegExp("^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$").test(email);
+  if(!validEmail){setAuthFeedback("Masukkan email akun terlebih dahulu.",true);$("#authLoginEmail").focus();return;}
+  if(!client){setAuthFeedback("Layanan pemulihan tidak tersedia. Periksa koneksi dan konfigurasi Supabase.",true);return;}
+  const button=$("#authForgotPasswordButton");button.disabled=true;
+  try{
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+    if(error)throw error;
+    setAuthFeedback("Permintaan pemulihan dikirim. Periksa kotak masuk dan folder spam email tersebut.");
+  }catch(error){setAuthFeedback(error.message||"Email pemulihan gagal dikirim.",true);}
+  finally{button.disabled=false;}
+}
+async function handlePasswordRecovery(event){
+  event.preventDefault();
+  const password=$("#authRecoveryPassword").value,confirmation=$("#authRecoveryConfirm").value,client=getSupabaseClient();
+  if(password.length<10){setAuthFeedback("Gunakan kata sandi minimal 10 karakter.",true);return;}
+  if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
+  if(!client){setAuthFeedback("Sesi pemulihan tidak tersedia. Minta tautan pemulihan baru.",true);return;}
+  const button=$("#authRecoveryForm button[type=submit]");button.disabled=true;
+  try{
+    const {data,error}=await client.auth.updateUser({password});
+    if(error)throw error;
+    $("#authRecoveryPassword").value="";$("#authRecoveryConfirm").value="";
+    if(data&&data.user)await finishSupabaseAuth(data.user,{silent:true});
+    show("hub");
+    notify("Kata sandi berhasil diperbarui","Gunakan kata sandi baru pada login berikutnya.");
+  }catch(error){setAuthFeedback(error.message||"Kata sandi gagal diperbarui.",true);}
+  finally{button.disabled=false;}
 }
 async function finishDemoAuth(account){
   const stored=ensureDemoAccountId(account);
@@ -3923,15 +3963,18 @@ async function initSupabaseAuth(){
   try{
     client.auth.onAuthStateChange((event,session)=>{
       if(session&&session.user){
-        Promise.resolve().then(()=>finishSupabaseAuth(session.user,{silent:event==="INITIAL_SESSION"})).catch(error=>setAuthFeedback(error.message||"Sesi Supabase gagal dipulihkan.",true));
+        if(event==="TOKEN_REFRESHED"&&state.authenticated&&state.authUser&&state.authUser.id===session.user.id)return;
+        Promise.resolve().then(async()=>{
+          await finishSupabaseAuth(session.user,{silent:event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY"});
+          if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
+        }).catch(error=>setAuthFeedback(error.message||"Sesi Supabase gagal dipulihkan.",true));
       }else if(event==="SIGNED_OUT"){
         state.authenticated=false;state.authUser=null;state.authProvider=null;state.project=null;state.activeFile=null;state.tabs=[];
         if(state.screen!=="welcome")show("welcome");
       }
     });
-    const {data,error}=await client.auth.getSession();
-    if(error)throw error;
-    if(data&&data.session&&data.session.user)await finishSupabaseAuth(data.session.user,{silent:true});
+    // INITIAL_SESSION is emitted by onAuthStateChange; do not hydrate the same
+    // profile a second time through a parallel getSession() call.
   }catch(error){setAuthFeedback(error.message||"Sesi Supabase tidak dapat dipulihkan.",true);}
   updateAuthProviderPresentation();return true;
 }
@@ -4049,6 +4092,9 @@ function showDesktopInstallPrompt(project){
   if(!project){notify("Project tidak tersedia","Pilih atau buat proyek terlebih dahulu.","error");show("hub");return;}
   state.pendingDesktopProjectId=project.id;
   $("#desktopInstallProjectName").textContent=project.name||"Untitled project";
+  const config=project.config||{};
+  $("#desktopInstallTarget").textContent=String(config.architecture||"Target belum ditentukan").toUpperCase();
+  $("#desktopInstallBoot").textContent=String(config.bootloader||"Belum ditentukan").toUpperCase();
   const overlay=$("#desktopInstallOverlay");overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");
   document.body.classList.add("desktop-dialog-open");
   requestAnimationFrame(()=>$("#desktopInstallLaunchButton").focus({preventScroll:true}));
@@ -4056,13 +4102,6 @@ function showDesktopInstallPrompt(project){
 function closeDesktopInstallPrompt(){
   const overlay=$("#desktopInstallOverlay");if(!overlay)return;
   overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");document.body.classList.remove("desktop-dialog-open");
-}
-async function launchBrowserEditorPreview(){
-  closeDesktopInstallPrompt();
-  if(!state.project&&state.pendingDesktopProjectId)state.project=await get("projects",state.pendingDesktopProjectId);
-  if(!state.project||String(state.project.ownerId||"")!==currentOwnerId()){state.project=null;show("hub");notify("Project tidak ditemukan","Pilih proyek milik akun aktif dari Project Hub lagi.","error");return;}
-  notify("Simulasi unduhan Desktop","Installer .exe belum tersedia. Membuka workspace editor browser sebagai pratinjau.");
-  await openProject(true);
 }
 async function deleteLocalProject(id){
   const ownerId=currentOwnerId();
@@ -4090,6 +4129,9 @@ function bindHybridEvents(){
   $("#authLoginTab").onclick=()=>showAuthScreen("login");$("#authSignupTab").onclick=()=>showAuthScreen("signup");
   $("#authSwitchToSignup").onclick=()=>showAuthScreen("signup");$("#authSwitchToLogin").onclick=()=>showAuthScreen("login");
   $("#authLoginForm").addEventListener("submit",handleDemoLogin);$("#authSignupForm").addEventListener("submit",handleDemoSignup);
+  $("#authForgotPasswordButton").onclick=requestKernoPasswordReset;
+  $("#authRecoveryForm").addEventListener("submit",handlePasswordRecovery);
+  $("#authRecoveryBackLogin").onclick=()=>showAuthScreen("login");
   $("#hubIntroButton").onclick=()=>show("welcome");
   $("#hubProjectsButton").onclick=()=>$("#hubScreen").scrollTo({top:0,behavior:"smooth"});
   $("#hubAcademyButton").onclick=openTutorial;$("#hubSettingsButton").onclick=()=>openSettings("hub");
@@ -4111,7 +4153,6 @@ function bindHybridEvents(){
   $("#authGithubButton").onclick=handleQuickAuth;$("#authMicrosoftButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
   $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
-  $("#desktopInstallLaunchButton").onclick=launchBrowserEditorPreview;
   $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("#desktopInstallOverlay").classList.contains("hidden")){closeDesktopInstallPrompt();show("hub");}});
   $("#welcomeNewProject").onclick=startNewProjectFromIntro;$("#heroStartButton").onclick=()=>enterProjectHub("login");
