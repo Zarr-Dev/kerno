@@ -521,6 +521,56 @@ def run_command(argv: list[str], cwd: Path, log: list[str], timeout: int = 45) -
         raise RuntimeError("Command failed: " + argv[0] + " (exit " + str(result.returncode) + ")")
 
 
+
+def verify_elf64_object(path: Path, label: str) -> None:
+    import struct
+    data = path.read_bytes()
+    if len(data) < 64 or data[:4] != b"\\x7fELF":
+        raise RuntimeError(label + " did not emit an ELF object.")
+    if data[4] != 2 or data[5] != 1 or data[6] != 1:
+        raise RuntimeError(label + " must emit ELF64 little-endian objects.")
+    e_type, e_machine = struct.unpack_from("<HH", data, 16)
+    if e_type != 1 or e_machine != 62:
+        raise RuntimeError(label + " emitted an object with the wrong ABI (expected ET_REL / EM_X86_64).")
+
+
+def validate_native_toolchain(nasm: str, cpp_compiler: str, c_compiler: str, linker: str, workspace: Path, logs: list[str]) -> dict:
+    """Prove that selected tools can produce the exact freestanding x86_64 ELF ABI."""
+    cpp_target = run_capture([cpp_compiler, "-dumpmachine"], workspace, logs, timeout=8).splitlines()[0].strip()
+    c_target = run_capture([c_compiler, "-dumpmachine"], workspace, logs, timeout=8).splitlines()[0].strip()
+    validate_cross_compiler_target(cpp_target, "C++ cross compiler")
+    validate_cross_compiler_target(c_target, "C cross compiler")
+    if cpp_target != c_target:
+        raise RuntimeError("C and C++ cross compilers must report the same target triple.")
+    linker_info = run_capture([linker, "-V"], workspace, logs, timeout=8)
+    if "elf_x86_64" not in linker_info.lower():
+        raise RuntimeError("Configured linker does not advertise the elf_x86_64 output emulation.")
+    with tempfile.TemporaryDirectory(prefix="kerno-abi-probe-", dir=str(BUILDS)) as temp:
+        probe = Path(temp)
+        c_source = probe / "probe.c"
+        cpp_source = probe / "probe.cpp"
+        c_object = probe / "probe-c.o"
+        cpp_object = probe / "probe-cpp.o"
+        asm_source = probe / "probe.asm"
+        asm_object = probe / "probe-asm.o"
+        c_source.write_text("void kerno_c_abi_probe(void) {}\\n", encoding="utf-8")
+        cpp_source.write_text('extern "C" void kerno_cpp_abi_probe() {}\\n', encoding="utf-8")
+        asm_source.write_text("BITS 64\\nSECTION .text\\nGLOBAL kerno_asm_abi_probe\\nkerno_asm_abi_probe:\\n    ret\\n", encoding="utf-8")
+        common = ["-m64", "-mcmodel=kernel", "-mno-red-zone", "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-fno-pie", "-fno-builtin", "-c"]
+        run_command([c_compiler, "-std=c11"] + common + [str(c_source), "-o", str(c_object)], probe, logs, timeout=20)
+        run_command([cpp_compiler, "-std=c++20", "-fno-exceptions", "-fno-rtti"] + common + [str(cpp_source), "-o", str(cpp_object)], probe, logs, timeout=20)
+        run_command([nasm, "-f", "elf64", str(asm_source), "-o", str(asm_object)], probe, logs, timeout=10)
+        verify_elf64_object(c_object, "C compiler")
+        verify_elf64_object(cpp_object, "C++ compiler")
+        verify_elf64_object(asm_object, "NASM assembler")
+    return {
+        "target": cpp_target,
+        "linkerEmulation": "elf_x86_64",
+        "probes": ["C11 freestanding ELF64", "C++20 freestanding ELF64", "NASM ELF64"],
+        "status": "passed",
+    }
+
+
 def verify_multiboot2_header(kernel: Path) -> None:
     data = kernel.read_bytes()[:32768]
     magic = bytes.fromhex("d65052e8")
@@ -758,13 +808,10 @@ def build_project(payload: dict) -> dict:
         xorriso = shutil.which("xorriso")
         if not xorriso:
             raise RuntimeError("xorriso was not found. grub-mkrescue requires xorriso to package the ISO.")
-        compiler_machine = run_capture([cpp_compiler, "-dumpmachine"], BUILDS, logs, timeout=8).splitlines()[0].strip()
-        c_compiler_machine = run_capture([c_compiler, "-dumpmachine"], BUILDS, logs, timeout=8).splitlines()[0].strip()
-        if not compiler_machine.startswith("x86_64-"):
-            raise RuntimeError("Configured C++ cross compiler must target x86_64; reported target: " + (compiler_machine or "unknown"))
-        if not c_compiler_machine.startswith("x86_64-"):
-            raise RuntimeError("Configured C cross compiler must target x86_64; reported target: " + (c_compiler_machine or "unknown"))
-        health("Native toolchain health", "NASM, C/C++ compilers, linker, GRUB and xorriso resolved; both compiler targets are x86_64.")
+        # Reject host-target MinGW/Cygwin GCC even though its machine name starts with x86_64.
+        abi_probe = validate_native_toolchain(nasm, cpp_compiler, c_compiler, linker, BUILDS, logs)
+        health("Native toolchain ABI", "C and C++ target " + abi_probe["target"] + "; linker emulation elf_x86_64; NASM/C/C++ smoke objects verified as ELF64.")
+        health("Native toolchain health", "NASM, bare-metal GCC/G++, ELF linker, GRUB and xorriso resolved and executed.")
 
         stage("Prepare build workspace")
         build_id = uuid.uuid4().hex
@@ -1019,7 +1066,7 @@ def start_qemu(payload: dict) -> dict:
     cpus = int(qemu_cfg.get("vcpus", settings.get("qemuVcpus", 2)))
     machine = str(qemu_cfg.get("machine", settings.get("qemuMachine", "q35")))
     display = str(qemu_cfg.get("display", settings.get("qemuDisplay", "std")))
-    accel = str(qemu_cfg.get("acceleration", settings.get("qemuAcceleration", "auto")))
+    requested_accel = str(qemu_cfg.get("acceleration", settings.get("qemuAcceleration", "auto")))
     cpu_model = str(qemu_cfg.get("cpuModel", settings.get("qemuCpuModel", "max")))
     network = str(qemu_cfg.get("network", settings.get("qemuNetwork", "none")))
     diagnostics = config.get("diagnostics") or {}
@@ -1037,9 +1084,14 @@ def start_qemu(payload: dict) -> dict:
         preflight_checks.append({"stage": "Host memory capacity", "status": "passed", "detail": "Host memory estimate is sufficient for the configured guest RAM."})
     if machine not in ("q35", "pc"):
         raise ValueError("For x86_64, choose the q35 or pc machine profile.")
+    qemu_report = qemu_capabilities(binary)
+    kvm_available = os.name != "nt" and Path("/dev/kvm").exists() and os.access("/dev/kvm", os.R_OK | os.W_OK)
+    accel = choose_qemu_acceleration(requested_accel, qemu_report["accelerators"], platform.system(), kvm_available)
+    if qemu_report["machineTypes"] and machine not in qemu_report["machineTypes"]:
+        raise RuntimeError("Selected QEMU machine '" + machine + "' is not reported by this binary. Available: " + ", ".join(qemu_report["machineTypes"]))
     if display not in ("std", "virtio", "none"):
         raise ValueError("Unsupported QEMU display profile.")
-    if accel not in ("auto", "kvm", "whpx", "tcg"):
+    if requested_accel not in ("auto", "kvm", "whpx", "hvf", "tcg"):
         raise ValueError("Unsupported QEMU acceleration setting.")
     if cpu_model not in ("max", "qemu64", "Nehalem"):
         raise ValueError("Unsupported QEMU CPU model.")
@@ -1073,8 +1125,8 @@ def start_qemu(payload: dict) -> dict:
         cmd[cmd.index("-vga") + 1] = "virtio"
     elif display == "none":
         cmd[cmd.index("-vga") + 1] = "none"
-    if accel != "auto":
-        cmd.extend(["-accel", accel])
+    # Resolve auto to an accelerator confirmed by this exact QEMU binary and host.
+    cmd.extend(["-accel", accel])
 
     log_handle = process_log.open("ab")
     try:
