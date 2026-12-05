@@ -847,7 +847,7 @@ function langOf(path){
 }
 function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
 function fileBadge(p){const x=langOf(p);return x==="kerno-asm"?["A","mark-asm"]:x==="kerno-gas"?["ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
-function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
+function show(name){state.screen=name;["welcome","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();updateLandingChrome();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
   "Understand Kerno","Prepare your PC","Create a kernel project","Understand the boot chain",
@@ -894,6 +894,7 @@ async function toggleTutorialStep(index){
   if(completed.size===TUTORIAL_STAGES.length)notify("Learning path completed","You have checked off every Kerno tutorial stage.");
 }
 function openTutorial(){
+  setLandingTabActive("academy");
   show("tutorial");
   const screen=$("#tutorialScreen");if(screen)screen.scrollTop=0;
 }
@@ -920,19 +921,71 @@ function setupLandingReveal(){
   // Product content remains visible regardless of observer support or scroll-root behavior.
   targets.forEach(el=>el.classList.add("is-visible"));
 }
+
+function openNewProjectWizard(returnScreen="welcome"){
+  try{
+    state.newProjectReturn=returnScreen;
+    syncWizardDefaults();
+    show("newProject");
+    const nameField=$("#projectNameInput");
+    if(nameField)requestAnimationFrame(()=>nameField.focus({preventScroll:true}));
+  }catch(error){
+    console.error("Kerno project wizard failed to open:",error);
+    notify("Wizard proyek tidak dapat dibuka",error&&error.message?error.message:"Terjadi kesalahan saat menyiapkan konfigurasi proyek.");
+  }
+}
+
+
+function setLandingTabActive(tab){
+  const map={features:$("#landingFeaturesButton"),workflow:$("#landingWorkflowButton"),academy:$("#landingTutorialButton")};
+  Object.entries(map).forEach(([key,button])=>{
+    if(!button)return;
+    const active=key===tab;
+    button.classList.toggle("active",active);
+    if(active)button.setAttribute("aria-current","location");
+    else button.removeAttribute("aria-current");
+  });
+}
+function updateLandingChrome(){
+  const screen=$("#welcomeScreen"),header=screen&&$(".welcome-top",screen);
+  if(!screen||!header)return;
+  header.classList.toggle("is-scrolled",screen.scrollTop>12);
+  if(state.screen!=="welcome")return;
+  const threshold=header.getBoundingClientRect().bottom+105;
+  const workflow=$("#workflowSection"),platform=$("#platformSection");
+  if(workflow&&workflow.getBoundingClientRect().top<=threshold)setLandingTabActive("workflow");
+  else if(platform&&platform.getBoundingClientRect().top<=threshold)setLandingTabActive("features");
+  else setLandingTabActive("features");
+}
+function setupLandingNavigation(){
+  const screen=$("#welcomeScreen");
+  if(!screen||screen.dataset.landingNavReady==="true")return;
+  screen.dataset.landingNavReady="true";
+  screen.addEventListener("scroll",()=>{
+    if(state.landingScrollFrame)return;
+    state.landingScrollFrame=requestAnimationFrame(()=>{
+      state.landingScrollFrame=0;
+      updateLandingChrome();
+    });
+  },{passive:true});
+  updateLandingChrome();
+}
+
 function scrollLandingTo(id){
   const target=$("#"+id);
-  if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
+  if(!target)return;
+  setLandingTabActive(id==="workflowSection"?"workflow":"features");
+  target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 }
 async function handleTutorialAction(action){
   if(action==="settings-toolchain"){
     state.category="toolchain";openSettings("tutorial");return;
   }
   if(action==="new-project"){
-    state.newProjectReturn="tutorial";syncWizardDefaults();show("newProject");return;
+    openNewProjectWizard("tutorial");return;
   }
   if(action==="build"){
-    if(!state.project){notify("Create a project first","The Build workspace needs a kernel project.");state.newProjectReturn="tutorial";syncWizardDefaults();show("newProject");return;}
+    if(!state.project){notify("Create a project first","The Build workspace needs a kernel project.");openNewProjectWizard("tutorial");return;}
     show("app");switchWorkspace("build");return;
   }
 }
@@ -1408,7 +1461,7 @@ function setWizardStep(step,validate=true){
   $(".wizard-panel").forEach(panel=>panel.classList.toggle("hidden",Number(panel.dataset.wizardPanel)!==next));
   $(".wizard-step").forEach(button=>{const index=Number(button.dataset.wizardJump);button.classList.toggle("active",index===next);button.classList.toggle("completed",index<next);button.setAttribute("aria-current",index===next?"step":"false");});
   $("#wizardPrevButton").disabled=next===0;$("#wizardPrevButton").classList.toggle("hidden",next===0);$("#wizardNextButton").classList.toggle("hidden",next===3);$("#createProjectButton").classList.toggle("hidden",next!==3);
-  if(next===3)renderWizardReview();refreshWizardPreview();
+  if(next===3)renderWizardReview();renderWizardPreview();
 }
 function syncWizardDefaults(){
   const s=state.settings;$("#projectNameInput").value="My First OS";$("#templateSelect").value=s.defaultTemplate||"kernel-text";$("#architectureSelect").value=s.defaultArchitecture;
@@ -3157,15 +3210,15 @@ function applyStartup(){applyTheme();applyAccent();applyDensity();translate();if
 function bindEvents(){
  $("#retryEditorButton").onclick=()=>{initMonaco();};
  $("#quickOpenEditorButton").onclick=quickOpenFile;
-$("#welcomeNewProject").onclick=()=>{state.newProjectReturn="welcome";syncWizardDefaults();show("newProject");};$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
+$("#welcomeNewProject").addEventListener("click",()=>openNewProjectWizard("welcome"));$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
 $("#landingWorkflowButton").onclick=()=>scrollLandingTo("workflowSection");
 $("#landingTutorialButton").onclick=openTutorial;
-$("#heroStartButton").onclick=()=>{state.newProjectReturn="welcome";syncWizardDefaults();show("newProject");};
+$("#heroStartButton").addEventListener("click",()=>openNewProjectWizard("welcome"));
 $("#heroTutorialButton").onclick=openTutorial;
 $("#workflowTutorialButton").onclick=openTutorial;
 $("#isoTutorialButton").onclick=()=>{openTutorial();requestAnimationFrame(()=>$("#tutorial-stage-7").scrollIntoView({behavior:"smooth",block:"start"}));};$("#footerTutorialButton").onclick=openTutorial;
 $("#backFromTutorial").onclick=()=>show("welcome");
-$("#tutorialFinishButton").onclick=()=>{state.newProjectReturn="tutorial";syncWizardDefaults();show("newProject");};
+$("#tutorialFinishButton").onclick=()=>openNewProjectWizard("tutorial");
 $("#tutorialBackTopButton").onclick=()=>$("#tutorialScreen").scrollTo({top:0,behavior:state.settings.reduceMotion?"auto":"smooth"});
 $("#resetTutorialButton").onclick=async()=>{if(!state.tutorialCompleted.length){notify("No tutorial progress to reset");return;}if(!await confirmInApp("This clears the completion markers for all nine tutorial stages. The tutorial text remains available.","Reset tutorial progress?"))return;state.tutorialCompleted=[];await saveTutorialProgress();notify("Tutorial progress reset");};
 $("#tutorialChapters").addEventListener("click",async event=>{
@@ -3252,6 +3305,6 @@ function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.sele
 async function exportAllProjects(){const projects=await all("projects");if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(state.settings.confirmDestructive&&!await confirmInApp("This permanently deletes every Kerno project stored in this browser.","Delete all projects?"))return;await clear("projects");state.project=null;state.recent=[];renderRecent();show("welcome");notify("Local project storage cleared");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await all("projects")).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
+async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();applyStartup();refreshRecent();setupLandingReveal();}
 boot();
 })();

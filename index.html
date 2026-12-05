@@ -30,9 +30,9 @@
     <header class="welcome-top">
       <div class="brand-lockup" data-i18n-aria="landing.brand.aria" aria-label="Kerno — Lingkungan Pengembangan Sistem Operasi"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small data-i18n="landing.brand.tagline">LINGKUNGAN PENGEMBANGAN OS</small></span></div>
       <nav class="landing-nav" aria-label="Jelajahi Kerno" data-i18n-aria="landing.nav.aria">
-        <button class="landing-nav-link" id="landingFeaturesButton" type="button" data-i18n="landing.nav.platform">Fitur</button>
-        <button class="landing-nav-link" id="landingWorkflowButton" type="button" data-i18n="landing.nav.workflow">Alur kerja</button>
-        <button class="landing-nav-link" id="landingTutorialButton" type="button" data-i18n="landing.nav.academy">Akademi</button>
+        <button class="landing-nav-link active" id="landingFeaturesButton" type="button" data-landing-tab="features" aria-current="location" data-i18n="landing.nav.platform">Fitur</button>
+        <button class="landing-nav-link" id="landingWorkflowButton" type="button" data-landing-tab="workflow" data-i18n="landing.nav.workflow">Alur kerja</button>
+        <button class="landing-nav-link" id="landingTutorialButton" type="button" data-landing-tab="academy" data-i18n="landing.nav.academy">Akademi</button>
       </nav>
       <div class="welcome-top-actions">
         <button class="quiet-button header-open-button" id="welcomeLoadFolder" type="button" data-i18n="landing.nav.openFolder">Buka folder</button>
@@ -58,6 +58,7 @@
             </div>
           </div>
           <aside class="hero-visual" aria-label="Cuplikan source kernel contoh">
+            <div class="hero-visual-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="hero-visual-top"><div class="hero-file-tab"><span class="hero-file-dot"></span><strong data-i18n="landing.hero.preview.label">Contoh · kernel.cpp</strong></div><span class="hero-target" data-i18n="landing.hero.preview.target">x86_64 · C++</span></div>
             <div class="hero-code" aria-hidden="true">
               <div><span class="hero-line-number">01</span><code><i>extern</i> <b>"C"</b> <i>void</i> <strong>kernel_main</strong>() {</code></div>
@@ -65,7 +66,7 @@
               <div><span class="hero-line-number">03</span><code>&nbsp;&nbsp;<i>for</i> (;;) { <em>__asm__</em>(<b>"hlt"</b>); }</code></div>
               <div><span class="hero-line-number">04</span><code>}</code></div>
             </div>
-            <div class="hero-visual-bottom"><span><i class="hero-status-dot"></i><span data-i18n="landing.hero.preview.caption">Cuplikan source contoh</span></span><span data-i18n="landing.hero.preview.pipeline">BUILD → ISO → QEMU</span></div>
+            <div class="hero-visual-bottom"><span><i class="hero-status-dot"></i><span data-i18n="landing.hero.preview.caption">Cuplikan source contoh</span></span><span class="hero-pipeline"><b>01</b> SOURCE <i>→</i> <b>02</b> BUILD <i>→</i> <b>03</b> QEMU</span></div>
           </aside>
         </div>
         <div class="hero-footnote">
