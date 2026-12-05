@@ -3133,9 +3133,9 @@ async function importSelectedIso(){
     }
   }catch(error){
     const guidance=localServiceGuidance(error);
-    const hasPreviousTarget=!!state.isoArtifact;
+    const previousBootTarget=!!(state.isoArtifact&&(!state.isoReport||state.isoReport.bootableBios));
     $("#launchImportedIsoButton").hidden=!(state.isoArtifact&&state.isoArtifact.kind==="imported-iso"&&state.isoReport&&state.isoReport.bootableBios);
-    showIsoImportReport(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",guidance+(hasPreviousTarget?(activeLocale()==="id"?" Target ISO yang sebelumnya berhasil divalidasi tetap tersedia.":" The previously validated ISO target is still available."):""),"error");
+    showIsoImportReport(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",guidance+(previousBootTarget?(activeLocale()==="id"?" Target ISO yang sebelumnya tervalidasi tetap aktif.":" The previously validated ISO target remains active."):""),"error");
     notify(activeLocale()==="id"?"Impor ISO gagal":"ISO import failed",guidance,"error");
   }finally{
     button.disabled=!pendingIsoFile||pendingIsoFile.size>8*1024*1024*1024;
