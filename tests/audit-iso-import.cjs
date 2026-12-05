@@ -34,6 +34,9 @@ for (const snippet of [
   '$(\"#importIsoButton\").onclick=importSelectedIso',
   '$(\"#launchImportedIsoButton\").onclick=launchImportedIso',
   "function localServiceGuidance(error)",
+  "The running Local Agent does not provide the ISO import endpoint",
+  "logicalBlockSizeBytes",
+  "report.fileCount",
   "Token pairing belum diisi"
 ]) {
   assert(script.includes(snippet), "Missing ISO/local-service browser behavior: " + snippet);
@@ -51,11 +54,13 @@ for (const snippet of [
 for (const snippet of [
   "def origin_allowed(origin: str)",
   "kerno-[a-z0-9-]+-zarr-devs-projects",
+  "logical block size must be 2048 bytes",
   "def inspect_iso_image(",
   "def receive_iso_import(",
   "def persist_artifact_metadata(metadata: dict)",
   "def restore_artifact_registry()",
   "restore_artifact_registry()",
+  'boot_candidate = record.get("kind") != "imported-iso"',
   "persist_artifact_metadata(metadata)",
   "RUNTIME.get(\"artifact_id\") == artifact_id",
   "different ISO artifact",
