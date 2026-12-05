@@ -273,7 +273,9 @@ def qemu_capabilities(binary: str) -> dict:
     try:
         machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace", env=tool_environment(binary))
         output = (machines.stdout or "") + "\n" + (machines.stderr or "")
-        report["machineTypes"] = [item for item in ("q35", "pc") if re.search(r"(?m)^\s*" + item + r"\s", output)]
+        has_q35 = re.search(r"(?m)^\s*(?:q35|pc-q35[-\s])", output) is not None
+        has_pc = re.search(r"(?m)^\s*(?:pc|pc-i440fx[-\s])", output) is not None
+        report["machineTypes"] = (["q35"] if has_q35 else []) + (["pc"] if has_pc else [])
     except (OSError, subprocess.TimeoutExpired):
         pass
     return report
