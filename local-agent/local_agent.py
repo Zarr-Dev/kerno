@@ -673,7 +673,8 @@ def restore_artifact_registry() -> dict:
                 ARTIFACTS[artifact_id] = record
                 current_id = PROJECT_ARTIFACTS.get(project_id)
                 current = ARTIFACTS.get(current_id or "")
-                if not current or float(record.get("created_at", 0)) >= float(current.get("created_at", 0)):
+                boot_candidate = record.get("kind") != "imported-iso" or bool((record.get("iso_report") or {}).get("bootableBios"))
+                if boot_candidate and (not current or float(record.get("created_at", 0)) >= float(current.get("created_at", 0))):
                     PROJECT_ARTIFACTS[project_id] = artifact_id
             restored += 1
         except (OSError, ValueError, TypeError, RuntimeError, json.JSONDecodeError) as error:
