@@ -35,6 +35,47 @@ The Project Hub now includes a guided Tutorial Center with nine stages: IDE orie
 
 The current course intentionally teaches the validated x86_64 + BIOS + GRUB + Multiboot2 target. The scaffold templates for other architectures are not yet validated native build paths.
 
+## Tools & Resource Library
+
+The **Tools** workspace provides an indexed, searchable reference library for OS development. The base catalogue and the expanded reference pack are loaded as separate files so new learning material can be added without coupling it to the IDE controller.
+
+The current catalogue contains **264 curated entries** across:
+- C/C++ and OS starter templates.
+- x86-64, AArch64 and RISC-V Assembly instruction references.
+- CPU registers, flags, control registers and architecture concepts.
+- Hardware and device references, including UART, interrupt controllers, PCI, DMA, IOMMU, storage and display.
+- BIOS, UEFI, GRUB, Multiboot2 and boot-image concepts.
+- Learning notes, checklists and official documentation links.
+
+Every asset has an expandable **Details & location** panel. It identifies the file extension (for example `.cpp`, `.asm`, `.S`, `.ld`, `.h`, or `.md`), exact destination path, asset kind, source, and—where applicable—an Assembly example and architecture notes.
+
+Actions have explicit destinations:
+- **Create file / Create note:** copies the asset into the active Kerno project's virtual file tree. Open **Source → Project files** to find it at the exact path shown in the asset details. It is part of the project export; it is not silently saved to the browser's Downloads folder.
+- **Insert code:** inserts the snippet at the current editor selection/cursor. When no editor file is active, Kerno creates a new file at the fallback path shown in the asset details.
+- **Open documentation:** opens the original HTTPS source. It is an external reference, not an offline file copied into the project.
+
+The workspace displays 30 cards per page with search and category filters. The catalogue is curated rather than an imported 100,000-item corpus; processor and firmware details should always be checked against the linked primary manuals.
+
+## ISO inspection and import
+
+The **Build** workspace can also inspect an ISO that already exists on the user's computer through the authenticated Kerno Local Agent 0.4.0. The import is streamed to the local computer (8 GiB maximum), then recognized as an ISO9660 volume. The service reports the volume ID, sector size/count, El Torito catalog/platform/boot entry, checksum, and—when `xorriso` is installed—file paths and extension counts.
+
+A recognized ISO can be data-only, EFI-only or BIOS-bootable. Only a valid x86 BIOS El Torito default boot entry can be launched through the current BIOS-only QEMU profile. Imported files are stored in `~/.kerno-local/artifacts` (Windows: `%USERPROFILE%\\.kerno-local\\artifacts`); a local JSON registry record keeps the project association and verified SHA-256 across Local Agent restarts.
+
+Importing an ISO does **not** reverse-engineer it into editable C/C++/Assembly source. The import attaches the original image for inspection and QEMU testing. Kerno's **Native Build** action remains a separate pipeline that compiles the project's source into a new ISO.
+
+## Local Service troubleshooting
+
+The Local Service is a native process on the same computer as the browser; deploying the website to Vercel does not start that process. Run `local-agent/start-local-agent.bat` on Windows or `local-agent/start-local-agent.sh` on Linux/macOS, keep the terminal running, and paste the current pairing token into **Settings → Advanced → Pairing token**.
+
+Kerno distinguishes common connection failures:
+- **Pairing token missing:** paste the token printed by the Local Agent terminal.
+- **HTTP 401:** the Local Agent responded, but the token is incorrect or stale; copy the current token again.
+- **HTTP 403 / CORS:** restart Local Agent 0.4.0. Custom domains or local-dev origins must be explicitly added to `KERNO_ALLOWED_ORIGINS`.
+- **Network / fetch failure:** the Local Agent is not answering at the configured loopback URL, the process is stopped, or the configured port/URL is wrong.
+
+Local Agent 0.4.0 recognizes this project's HTTPS Vercel deployment hosts; unrelated origins remain rejected. Native builds and QEMU still require the host executables documented under `local-agent/README.md`.
+
 ## Build health and ISO verification
 
 The editor provides syntax highlighting, indentation, snippets, completions and debounced structural diagnostics for unmatched brackets and unfinished strings/comments. JSON files also receive syntax validation. These lightweight editor checks are not a C/C++ compiler or a semantic language server: misspelled identifiers, type errors and target-specific issues are confirmed by the native compiler during a build. The Local Agent build pipeline reports explicit stages and health checks. Before registering an ISO artifact it validates:

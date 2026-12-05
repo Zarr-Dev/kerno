@@ -267,8 +267,8 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <main class="screen app-screen hidden" id="appScreen">
     <header class="app-topbar">
       <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
-      <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
-      <nav class="workspace-nav"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
+      <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><button class="rename-project-button" id="renameProjectButton" type="button" title="Ganti nama proyek" aria-label="Ganti nama proyek">✎</button><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
+      <nav class="workspace-nav" aria-label="Workspace"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="tools" data-i18n="tools">Tools</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
       <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
 
@@ -291,9 +291,9 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
         <section class="machine-main">
           <div class="machine-heading"><div><span class="section-kicker" data-i18n="machine.kicker">VIRTUAL MACHINE WORKSPACE</span><h1 data-i18n="machineDisplay">Machine display</h1><p data-i18n="machineDesc">Live guest output is streamed from the connected local QEMU service.</p></div><div class="machine-status"><i id="qemuStatusDot"></i><span id="qemuStatusText" data-i18n="machine.notConnected">QEMU belum terhubung</span></div></div>
           <section class="machine-profile-manager">
-            <div class="machine-profile-heading"><div><span class="section-kicker" data-i18n="machine.profiles">SAVED MACHINE PROFILES</span><strong data-i18n="machine.chooseProfile">Choose a virtual machine</strong></div><button class="primary-button small-button" id="machineNewProfileButton" type="button" data-i18n="machine.newProfile">+ New profile</button></div>
+            <div class="machine-profile-heading"><div><span class="section-kicker" data-i18n="machine.profiles">SAVED MACHINE PROFILES</span><strong data-i18n="machine.chooseProfile">Choose a virtual machine</strong></div><div class="machine-profile-actions"><button class="quiet-button" id="machineDuplicateProfileButton" type="button" data-i18n="machine.duplicate">Duplicate</button><button class="quiet-button" id="machineDeleteProfileButton" type="button" data-i18n="machine.delete">Delete</button><button class="primary-button small-button" id="machineNewProfileButton" type="button" data-i18n="machine.newProfile">+ New profile</button></div></div>
             <div class="machine-profiles-list" id="machineProfilesList" aria-label="Machine profiles"></div>
-            <div class="machine-profile-toolbar"><span id="machineProfileSummary" data-i18n="machine.profileSummary">Profiles are saved with this OS project.</span><div><button class="quiet-button" id="machineDuplicateProfileButton" type="button" data-i18n="machine.duplicate">Duplicate</button><button class="quiet-button" id="machineDeleteProfileButton" type="button" data-i18n="machine.delete">Delete</button></div></div>
+            <div class="machine-profile-toolbar"><span id="machineProfileSummary" data-i18n="machine.profileSummary">Profiles are saved with this OS project.</span></div>
           </section>
           <div class="machine-viewport" id="machineViewport"><div class="viewport-empty"><div class="monitor-glyph">▣</div><strong data-i18n="noMachineSession">No machine session</strong><p data-i18n="connectQemuPrompt">Connect Kerno Local Service to launch and display a QEMU guest.</p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div></div>
           <div class="machine-console"><div class="console-head"><span data-i18n="machine.serial">SERIAL / COM1</span><button class="mini-button" id="clearSerialButton" data-i18n="machine.clear">Bersihkan</button></div><pre id="serialOutput">Serial output is unavailable until a real QEMU session is connected.</pre></div>
@@ -326,8 +326,58 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
       </div>
     </section>
 
+    <section class="workspace-view hidden" id="toolsWorkspace">
+      <div class="tools-layout">
+        <header class="tools-heading">
+          <div>
+            <span class="section-kicker" data-i18n="tools.eyebrow">DEVELOPMENT LIBRARY</span>
+            <h1 data-i18n="tools.title">Tools & Resource Library</h1>
+            <p data-i18n="tools.description">Search templates, Assembly references, CPU and hardware notes, and learning material for OS development.</p>
+          </div>
+          <div class="tools-library-badge"><strong id="toolsCatalogCount">0</strong><span data-i18n="tools.indexed">indexed assets</span></div>
+        </header>
+        <div class="tools-search-row">
+          <label class="tools-search-box" for="toolsSearchInput"><span aria-hidden="true">⌕</span><input id="toolsSearchInput" type="search" autocomplete="off" placeholder="Cari template, instruksi, CPU, hardware, atau topik…" data-i18n-placeholder="tools.searchPlaceholder"><button id="toolsSearchClear" type="button" class="quiet-button" aria-label="Clear search">×</button></label>
+        </div>
+        <nav class="tools-category-filters" id="toolsCategoryFilters" aria-label="Tool library categories"></nav>
+        <div class="tools-results-line"><span id="toolsResultCount">Menampilkan aset</span><span data-i18n="tools.offlineNote">Template lokal tersedia offline · Dokumentasi eksternal membuka sumber aslinya</span></div>
+        <div class="tools-catalog-grid" id="toolsCatalogGrid" aria-live="polite">
+          <div class="tools-empty-state"><strong>Memuat katalog…</strong><p>Kerno sedang menyiapkan referensi dan template lokal.</p></div>
+        </div>
+        <div class="tools-load-more-row"><button class="quiet-button tools-load-more-button" id="toolsLoadMoreButton" type="button" hidden>Muat aset lainnya</button></div>
+        <footer class="tools-library-footer">
+          <span data-i18n="tools.sourceNote">Katalog awal dikurasi untuk pembelajaran. Spesifikasi CPU dan firmware tetap merujuk dokumentasi resmi.</span>
+        </footer>
+      </div>
+    </section>
+
     <section class="workspace-view hidden" id="buildWorkspace">
       <div class="build-layout">
+        <section class="iso-import-panel">
+          <div class="iso-import-heading">
+            <div>
+              <span class="section-kicker" data-i18n="isoImport.kicker">ISO INSPECTION & IMPORT</span>
+              <h2 data-i18n="isoImport.title">Inspect an existing OS ISO</h2>
+              <p data-i18n="isoImport.description">Select an ISO image to identify its ISO9660 volume, El Torito boot catalog, BIOS bootability, file inventory and checksum. A recognized image can be attached to this project and tested in QEMU.</p>
+            </div>
+            <span class="iso-import-limit">MAX 8 GiB</span>
+          </div>
+          <div class="iso-import-controls">
+            <div class="iso-import-file" id="isoImportSelectedFile" aria-live="polite">
+              <strong data-i18n="isoImport.noFile">No ISO selected</strong>
+              <small data-i18n="isoImport.fileHint">Choose a local .iso file. The file stays on your computer until you import it.</small>
+            </div>
+            <div class="iso-import-buttons">
+              <button class="quiet-button" id="chooseIsoImportButton" type="button" data-i18n="isoImport.choose">Choose ISO</button>
+              <button class="primary-button" id="importIsoButton" type="button" disabled data-i18n="isoImport.import">Recognize & import ISO</button>
+              <button class="quiet-button" id="launchImportedIsoButton" type="button" hidden data-i18n="isoImport.launch">Open Machine & boot ISO</button>
+            </div>
+          </div>
+          <div class="iso-import-report" id="isoImportReport" role="status" aria-live="polite">
+            <span class="iso-import-report-mark">i</span>
+            <div><strong data-i18n="isoImport.waitingTitle">Waiting for an ISO image</strong><p data-i18n="isoImport.waitingBody">Recognition will run in Kerno Local Service. The report separates a valid ISO9660 data image from a BIOS-bootable image.</p></div>
+          </div>
+        </section>
         <div class="build-overview"><span class="section-kicker" data-i18n="build.kicker">TOOLCHAIN NATIVE</span><h1 data-i18n="buildConfiguration">Build configuration</h1><p data-i18n="buildConfigurationDesc">Review the project target before invoking the connected native build service.</p><div class="build-config-grid"><div><span data-i18n="build.target">Target</span><strong id="buildTarget">x86_64</strong></div><div><span data-i18n="build.bootloader">Bootloader</span><strong id="buildBootloader">GRUB</strong></div><div><span data-i18n="build.language">Bahasa kernel</span><strong id="buildLanguage">C++</strong></div><div><span data-i18n="build.output">Format keluaran</span><strong>ISO / ELF</strong></div></div><div class="build-actions"><button class="primary-button" id="runBuildButton" data-i18n="build.run">Jalankan build native</button><button class="quiet-button" id="openSettingsFromBuild" data-i18n="build.configure">Konfigurasi toolchain</button></div><p class="build-disclaimer" data-i18n="build.disclaimer">Build hanya dinyatakan berhasil setelah layanan lokal mengembalikan artefak yang telah diverifikasi dan status proses yang sukses.</p></div>
         <div class="build-log-panel"><div class="log-heading"><strong data-i18n="build.events">AKTIVITAS BUILD</strong><span id="buildStateLabel" data-i18n="build.none">BELUM ADA BUILD</span></div><pre id="buildLog" data-i18n="build.empty">Belum ada build yang dijalankan.</pre><div id="buildHealthChecks" class="build-health-list" aria-live="polite"></div><div id="artifactDownloads" class="artifact-downloads"></div></div>
       </div>
@@ -338,8 +388,11 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   <input type="file" id="sourceImportInput" hidden multiple>
   <input type="file" id="sourceFolderInput" hidden multiple webkitdirectory directory>
   <input type="file" id="projectFolderInput" hidden multiple webkitdirectory directory>
+  <input type="file" id="isoImportInput" hidden accept=".iso,application/x-iso9660-image,application/octet-stream">
   <div class="hidden" id="settingsScreenReturn"></div>
   <script type="module" src="./novnc-client.js"></script>
-  <script src="./script.js"></script>
+  <script src="./tools-catalog.js"></script>
+  <script src="./tools-catalog-expanded.js"></script>
+<script src="./script.js"></script>
 </body>
 </html>

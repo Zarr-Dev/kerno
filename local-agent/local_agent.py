@@ -23,15 +23,16 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("KERNO_LOCAL_PORT", "8765"))
 MAX_REQUEST = 24 * 1024 * 1024
 MAX_FILE = 2 * 1024 * 1024
 MAX_PROJECT = 20 * 1024 * 1024
 MAX_FILES = 500
+MAX_ISO_IMPORT_BYTES = 8 * 1024 * 1024 * 1024
 BUILD_TIMEOUT = 150
 ROOT = Path(os.environ.get("KERNO_DATA_DIR", Path.home() / ".kerno-local")).expanduser()
 BUILDS = ROOT / "builds"
@@ -55,6 +56,24 @@ EXTRA_ORIGINS = {
     if item.strip()
 }
 ALLOWED_ORIGINS = DEFAULT_ORIGINS | EXTRA_ORIGINS
+
+
+def origin_allowed(origin: str) -> bool:
+    """Allow configured origins plus this project's own HTTPS Vercel deployments."""
+    if not origin:
+        return False
+    if origin in ALLOWED_ORIGINS:
+        return True
+    try:
+        parsed = urlparse(origin)
+    except ValueError:
+        return False
+    if parsed.scheme != "https" or parsed.path or parsed.params or parsed.query or parsed.fragment:
+        return False
+    hostname = (parsed.hostname or "").lower()
+    # Vercel assigns a new deployment hostname on each preview. Restrict this
+    # exception to the Kerno project in the owner's Vercel team domain only.
+    return bool(re.fullmatch(r"kerno-[a-z0-9-]+-zarr-devs-projects\.vercel\.app", hostname)) and parsed.port is None
 
 for folder in (ROOT, BUILDS, ARTIFACTS_DIR, LOGS):
     folder.mkdir(parents=True, exist_ok=True)
@@ -445,12 +464,241 @@ def verify_iso_image(image_path: Path, xorriso: str, cwd: Path, log: list[str]) 
     }
 
 
+
+def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | None = None, log: list[str] | None = None) -> dict:
+    """Recognize an ISO9660 image and report El Torito BIOS bootability.
+
+    A valid ISO9660 data image is not automatically bootable. BIOS bootability
+    requires a valid El Torito catalog, an x86 platform validation entry and a
+    bootable default entry whose boot image LBA is inside the image.
+    """
+    import struct
+
+    if not image_path.is_file():
+        raise RuntimeError("ISO image does not exist.")
+    size = image_path.stat().st_size
+    if size < 17 * 2048 or size % 2048 != 0:
+        raise RuntimeError("File is not a sector-aligned ISO image (2048-byte sectors).")
+    total_sectors = size // 2048
+    primary = None
+    terminator = False
+    boot_catalog_lba = None
+    descriptor_types = []
+    with image_path.open("rb") as handle:
+        for sector in range(16, min(64, total_sectors)):
+            handle.seek(sector * 2048)
+            descriptor = handle.read(2048)
+            if len(descriptor) != 2048:
+                break
+            if descriptor[1:6] != b"CD001" or descriptor[6] != 1:
+                continue
+            descriptor_type = descriptor[0]
+            descriptor_types.append(descriptor_type)
+            if descriptor_type == 1 and primary is None:
+                primary = descriptor
+            elif descriptor_type == 0 and descriptor[7:30].rstrip(b" \\x00") == b"EL TORITO SPECIFICATION":
+                boot_catalog_lba = struct.unpack_from("<I", descriptor, 71)[0]
+            elif descriptor_type == 255:
+                terminator = True
+                break
+        if primary is None:
+            raise RuntimeError("ISO9660 primary volume descriptor (PVD) is missing.")
+        if not terminator:
+            raise RuntimeError("ISO9660 volume descriptor terminator is missing.")
+
+        volume_blocks_le = struct.unpack_from("<I", primary, 80)[0]
+        volume_blocks_be = struct.unpack_from(">I", primary, 84)[0]
+        if not volume_blocks_le or volume_blocks_le != volume_blocks_be:
+            raise RuntimeError("ISO9660 volume-space size fields are invalid or inconsistent.")
+        logical_block_le = struct.unpack_from("<H", primary, 128)[0]
+        logical_block_be = struct.unpack_from(">H", primary, 130)[0]
+        if logical_block_le != logical_block_be or logical_block_le != 2048:
+            raise RuntimeError("ISO9660 logical block size must be 2048 bytes with matching little/big-endian fields.")
+        if volume_blocks_le > total_sectors:
+            raise RuntimeError("ISO9660 volume-space size exceeds the uploaded image length.")
+
+        def decode_field(value: bytes) -> str:
+            return value.decode("ascii", errors="replace").strip(" \x00")
+
+        volume_id = decode_field(primary[40:72])
+        system_id = decode_field(primary[8:40])
+        boot_record_present = boot_catalog_lba is not None
+        boot_catalog_valid = False
+        bootable_bios = False
+        platform_id = None
+        platform_label = "Not present"
+        boot_image_lba = None
+        boot_image_sector_count = None
+        boot_image_bytes = None
+        boot_media_type = None
+        bootability_reason = "No El Torito boot record was found."
+        if boot_catalog_lba is not None:
+            if not boot_catalog_lba or boot_catalog_lba >= total_sectors:
+                raise RuntimeError("El Torito boot catalog pointer is outside the ISO image.")
+            handle.seek(boot_catalog_lba * 2048)
+            catalog = handle.read(2048)
+            validation = catalog[:32]
+            if len(validation) == 32 and validation[0] == 1 and validation[30:32] == bytes((0x55, 0xAA)):
+                checksum = sum(struct.unpack_from("<H", validation, offset)[0] for offset in range(0, 32, 2)) & 0xFFFF
+                if checksum == 0:
+                    boot_catalog_valid = True
+                    platform_id = validation[1]
+                    platform_label = {0: "x86 BIOS", 1: "PowerPC", 2: "Mac", 0xEF: "EFI"}.get(platform_id, "Unknown (0x" + format(platform_id, "02x") + ")")
+                    default_entry = catalog[32:64]
+                    boot_indicator = default_entry[0] if len(default_entry) == 32 else 0
+                    boot_media_type = default_entry[1] if len(default_entry) == 32 else None
+                    boot_image_sector_count = struct.unpack_from("<H", default_entry, 6)[0] if len(default_entry) == 32 else None
+                    boot_image_lba = struct.unpack_from("<I", default_entry, 8)[0] if len(default_entry) == 32 else None
+                    if boot_image_sector_count is not None:
+                        boot_image_bytes = boot_image_sector_count * 512
+                    boot_range_valid = bool(
+                        boot_image_lba is not None and boot_image_sector_count
+                        and 0 < boot_image_lba < total_sectors
+                        and boot_image_bytes is not None
+                        and boot_image_lba * 2048 + boot_image_bytes <= size
+                    )
+                    if boot_indicator == 0x88 and boot_media_type in (0, 1, 2, 3, 4) and boot_range_valid:
+                        bootable_bios = platform_id == 0
+                        bootability_reason = (
+                            "Valid El Torito x86 BIOS boot catalog, load count and in-range boot image."
+                            if bootable_bios else
+                            "El Torito default entry is bootable, but its platform is not x86 BIOS."
+                        )
+                    else:
+                        bootability_reason = "El Torito catalog is valid, but its default entry is not a usable in-range bootable image."
+                else:
+                    bootability_reason = "El Torito validation-entry checksum is invalid."
+            else:
+                bootability_reason = "El Torito validation entry or 0x55AA signature is invalid."
+
+    inventory_available = False
+    file_paths: list[str] = []
+    inventory_note = "File inventory was not scanned."
+    if xorriso:
+        try:
+            listing_log = log if log is not None else []
+            listing = run_capture(
+                [xorriso, "-indev", str(image_path), "-find", "/", "-type", "f", "-print"],
+                cwd or image_path.parent, listing_log, timeout=90
+            )
+            file_paths = sorted({
+                line.strip() for line in listing.splitlines()
+                if line.strip().startswith("/") and "\\x00" not in line
+            })
+            inventory_available = True
+            inventory_note = "File inventory read by xorriso."
+        except (RuntimeError, OSError) as error:
+            inventory_note = "ISO recognized, but xorriso could not list files: " + str(error)
+
+    extension_counts: dict[str, int] = {}
+    for item in file_paths:
+        suffix = PurePosixPath(item).suffix.lower() or "[no extension]"
+        extension_counts[suffix] = extension_counts.get(suffix, 0) + 1
+    common_extensions = sorted(extension_counts.items(), key=lambda entry: (-entry[1], entry[0]))[:24]
+
+    return {
+        "format": "ISO9660",
+        "sizeBytes": size,
+        "sectorSizeBytes": 2048,
+        "logicalBlockSizeBytes": logical_block_le,
+        "sectorCount": total_sectors,
+        "volumeBlocks": volume_blocks_le,
+        "volumeId": volume_id,
+        "systemId": system_id,
+        "descriptorTypes": descriptor_types,
+        "volumeDescriptorTerminator": terminator,
+        "elToritoPresent": boot_record_present,
+        "elToritoCatalogValid": boot_catalog_valid,
+        "elToritoPlatform": platform_label,
+        "bootCatalogLba": boot_catalog_lba,
+        "bootImageLba": boot_image_lba,
+        "bootImageSectorCount512": boot_image_sector_count,
+        "bootImageBytes": boot_image_bytes,
+        "bootMediaType": boot_media_type,
+        "bootableBios": bootable_bios,
+        "bootabilityReason": bootability_reason,
+        "fileInventoryAvailable": inventory_available,
+        "fileCount": len(file_paths),
+        "fileSample": file_paths[:160],
+        "extensionCounts": [{"extension": extension, "count": count} for extension, count in common_extensions],
+        "inventoryNote": inventory_note,
+    }
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def persist_artifact_metadata(metadata: dict) -> None:
+    """Write the local artifact registry record atomically beside the ISO."""
+    artifact_id = str(metadata.get("id") or "")
+    if not re.fullmatch(r"[a-fA-F0-9]{32}", artifact_id):
+        raise ValueError("Artifact ID is invalid; refusing to persist its registry record.")
+    artifact_path = Path(str(metadata.get("path") or "")).resolve()
+    artifact_root = ARTIFACTS_DIR.resolve()
+    if artifact_root not in artifact_path.parents:
+        raise ValueError("Artifact path must remain inside the Kerno Local Agent artifacts directory.")
+    if not artifact_path.is_file():
+        raise FileNotFoundError("Artifact file is missing; registry metadata was not saved.")
+    record_path = ARTIFACTS_DIR / (artifact_id + ".json")
+    temporary_path = ARTIFACTS_DIR / (artifact_id + ".json.tmp")
+    encoded = json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8")
+    with temporary_path.open("xb") as handle:
+        handle.write(encoded)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary_path, record_path)
+
+
+def restore_artifact_registry() -> dict:
+    """Restore only safe, present and checksum-matching local ISO artifacts."""
+    restored = 0
+    skipped = 0
+    root = ARTIFACTS_DIR.resolve()
+    for record_path in sorted(ARTIFACTS_DIR.glob("*.json")):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            if not isinstance(record, dict):
+                raise ValueError("Artifact registry record must be an object.")
+            artifact_id = str(record.get("id") or "")
+            if not re.fullmatch(r"[a-fA-F0-9]{32}", artifact_id) or record_path.stem != artifact_id:
+                raise ValueError("Artifact registry ID or filename does not match.")
+            artifact_path = Path(str(record.get("path") or "")).resolve()
+            if root not in artifact_path.parents:
+                raise ValueError("Artifact path is outside the Local Agent artifact directory.")
+            if not artifact_path.is_file():
+                raise FileNotFoundError("Artifact file is no longer present.")
+            expected_size = int(record.get("size_bytes", -1))
+            if expected_size != artifact_path.stat().st_size:
+                raise ValueError("Artifact size no longer matches its registry record.")
+            expected_sha = str(record.get("sha256") or "")
+            if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha):
+                raise ValueError("Artifact registry SHA-256 is missing or invalid.")
+            actual_sha = sha256_file(artifact_path)
+            if not hmac.compare_digest(actual_sha.lower(), expected_sha.lower()):
+                raise ValueError("Artifact SHA-256 no longer matches the registry record.")
+            record["path"] = str(artifact_path)
+            if record.get("kind") == "imported-iso":
+                record["iso_report"] = inspect_iso_image(artifact_path, shutil.which("xorriso"), ARTIFACTS_DIR, [])
+            project_id = str(record.get("project_id") or "")
+            if not project_id:
+                raise ValueError("Artifact registry is not linked to a project.")
+            with STATE_LOCK:
+                ARTIFACTS[artifact_id] = record
+                current_id = PROJECT_ARTIFACTS.get(project_id)
+                current = ARTIFACTS.get(current_id or "")
+                boot_candidate = record.get("kind") != "imported-iso" or bool((record.get("iso_report") or {}).get("bootableBios"))
+                if boot_candidate and (not current or float(record.get("created_at", 0)) >= float(current.get("created_at", 0))):
+                    PROJECT_ARTIFACTS[project_id] = artifact_id
+            restored += 1
+        except (OSError, ValueError, TypeError, RuntimeError, json.JSONDecodeError) as error:
+            skipped += 1
+            print("[Kerno] Skipped artifact registry " + record_path.name + ": " + str(error))
+    return {"restored": restored, "skipped": skipped}
 
 
 def build_project(payload: dict) -> dict:
@@ -669,6 +917,7 @@ def build_project(payload: dict) -> dict:
         logs.append("ISO artifact: " + artifact_name + " (" + str(metadata["size_bytes"]) + " bytes)")
         if keep_build_logs:
             build_log_path.write_text("\n".join(logs) + "\n", encoding="utf-8")
+        persist_artifact_metadata(metadata)
         with STATE_LOCK:
             ARTIFACTS[artifact_id] = metadata
             PROJECT_ARTIFACTS[project["id"]] = artifact_id
@@ -753,8 +1002,8 @@ def stop_qemu_process() -> None:
 def start_qemu(payload: dict) -> dict:
     project = read_project(payload)
     config = project["config"]
-    if config.get("architecture") != "x86_64" or config.get("firmware") != "bios" or config.get("bootloader") != "grub":
-        raise RuntimeError("QEMU boot profile is currently enabled for x86_64 + BIOS + GRUB projects only.")
+    if config.get("architecture") != "x86_64" or config.get("firmware") != "bios":
+        raise RuntimeError("QEMU boot profile currently supports x86_64 + BIOS projects only.")
     settings = payload.get("settings") or {}
     if not isinstance(settings, dict):
         raise ValueError("QEMU settings must be an object.")
@@ -762,15 +1011,17 @@ def start_qemu(payload: dict) -> dict:
     if not isinstance(qemu_cfg, dict):
         raise ValueError("QEMU machine configuration must be an object.")
     binary = executable(qemu_cfg.get("binary") or settings.get("qemuBinary"), "qemu-system-x86_64")
+    artifact_request = (payload.get("buildArtifact") or {}).get("id")
+    artifact_id = str(artifact_request or PROJECT_ARTIFACTS.get(project["id"]) or "")
     with STATE_LOCK:
         current = RUNTIME.get("process")
         if current and current.poll() is None:
-            if RUNTIME.get("project_id") == project["id"]:
+            if RUNTIME.get("project_id") == project["id"] and RUNTIME.get("artifact_id") == artifact_id:
                 return emulator_status()
+            if RUNTIME.get("project_id") == project["id"]:
+                raise RuntimeError("A QEMU machine is already running this project's different ISO artifact. Stop it before booting another image.")
             raise RuntimeError("A QEMU machine is already running. Stop it before starting another project.")
 
-    artifact_request = (payload.get("buildArtifact") or {}).get("id")
-    artifact_id = str(artifact_request or PROJECT_ARTIFACTS.get(project["id"]) or "")
     metadata = ARTIFACTS.get(artifact_id)
     if not metadata or metadata.get("project_id") != project["id"]:
         raise RuntimeError("No ISO built by this local service was found for this project. Run Build first.")
@@ -781,14 +1032,23 @@ def start_qemu(payload: dict) -> dict:
     preflight_checks: list[dict] = []
     expected_sha256 = str(metadata.get("sha256") or "")
     if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256):
-        raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Rebuild the project with the current Kerno Local Agent.")
-    xorriso = executable("xorriso", "xorriso")
-    verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
+        raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Re-import or rebuild it with the current Kerno Local Agent.")
     actual_sha256 = sha256_file(iso_path)
     if not hmac.compare_digest(actual_sha256.lower(), expected_sha256.lower()):
-        raise RuntimeError("ISO SHA-256 integrity check failed. The artifact may have changed after build.")
-    preflight_checks.append({"stage": "ISO integrity", "status": "passed", "detail": "SHA-256 matches the verified build artifact."})
-    preflight_checks.append({"stage": "ISO boot structure", "status": "passed", "detail": "ISO9660, El Torito and required GRUB/kernel files revalidated."})
+        raise RuntimeError("ISO SHA-256 integrity check failed. The image may have changed after import or build.")
+    if metadata.get("kind") == "imported-iso":
+        imported_report = inspect_iso_image(iso_path, shutil.which("xorriso"), LOGS, preflight_log)
+        if not imported_report["bootableBios"]:
+            raise RuntimeError("This ISO is recognized, but it is not marked as an x86 BIOS bootable El Torito image. " + imported_report["bootabilityReason"])
+        preflight_checks.append({"stage": "Imported ISO recognition", "status": "passed", "detail": "ISO9660 volume " + (imported_report["volumeId"] or "(unnamed)") + " recognized."})
+        preflight_checks.append({"stage": "BIOS boot structure", "status": "passed", "detail": imported_report["bootabilityReason"]})
+    else:
+        if config.get("bootloader") != "grub":
+            raise RuntimeError("Kerno-native ISO builds currently require the GRUB bootloader.")
+        xorriso = executable("xorriso", "xorriso")
+        verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
+        preflight_checks.append({"stage": "ISO boot structure", "status": "passed", "detail": "ISO9660, El Torito and required GRUB/kernel files revalidated."})
+    preflight_checks.append({"stage": "ISO integrity", "status": "passed", "detail": "SHA-256 matches the verified local artifact."})
 
     ram = int((config.get("memory") or {}).get("guestMiB", settings.get("guestMemoryMiB", 512)))
     cpus = int(qemu_cfg.get("vcpus", settings.get("qemuVcpus", 2)))
@@ -927,11 +1187,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_cors(self) -> None:
         origin = self.request_origin()
-        if origin in ALLOWED_ORIGINS:
+        if origin_allowed(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Kerno-Token")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Kerno-Token, X-Kerno-Filename, X-Kerno-Project-Id")
             self.send_header("Access-Control-Max-Age", "600")
             self.send_header("Access-Control-Allow-Private-Network", "true")
 
@@ -950,8 +1210,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(403, {"message": "Kerno Local Service only accepts loopback Host headers."})
             return False
         origin = self.request_origin()
-        if origin and origin not in ALLOWED_ORIGINS:
-            self.send_json(403, {"message": "Origin is not in Kerno Local Service allow-list."})
+        if origin and not origin_allowed(origin):
+            self.send_json(403, {"message": "Origin is not allowed. Add this exact Kerno website origin to KERNO_ALLOWED_ORIGINS, then restart Kerno Local Service."})
             return False
         supplied = self.headers.get("X-Kerno-Token", "")
         if not supplied or not hmac.compare_digest(supplied, PAIRING_TOKEN):
@@ -973,7 +1233,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         origin = self.request_origin()
-        if origin not in ALLOWED_ORIGINS or not self.valid_host_header():
+        if not origin_allowed(origin) or not self.valid_host_header():
             self.send_response(403)
             self.end_headers()
             return
@@ -1025,10 +1285,105 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_json(404, {"message": "Unknown Kerno Local Service endpoint."})
 
+    def receive_iso_import(self) -> None:
+        """Stream an ISO from the browser, validate it, and register it for this project."""
+        target: Path | None = None
+        try:
+            content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if content_type != "application/octet-stream":
+                raise ValueError("ISO upload must use application/octet-stream.")
+            raw_length = self.headers.get("Content-Length", "").strip()
+            if not raw_length.isdigit():
+                raise ValueError("ISO upload is missing a valid Content-Length header.")
+            length = int(raw_length)
+            if length < 17 * 2048:
+                raise ValueError("Selected file is too small to contain an ISO9660 volume descriptor.")
+            if length > MAX_ISO_IMPORT_BYTES:
+                self.send_json(413, {"status": "failed", "message": "ISO upload exceeds the 8 GiB local import limit."})
+                return
+            project_id = self.headers.get("X-Kerno-Project-Id", "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", project_id):
+                raise ValueError("A valid active Kerno project ID is required for ISO import.")
+            supplied_name = unquote(self.headers.get("X-Kerno-Filename", "imported-os.iso"))
+            display_name = safe_name(Path(supplied_name.replace("\\\\", "/")).name or "imported-os.iso")
+            free_bytes = shutil.disk_usage(ARTIFACTS_DIR).free
+            if free_bytes < length + 128 * 1024 * 1024:
+                self.send_json(507, {"status": "failed", "message": "Not enough free disk space for the ISO plus a 128 MiB safety margin."})
+                return
+            artifact_id = uuid.uuid4().hex
+            target = ARTIFACTS_DIR / ("import-" + artifact_id[:10] + "-" + display_name)
+            digest = hashlib.sha256()
+            remaining = length
+            with target.open("xb") as output:
+                while remaining:
+                    chunk = self.rfile.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise ValueError("ISO upload ended before the declared Content-Length was received.")
+                    output.write(chunk)
+                    digest.update(chunk)
+                    remaining -= len(chunk)
+            iso_sha256 = digest.hexdigest()
+            inventory_log: list[str] = []
+            report = inspect_iso_image(target, shutil.which("xorriso"), ARTIFACTS_DIR, inventory_log)
+            health_checks = [
+                {"stage": "ISO9660 recognition", "status": "passed", "detail": "Primary volume descriptor, sector size and volume descriptor terminator are valid."},
+                {"stage": "ISO file inventory", "status": "passed" if report["fileInventoryAvailable"] else "warning", "detail": report["inventoryNote"]},
+                {"stage": "El Torito BIOS bootability", "status": "passed" if report["bootableBios"] else "warning", "detail": report["bootabilityReason"]},
+                {"stage": "Artifact integrity", "status": "passed", "detail": "SHA-256 calculated while streaming the upload."},
+            ]
+            metadata = {
+                "id": artifact_id,
+                "project_id": project_id,
+                "kind": "imported-iso",
+                "name": display_name,
+                "path": str(target),
+                "size_bytes": length,
+                "sha256": iso_sha256,
+                "iso_report": report,
+                "health_checks": health_checks,
+                "created_at": time.time(),
+            }
+            persist_artifact_metadata(metadata)
+            with STATE_LOCK:
+                ARTIFACTS[artifact_id] = metadata
+                # Keep the project's default QEMU target on a verified BIOS-bootable
+                # image. Data-only and EFI-only imports remain inspectable/downloadable.
+                if report["bootableBios"]:
+                    PROJECT_ARTIFACTS[project_id] = artifact_id
+            self.send_json(200, {
+                "status": "success",
+                "message": "ISO9660 image recognized and registered with the active project.",
+                "artifact": {
+                    "id": artifact_id,
+                    "name": display_name,
+                    "sizeBytes": length,
+                    "sha256": iso_sha256,
+                    "kind": "imported-iso",
+                    "downloadUrl": "/api/v1/artifacts/" + artifact_id,
+                },
+                "report": report,
+                "healthChecks": health_checks,
+            })
+        except ValueError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(400, {"status": "failed", "message": str(error)})
+        except RuntimeError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(422, {"status": "failed", "message": str(error)})
+        except OSError as error:
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+            self.send_json(507, {"status": "failed", "message": "Could not store or read the ISO on this computer: " + str(error)})
+
     def do_POST(self) -> None:
         if not self.authorized():
             return
         path = urlparse(self.path).path
+        if path == "/api/v1/iso/import":
+            self.receive_iso_import()
+            return
         try:
             data = self.read_json()
             if path == "/api/v1/toolchain":
@@ -1094,7 +1449,9 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     if not sys.version_info >= (3, 10):
         raise SystemExit("Kerno Local Service requires Python 3.10 or newer.")
+    restored = restore_artifact_registry()
     print("Kerno Local Service " + VERSION)
+    print("Artifact registry: " + str(restored["restored"]) + " restored · " + str(restored["skipped"]) + " skipped")
     print("Listening only on http://" + HOST + ":" + str(PORT))
     print("Pairing token (paste into Kerno Settings → Advanced):")
     print(PAIRING_TOKEN)

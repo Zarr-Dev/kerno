@@ -107,6 +107,48 @@
     });
   }
 
+  async function importIso(file, projectId) {
+    if (!file || typeof file.size !== "number" || !file.size) throw new Error("Choose an ISO file first.");
+    if (!pairingToken) throw new Error("Pairing token is missing. Paste the token printed by Kerno Local Service in Settings → Advanced.");
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(projectId || ""))) throw new Error("A valid active Kerno project is required before importing an ISO.");
+    const maxBytes = 8 * 1024 * 1024 * 1024;
+    if (file.size > maxBytes) throw new Error("ISO exceeds the 8 GiB import limit.");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 600000);
+    try {
+      const response = await fetch(baseUrl + "/api/v1/iso/import", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Kerno-Token": pairingToken,
+          "X-Kerno-Filename": encodeURIComponent(file.name || "imported-os.iso"),
+          "X-Kerno-Project-Id": String(projectId)
+        },
+        body: file,
+        cache: "no-store",
+        signal: controller.signal
+      });
+      const raw = await response.text();
+      let body = {};
+      try { body = raw ? JSON.parse(raw) : {}; } catch (_) { body = { message: raw.slice(0, 500) }; }
+      if (!response.ok) {
+        const error = new Error(body.message || ("ISO import failed with HTTP " + response.status));
+        error.status = response.status;
+        throw error;
+      }
+      if (body.status !== "success" || !body.artifact || !body.report) {
+        throw new Error("Local Service did not return a complete ISO recognition report.");
+      }
+      return body;
+    } catch (error) {
+      if (error.name === "AbortError") throw new Error("ISO upload/inspection timed out. The local service may still be processing the image; check its terminal log before retrying.");
+      if (error instanceof TypeError) throw new Error("Cannot reach Kerno Local Service for ISO import. Confirm it is running at " + baseUrl + " and that its CORS allow-list includes this Kerno website origin.");
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
   async function downloadArtifact(artifactId) {
     if (!pairingToken) throw new Error("Pairing token is missing. Configure it in Settings → Advanced.");
     const controller = new AbortController();
@@ -148,6 +190,7 @@
     toolchain: toolchain,
     hostDiagnostics: hostDiagnostics,
     resourceEstimate: resourceEstimate,
+    importIso: importIso,
     downloadArtifact: downloadArtifact
   });
 })();
