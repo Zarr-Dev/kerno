@@ -368,6 +368,28 @@ def host_memory() -> dict:
     return {"totalMiB": total, "availableMiB": available}
 
 
+
+def compiler_target_report(tool: dict, label: str) -> dict:
+    if not tool.get("available") or not tool.get("path"):
+        return {"target": None, "compatible": False, "detail": label + " is not available."}
+    try:
+        result = subprocess.run(
+            [tool["path"], "-dumpmachine"], capture_output=True, text=True,
+            timeout=6, check=False, encoding="utf-8", errors="replace",
+            env=tool_environment(tool["path"]),
+        )
+        target = (result.stdout or result.stderr or "").strip().splitlines()[0]
+        compatible = result.returncode == 0 and target.lower() == "x86_64-elf"
+        return {
+            "target": target or None,
+            "compatible": compatible,
+            "detail": "Bare-metal x86_64-elf target confirmed." if compatible else "Host compiler target is not the required x86_64-elf ABI.",
+        }
+    except (OSError, subprocess.TimeoutExpired, IndexError) as error:
+        return {"target": None, "compatible": False, "detail": "Could not query compiler target: " + str(error)}
+
+
+
 def toolchain_report(settings: dict) -> dict:
     settings = settings if isinstance(settings, dict) else {}
     tools = {
@@ -383,6 +405,9 @@ def toolchain_report(settings: dict) -> dict:
         "make": probe_tool(settings.get("make"), "make"),
         "qemu": probe_tool(settings.get("qemuBinary"), "qemu-system-x86_64"),
     }
+
+    tools["crossCompiler"]["abi"] = compiler_target_report(tools["crossCompiler"], "C++ cross compiler")
+    tools["cCompiler"]["abi"] = compiler_target_report(tools["cCompiler"], "C cross compiler")
     qemu = tools["qemu"]
     capabilities = qemu_capabilities(qemu["path"]) if qemu["available"] and qemu["path"] else {"accelerators": [], "machineTypes": [], "version": None}
     qemu["capabilities"] = capabilities
@@ -413,6 +438,7 @@ def host_diagnostics(settings: dict | None = None) -> dict:
         "commandPromptPath": shell_path,
         "memory": memory,
         "toolchain": toolchain_report(settings or {})["tools"],
+        "toolchainDetails": {"buildTarget": "x86_64-elf", "qemuCapabilities": toolchain_report(settings or {})["qemuCapabilities"], "windowsHypervisor": toolchain_report(settings or {})["windowsHypervisor"]},
         "note": "Host diagnostics only. Kerno does not allocate host RAM or execute arbitrary commands from the browser."
     }
 
