@@ -528,6 +528,8 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
         platform_id = None
         platform_label = "Not present"
         boot_image_lba = None
+        boot_image_sector_count = None
+        boot_image_bytes = None
         boot_media_type = None
         bootability_reason = "No El Torito boot record was found."
         if boot_catalog_lba is not None:
@@ -545,16 +547,25 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
                     default_entry = catalog[32:64]
                     boot_indicator = default_entry[0] if len(default_entry) == 32 else 0
                     boot_media_type = default_entry[1] if len(default_entry) == 32 else None
+                    boot_image_sector_count = struct.unpack_from("<H", default_entry, 6)[0] if len(default_entry) == 32 else None
                     boot_image_lba = struct.unpack_from("<I", default_entry, 8)[0] if len(default_entry) == 32 else None
-                    if boot_indicator == 0x88 and boot_image_lba is not None and 0 < boot_image_lba < total_sectors:
+                    if boot_image_sector_count is not None:
+                        boot_image_bytes = boot_image_sector_count * 512
+                    boot_range_valid = bool(
+                        boot_image_lba is not None and boot_image_sector_count
+                        and 0 < boot_image_lba < total_sectors
+                        and boot_image_bytes is not None
+                        and boot_image_lba * 2048 + boot_image_bytes <= size
+                    )
+                    if boot_indicator == 0x88 and boot_media_type in (0, 1, 2, 3, 4) and boot_range_valid:
                         bootable_bios = platform_id == 0
                         bootability_reason = (
-                            "Valid El Torito x86 BIOS boot catalog and in-range boot image."
+                            "Valid El Torito x86 BIOS boot catalog, load count and in-range boot image."
                             if bootable_bios else
                             "El Torito default entry is bootable, but its platform is not x86 BIOS."
                         )
                     else:
-                        bootability_reason = "El Torito catalog is valid, but its default entry is not a usable bootable image."
+                        bootability_reason = "El Torito catalog is valid, but its default entry is not a usable in-range bootable image."
                 else:
                     bootability_reason = "El Torito validation-entry checksum is invalid."
             else:
@@ -601,6 +612,8 @@ def inspect_iso_image(image_path: Path, xorriso: str | None = None, cwd: Path | 
         "elToritoPlatform": platform_label,
         "bootCatalogLba": boot_catalog_lba,
         "bootImageLba": boot_image_lba,
+        "bootImageSectorCount512": boot_image_sector_count,
+        "bootImageBytes": boot_image_bytes,
         "bootMediaType": boot_media_type,
         "bootableBios": bootable_bios,
         "bootabilityReason": bootability_reason,
