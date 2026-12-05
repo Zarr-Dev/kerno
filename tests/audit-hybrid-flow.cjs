@@ -12,7 +12,8 @@ assert(html.includes("Kerno Desktop belum dirilis")&&html.includes("Editor sourc
 assert(script.includes('["hub","newProject","settings","app"].includes(name)&&!state.authenticated'),"Protected application screens must require authentication.");
 assert(script.includes("async function handleDemoSignup(event)")&&script.includes("async function handleDemoLogin(event)"),"Local account handlers are missing.");
 assert(script.includes("async function handleQuickAuth(event)")&&script.includes('provider==="azure"')&&script.includes('provider==="github"')&&script.includes('provider==="google"'),"GitHub, Microsoft/Azure and Google OAuth handlers are missing.");
-assert(html.includes("cdn.simpleicons.org/github")&&html.includes("cdn.simpleicons.org/microsoft")&&html.includes("cdn.simpleicons.org/google"),"OAuth provider logos must be loaded from the icon CDN.");
+assert(html.includes("cdn.simpleicons.org/github")&&html.includes('src="./assets/microsoft-logo.webp"')&&html.includes('src="./assets/google-logo.webp"'),"GitHub should retain its CDN logo while supplied Microsoft and Google logos must load from local assets.");
+assert(fs.existsSync("assets/microsoft-logo.webp")&&fs.existsSync("assets/google-logo.webp"),"Supplied Google and Microsoft logo assets must exist.");
 assert(html.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2")&&html.includes("KERNO_SUPABASE_CONFIG"),"Supabase browser SDK and public configuration hook are missing.");
 assert(script.includes("signInWithOAuth")&&script.includes("signInWithPassword")&&script.includes("auth.signUp"),"Supabase OAuth and email authentication paths are incomplete.");
 assert(script.includes("const DB_VERSION = 2")&&script.includes('createIndex("ownerId","ownerId"'),"IndexedDB owner partition migration is missing.");
