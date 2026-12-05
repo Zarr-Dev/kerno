@@ -3,7 +3,7 @@ const html=fs.readFileSync("index.html","utf8");
 const script=fs.readFileSync("script.js","utf8");
 const css=fs.readFileSync("styles.css","utf8");
 function assert(value,message){if(!value)throw new Error(message);}
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const duplicates=[...new Set(ids.filter((id,index)=>ids.indexOf(id)!==index))];
 assert(!duplicates.length,"Duplicate HTML IDs: "+duplicates.join(", "));
 for(const id of ["welcomeScreen","authScreen","hubScreen","appScreen","desktopInstallOverlay","hubProjectGrid","authLoginForm","authSignupForm","desktopInstallLaunchButton"])assert(ids.includes(id),"Missing Hybrid UI element: "+id);
