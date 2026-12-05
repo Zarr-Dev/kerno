@@ -99,7 +99,7 @@ def safe_name(value: object) -> str:
 
 def normalize_project_path(value: object) -> str:
     raw = str(value or "").replace("\\", "/")
-    if not raw or "\x00" in raw or raw.startswith("/") or re.match(r"^[A-Za-z]:", raw):
+    if not raw or "x00" in raw or raw.startswith("/") or re.match(r"^[A-Za-z]:", raw):
         raise ValueError("Project file paths must be relative.")
     path = PurePosixPath(raw)
     if any(part in ("", ".", "..") for part in path.parts):
@@ -180,7 +180,7 @@ def windows_tool_directories() -> list[Path]:
 
 def resolve_executable(value: object, fallback: str) -> str | None:
     candidate = str(value or fallback).strip()
-    if not candidate or any(char in candidate for char in ("\\x00", "\\n", "\\r")):
+    if not candidate or any(char in candidate for char in ("\x00", "\\n", "\\r")):
         return None
     direct = Path(candidate).expanduser()
     if direct.is_file():
@@ -355,8 +355,8 @@ def toolchain_report(settings: dict) -> dict:
     capabilities = qemu_capabilities(qemu["path"]) if qemu["available"] and qemu["path"] else {"accelerators": [], "machineTypes": [], "version": None}
     qemu["capabilities"] = capabilities
     return {
+        **tools,
         "host": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
-        "tools": tools,
         "qemuCapabilities": capabilities,
         "windowsHypervisor": windows_hypervisor_status(),
         "windowsSearchPaths": [str(path) for path in windows_tool_directories()],
@@ -525,7 +525,7 @@ def run_command(argv: list[str], cwd: Path, log: list[str], timeout: int = 45) -
 def verify_elf64_object(path: Path, label: str) -> None:
     import struct
     data = path.read_bytes()
-    if len(data) < 64 or data[:4] != b"\\x7fELF":
+    if len(data) < 64 or data[:4] != b"\x7fELF":
         raise RuntimeError(label + " did not emit an ELF object.")
     if data[4] != 2 or data[5] != 1 or data[6] != 1:
         raise RuntimeError(label + " must emit ELF64 little-endian objects.")
@@ -587,7 +587,7 @@ def verify_multiboot2_header(kernel: Path) -> None:
         raise RuntimeError("Multiboot2 header length is invalid.")
     if (header_magic + architecture + length + checksum) & 0xFFFFFFFF:
         raise RuntimeError("Multiboot2 header checksum is invalid.")
-    if data[offset + length - 8:offset + length] != b"\x00" * 8:
+    if data[offset + length - 8:offset + length] != b"x00" * 8:
         raise RuntimeError("Multiboot2 end tag is missing or invalid.")
 
 
@@ -595,7 +595,7 @@ def verify_elf64_x86_64(kernel: Path) -> dict:
     import struct
 
     data = kernel.read_bytes()
-    if len(data) < 64 or data[:4] != b"\x7fELF":
+    if len(data) < 64 or data[:4] != b"x7fELF":
         raise RuntimeError("Kernel is not a complete ELF image.")
     ident = data[:16]
     if ident[4] != 2 or ident[5] != 1 or ident[6] != 1:
@@ -680,7 +680,7 @@ def verify_iso_image(image_path: Path, xorriso: str, cwd: Path, log: list[str]) 
             if len(descriptor) != 2048 or descriptor[1:6] != b"CD001" or descriptor[6] != 1:
                 continue
             descriptor_type = descriptor[0]
-            if descriptor_type == 0 and descriptor[7:30].rstrip(b" \x00") == b"EL TORITO SPECIFICATION":
+            if descriptor_type == 0 and descriptor[7:30].rstrip(b" x00") == b"EL TORITO SPECIFICATION":
                 boot_catalog_lba = struct.unpack_from("<I", descriptor, 71)[0]
             if descriptor_type == 255:
                 has_terminator = True
