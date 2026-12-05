@@ -864,7 +864,7 @@ def build_project(payload: dict) -> dict:
         c_compiler = executable(settings.get("cCompiler"), "x86_64-elf-gcc")
         linker = executable(settings.get("linker"), "x86_64-elf-ld")
         grub = executable(settings.get("isoBuilder"), "grub-mkrescue")
-        xorriso = shutil.which("xorriso")
+        xorriso = executable(settings.get("xorriso"), "xorriso")
         if not xorriso:
             raise RuntimeError("xorriso was not found. grub-mkrescue requires xorriso to package the ISO.")
         # Reject host-target MinGW/Cygwin GCC even though its machine name starts with x86_64.
@@ -956,7 +956,7 @@ def build_project(payload: dict) -> dict:
             raise RuntimeError("The staged ISO root is missing the kernel or GRUB configuration.")
         health("Stage bootable ISO root", "Kernel and GRUB configuration copied to their required paths.")
         stage("Bootloader compatibility validation")
-        grub_file = shutil.which("grub-file")
+        grub_file = resolve_executable(settings.get("grubFile"), "grub-file")
         if grub_file:
             run_command([grub_file, "--is-x86-multiboot2", str(kernel)], workspace, logs, timeout=10)
             health("GRUB Multiboot2 compatibility", "grub-file confirms an x86 Multiboot2 kernel.")
@@ -1113,7 +1113,7 @@ def start_qemu(payload: dict) -> dict:
     expected_sha256 = str(metadata.get("sha256") or "")
     if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256):
         raise RuntimeError("The ISO artifact does not have a verified SHA-256 record. Rebuild the project with the current Kerno Local Agent.")
-    xorriso = executable("xorriso", "xorriso")
+    xorriso = executable(settings.get("xorriso"), "xorriso")
     verify_iso_image(iso_path, xorriso, LOGS, preflight_log)
     actual_sha256 = sha256_file(iso_path)
     if not hmac.compare_digest(actual_sha256.lower(), expected_sha256.lower()):
