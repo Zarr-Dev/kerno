@@ -180,7 +180,7 @@ def windows_tool_directories() -> list[Path]:
 
 def resolve_executable(value: object, fallback: str) -> str | None:
     candidate = str(value or fallback).strip()
-    if not candidate or any(char in candidate for char in ("\x00", "\\n", "\\r")):
+    if not candidate or any(char in candidate for char in ("\x00", "\n", "\r")):
         return None
     direct = Path(candidate).expanduser()
     if direct.is_file():
@@ -235,15 +235,15 @@ def qemu_capabilities(binary: str) -> dict:
         pass
     try:
         accel = subprocess.run([binary, "-accel", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
-        output = (accel.stdout or "") + "\\n" + (accel.stderr or "")
+        output = (accel.stdout or "") + "\n" + (accel.stderr or "")
         known = ("tcg", "kvm", "whpx", "hvf", "hax", "nvmm")
         report["accelerators"] = [item for item in known if re.search(r"(?<![A-Za-z0-9_])" + item + r"(?![A-Za-z0-9_])", output, re.I)]
     except (OSError, subprocess.TimeoutExpired):
         pass
     try:
         machines = subprocess.run([binary, "-machine", "help"], capture_output=True, text=True, timeout=5, check=False, encoding="utf-8", errors="replace")
-        output = (machines.stdout or "") + "\\n" + (machines.stderr or "")
-        report["machineTypes"] = [item for item in ("q35", "pc") if re.search(r"(?m)^\\s*" + item + r"\\s", output)]
+        output = (machines.stdout or "") + "\n" + (machines.stderr or "")
+        report["machineTypes"] = [item for item in ("q35", "pc") if re.search(r"(?m)^\s*" + item + r"\s", output)]
     except (OSError, subprocess.TimeoutExpired):
         pass
     return report
@@ -261,8 +261,8 @@ def windows_hypervisor_status() -> dict:
             capture_output=True, text=True, timeout=12, check=False,
             encoding="utf-8", errors="replace",
         )
-        output = (result.stdout or "") + "\\n" + (result.stderr or "")
-        match = re.search(r"State\\s*:\\s*(Enabled|Disabled)", output, re.I)
+        output = (result.stdout or "") + "\n" + (result.stderr or "")
+        match = re.search(r"State\s*:\s*(Enabled|Disabled)", output, re.I)
         if match:
             enabled = match.group(1).lower() == "enabled"
             return {"supported": True, "enabled": enabled, "detail": "Windows Hypervisor Platform feature is " + match.group(1).lower() + "."}
@@ -553,9 +553,9 @@ def validate_native_toolchain(nasm: str, cpp_compiler: str, c_compiler: str, lin
         cpp_object = probe / "probe-cpp.o"
         asm_source = probe / "probe.asm"
         asm_object = probe / "probe-asm.o"
-        c_source.write_text("void kerno_c_abi_probe(void) {}\\n", encoding="utf-8")
-        cpp_source.write_text('extern "C" void kerno_cpp_abi_probe() {}\\n', encoding="utf-8")
-        asm_source.write_text("BITS 64\\nSECTION .text\\nGLOBAL kerno_asm_abi_probe\\nkerno_asm_abi_probe:\\n    ret\\n", encoding="utf-8")
+        c_source.write_text("void kerno_c_abi_probe(void) {}\n", encoding="utf-8")
+        cpp_source.write_text('extern "C" void kerno_cpp_abi_probe() {}\n', encoding="utf-8")
+        asm_source.write_text("BITS 64\nSECTION .text\nGLOBAL kerno_asm_abi_probe\nkerno_asm_abi_probe:\n    ret\n", encoding="utf-8")
         common = ["-m64", "-mcmodel=kernel", "-mno-red-zone", "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-fno-pie", "-fno-builtin", "-c"]
         run_command([c_compiler, "-std=c11"] + common + [str(c_source), "-o", str(c_object)], probe, logs, timeout=20)
         run_command([cpp_compiler, "-std=c++20", "-fno-exceptions", "-fno-rtti"] + common + [str(cpp_source), "-o", str(cpp_object)], probe, logs, timeout=20)
