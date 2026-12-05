@@ -17,7 +17,7 @@ assert SPEC and SPEC.loader
 SPEC.loader.exec_module(AGENT)
 
 
-def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0, logical_block_size: int = 2048) -> None:
+def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0, logical_block_size: int = 2048, boot_image_lba: int = 20, boot_sector_count: int = 1) -> None:
     sectors = 22
     image = bytearray(sectors * 2048)
 
@@ -55,8 +55,8 @@ def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0, logical
     default_entry = catalog[32:64]
     default_entry[0] = 0x88 if bootable else 0x00
     default_entry[1] = 0
-    struct.pack_into("<H", default_entry, 6, 1)
-    struct.pack_into("<I", default_entry, 8, 20)
+    struct.pack_into("<H", default_entry, 6, boot_sector_count)
+    struct.pack_into("<I", default_entry, 8, boot_image_lba)
 
     path.write_bytes(image)
 
@@ -342,6 +342,15 @@ class IsoRecognitionTests(unittest.TestCase):
         report = AGENT.inspect_iso_image(self.image)
         self.assertFalse(report["bootableBios"])
         self.assertEqual(report["elToritoPlatform"], "EFI")
+
+    def test_el_torito_boot_image_load_range_must_fit_inside_iso(self):
+        make_iso(self.image, boot_image_lba=21, boot_sector_count=8)
+        report = AGENT.inspect_iso_image(self.image)
+        self.assertTrue(report["elToritoCatalogValid"])
+        self.assertFalse(report["bootableBios"])
+        self.assertIn("in-range bootable image", report["bootabilityReason"])
+        self.assertEqual(report["bootImageLba"], 21)
+        self.assertEqual(report["bootImageSectorCount512"], 8)
 
     def test_invalid_logical_block_size_is_rejected(self):
         make_iso(self.image, logical_block_size=1024)
