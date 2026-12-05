@@ -7,8 +7,8 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const duplicates=[...new Set(ids.filter((id,index)=>ids.indexOf(id)!==index))];
 assert(!duplicates.length,"Duplicate HTML IDs: "+duplicates.join(", "));
 for(const id of ["welcomeScreen","authScreen","hubScreen","appScreen","desktopInstallOverlay","hubProjectGrid","authLoginForm","authSignupForm","desktopInstallLaunchButton","authGithubButton","authMicrosoftButton","authGoogleButton","authProviderHint"])assert(ids.includes(id),"Missing Hybrid UI element: "+id);
-for(const label of ["Project Hub","Masuk","Daftar","Kerno Desktop","Unduh .exe (simulasi)"])assert(html.includes(label),"Missing Hybrid UI label: "+label);
-assert(html.includes("Aksi ini membuka editor browser Kerno")||html.includes("Aksi ini membuka editor browser"),"Desktop simulation disclosure is missing.");
+for(const label of ["Project Hub","Masuk","Daftar","Kerno Desktop","Lihat rilis Desktop","WEB WORKSPACE"])assert(html.includes(label),"Missing Hybrid UI label: "+label);
+assert(html.includes("Kerno Desktop belum dirilis")&&html.includes("Editor source mendalam")&&!html.includes("Unduh .exe (simulasi)"),"Desktop release boundary must be explicit and must not promise a simulated editor.");
 assert(script.includes('["hub","newProject","settings","app"].includes(name)&&!state.authenticated'),"Protected application screens must require authentication.");
 assert(script.includes("async function handleDemoSignup(event)")&&script.includes("async function handleDemoLogin(event)"),"Local account handlers are missing.");
 assert(script.includes("async function handleQuickAuth(event)")&&script.includes('provider==="azure"')&&script.includes('provider==="github"')&&script.includes('provider==="google"'),"GitHub, Microsoft/Azure and Google OAuth handlers are missing.");
@@ -19,8 +19,8 @@ assert(script.includes("const DB_VERSION = 2")&&script.includes('createIndex("ow
 assert(script.includes("async function listOwnedProjects")&&script.includes("project.ownerId")&&script.includes("ownerId:currentOwnerId()"),"Projects must be partitioned by the active account.");
 assert(script.includes("async function deleteLocalProject(id)")&&script.includes("store.delete(id)"),"Per-project local deletion is missing.");
 assert(script.includes('iterations:140000,hash:"SHA-256"'),"Prototype passwords must use salted PBKDF2 hashes.");
-assert(script.includes("async function openProject(skipDesktopPrompt=false)")&&script.includes("showDesktopInstallPrompt(state.project)"),"Opening a project must show the Desktop install gate.");
-assert(script.includes("async function launchBrowserEditorPreview()")&&script.includes("await openProject(true)"),"The simulation action must launch the existing browser editor.");
+assert(script.includes("async function openProject()")&&script.includes("showDesktopInstallPrompt(state.project)"),"Opening a project must show the Desktop install gate.");
+assert(!script.includes("async function launchBrowserEditorPreview")&&!script.includes("openProject(true)")&&!script.includes('show("app")'),"Web actions must never bypass the Desktop-only editor gate.");
 assert(script.includes('state.tabs=[];show("hub");'),"Returning from the editor must return to Project Hub.");
 assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay")&&css.includes("@media(max-width:620px)"),"Hub, modal or responsive styles are missing.");
 const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');
@@ -32,4 +32,4 @@ assert(script.includes('storage.from("kerno-avatars")')&&script.includes("avatar
 assert(script.includes('functions.invoke("kerno-delete-account"')&&script.includes("15*60*1000"),"Secure account deletion integration or recent-login check is missing.");
 assert(script.includes("auth.reauthenticate()")&&script.includes("accountPasswordNonce")&&script.includes("accountEmailNonce"),"Sensitive credential updates must support reauthentication.");
 assert(css.includes(".account-settings")&&css.includes(".account-danger-group"),"Account settings styling is missing.");
-console.log("Hybrid flow audit passed: IDs, auth gate, local password derivation, Project Hub, Desktop modal, editor preview and preserved editor.");
+console.log("Hybrid flow audit passed: IDs, auth gate, local account isolation, Project Hub, Desktop configuration gate and preserved Desktop editor source.");
