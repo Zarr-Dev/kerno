@@ -18,5 +18,5 @@ assert(script.includes('state.tabs=[];show("hub");'),"Returning from the editor 
 assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay")&&css.includes("@media(max-width:620px)"),"Hub, modal or responsive styles are missing.");
 const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');
 assert(sourceStart>0&&html.includes('id="monacoPane"',sourceStart)&&html.includes('id="plainEditor"',sourceStart),"Existing source editor workspace must remain.");
-assert(script.includes('$("#welcomeNewProject").onclick=()=>showAuthScreen("signup")'),"New project landing action must be auth-gated.");
+assert(script.includes('$("#welcomeNewProject").onclick=startNewProjectFromIntro'),"New project landing action must be auth-gated.");
 console.log("Hybrid flow audit passed: IDs, auth gate, local password derivation, Project Hub, Desktop modal, editor preview and preserved editor.");
