@@ -29,6 +29,8 @@ def make_iso(path: Path, *, bootable: bool = True, platform_id: int = 0) -> None
     pvd[40:72] = b"KERNO TEST ISO".ljust(32, b" ")
     struct.pack_into("<I", pvd, 80, sectors)
     struct.pack_into(">I", pvd, 84, sectors)
+    struct.pack_into("<H", pvd, 128, 2048)
+    struct.pack_into(">H", pvd, 130, 2048)
 
     boot_record = memoryview(image)[17 * 2048:18 * 2048]
     boot_record[0] = 0
@@ -102,6 +104,54 @@ class IsoImportApiTests(unittest.TestCase):
             self.assertEqual(response.status, 204)
             self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), self.origin)
             self.assertIn("X-Kerno-Filename", response.headers.get("Access-Control-Allow-Headers", ""))
+
+    def test_data_only_import_does_not_replace_bootable_project_target_after_restart(self):
+        bootable_request = urllib.request.Request(
+            self.url + "/api/v1/iso/import",
+            data=self.image.read_bytes(),
+            headers={
+                "Content-Type": "application/octet-stream",
+                "X-Kerno-Token": AGENT.PAIRING_TOKEN,
+                "X-Kerno-Filename": "working.iso",
+                "X-Kerno-Project-Id": "shared-project",
+                "Origin": self.origin,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(bootable_request, timeout=10) as response:
+            first = json.loads(response.read().decode("utf-8"))
+        bootable_id = first["artifact"]["id"]
+        self.assertTrue(first["report"]["bootableBios"])
+        self.assertEqual(AGENT.PROJECT_ARTIFACTS["shared-project"], bootable_id)
+
+        data_only = Path(self.temp.name) / "data-only.iso"
+        make_iso(data_only, bootable=False)
+        data_request = urllib.request.Request(
+            self.url + "/api/v1/iso/import",
+            data=data_only.read_bytes(),
+            headers={
+                "Content-Type": "application/octet-stream",
+                "X-Kerno-Token": AGENT.PAIRING_TOKEN,
+                "X-Kerno-Filename": "data-only.iso",
+                "X-Kerno-Project-Id": "shared-project",
+                "Origin": self.origin,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(data_request, timeout=10) as response:
+            second = json.loads(response.read().decode("utf-8"))
+        data_only_id = second["artifact"]["id"]
+        self.assertFalse(second["report"]["bootableBios"])
+        self.assertNotEqual(bootable_id, data_only_id)
+        self.assertEqual(AGENT.PROJECT_ARTIFACTS["shared-project"], bootable_id)
+
+        AGENT.ARTIFACTS.clear()
+        AGENT.PROJECT_ARTIFACTS.clear()
+        registry = AGENT.restore_artifact_registry()
+        self.assertEqual(registry["restored"], 2)
+        self.assertIn(data_only_id, AGENT.ARTIFACTS)
+        self.assertIn(bootable_id, AGENT.ARTIFACTS)
+        self.assertEqual(AGENT.PROJECT_ARTIFACTS["shared-project"], bootable_id)
 
     def test_authenticated_iso_stream_is_registered_for_active_project(self):
         body = self.image.read_bytes()
