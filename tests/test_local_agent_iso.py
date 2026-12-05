@@ -206,7 +206,12 @@ class ImportedIsoQemuCommandTests(unittest.TestCase):
         self.image = self.root / "imported-bootable.iso"
         make_iso(self.image)
         self.fake_qemu = self.root / "qemu-fake"
-        self.fake_qemu.write_text("#!/usr/bin/env python3\\nimport time\\ntime.sleep(20)\\n", encoding="utf-8")
+        self.fake_qemu.write_text(chr(10).join([
+            "#!/usr/bin/env python3",
+            "import time",
+            "time.sleep(20)",
+            "",
+        ]), encoding="utf-8")
         self.fake_qemu.chmod(0o755)
         self.project_id = "qemu-import-test"
         self.artifact_id = ("ab" * 16)
