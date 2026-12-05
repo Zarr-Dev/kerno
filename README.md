@@ -4,6 +4,18 @@
 
 Kerno is a website-first operating-system development environment. It combines a kernel source editor, project scaffolding, target and memory configuration, native build orchestration, and QEMU testing through a local execution service.
 
+## Product direction: Kerno Web + Kerno Desktop
+
+The long-term product architecture separates the **Control Plane** from the **Execution Plane** while keeping one Kerno identity:
+
+- **Kerno Web (Control Plane / Project Hub):** account access, project organization, project analysis, activity and project metadata, documentation, import/export, and future collaboration controls.
+- **Kerno Desktop (IDE client):** the primary text editor for C/C++, Assembly, linker scripts and boot configuration; it owns the source-editing workflow and the user-facing build/boot/QEMU experience.
+- **Kerno Local Service (Host Runtime):** a separately installed loopback service that invokes host toolchains and QEMU. It is not an authentication server and its local pairing credential must not be reused as a Kerno account token.
+
+This is a target architecture. The current website still contains the browser workspace and does not yet provide online account authentication or a released desktop editor. The website/editor split will be introduced in stages so existing local projects are not stranded.
+
+For the detailed identity, session, authorization, project metadata and migration design, see [docs/kerno-product-architecture.md](docs/kerno-product-architecture.md).
+
 ## Current product surface
 
 ### Project Hub

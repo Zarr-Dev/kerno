@@ -63,6 +63,9 @@ jobs:
       - name: Audit landing interactions and runtime guards
         run: node tests/audit-landing-runtime.cjs
 
+      - name: Audit recent-history clearing semantics
+        run: node tests/audit-clear-recent.cjs
+
       - name: Audit OS wizard and machine profiles
         run: node tests/audit-machine-wizard.cjs
 

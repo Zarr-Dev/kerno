@@ -92,6 +92,50 @@
           <article class="platform-card"><div class="platform-card-top"><span class="platform-icon">▤</span><span class="platform-index" data-i18n="landing.platform.build.index">03 / BUILD</span></div><h3 data-i18n="landing.platform.build.title">Pipeline build native</h3><p data-i18n="landing.platform.build.body">Jalankan assembler, compiler, dan linker secara lokal; lalu verifikasi ELF64, Multiboot2, ISO9660, dan El Torito sebelum menerima ISO.</p><div class="platform-tags"><span>ELF64</span><span>ISO9660</span><span data-i18n="landing.platform.build.tag.health">Pemeriksaan build</span></div></article>
         </div>
       </section>
+      <section class="landing-section os-gallery-section" id="osGallerySection">
+        <div class="landing-section-heading">
+          <span class="section-kicker" data-i18n="landing.design.kicker">INSPIRASI ANTARMUKA OS</span>
+          <h2 data-i18n="landing.design.title">Jelajahi desain desktop sistem operasi klasik.</h2>
+          <p data-i18n="landing.design.body">Galeri visual singkat dari referensi antarmuka desktop lintas era. Amati sistem jendela, pengelola berkas, utilitas, serta pola interaksi desktop.</p>
+        </div>
+        <div class="os-gallery-grid">
+          <figure class="os-gallery-card">
+            <div class="os-gallery-image"><img src="assets/os-inspiration-risc-os.webp" alt="Desktop RISC OS 3.11 dengan ikon aplikasi, beberapa jendela utilitas, palet warna dan kalkulator." width="810" height="628" loading="lazy" decoding="async"></div>
+            <figcaption>
+              <div class="os-gallery-caption-heading"><strong data-i18n="landing.design.riscos.title">RISC OS 3.11</strong><span data-i18n="landing.design.riscos.meta">Desktop klasik · 1992</span></div>
+              <p data-i18n="landing.design.riscos.body">Desktop ringkas dengan ikon aplikasi, jendela utilitas yang bertumpuk, palet warna, dan perangkat bawaan.</p>
+            </figcaption>
+          </figure>
+          <figure class="os-gallery-card">
+            <div class="os-gallery-image"><img src="assets/os-inspiration-workstation.webp" alt="Lingkungan desktop klasik dengan pengelola berkas, pengaturan jaringan, dan beberapa jendela aplikasi." width="400" height="300" loading="lazy" decoding="async"></div>
+            <figcaption>
+              <div class="os-gallery-caption-heading"><strong data-i18n="landing.design.workstation.title">Desktop workstation klasik</strong><span data-i18n="landing.design.workstation.meta">Lingkungan multi-jendela</span></div>
+              <p data-i18n="landing.design.workstation.body">Referensi ruang kerja yang lebih padat dengan pengelola berkas, konfigurasi jaringan, dan beberapa jendela utilitas.</p>
+            </figcaption>
+          </figure>
+        </div>
+        <p class="os-gallery-note" data-i18n="landing.design.note">Hanya referensi visual — gambar ini bukan template Kerno yang dapat di-boot atau citra sistem operasi.</p>
+      </section>
+      <section class="landing-section platform-direction-section" id="platformDirectionSection">
+        <div class="landing-section-heading">
+          <span class="section-kicker" data-i18n="landing.direction.kicker">ARAH ARSITEKTUR PRODUK</span>
+          <h2><span data-i18n="landing.direction.title">Satu identitas Kerno,</span> <em data-i18n="landing.direction.accent">dua aplikasi dengan fokus berbeda.</em></h2>
+          <p data-i18n="landing.direction.body">Arah jangka panjang Kerno memisahkan pengelolaan proyek dari rekayasa sistem operasi native, tetapi tetap memakai satu akun dan identitas proyek.</p>
+        </div>
+        <div class="direction-grid">
+          <article class="direction-card direction-card-web">
+            <div class="direction-card-top"><span class="direction-card-symbol">⌂</span><span class="platform-index" data-i18n="landing.direction.web.index">01 / CONTROL PLANE</span></div>
+            <h3 data-i18n="landing.direction.web.title">Kerno Web · Project Hub</h3>
+            <p data-i18n="landing.direction.web.body">Akses akun, organisasi proyek, analisis proyek, aktivitas, dokumentasi, serta impor/ekspor. Website mengatur pekerjaan dan bukan tempat utama penyuntingan kode.</p>
+          </article>
+          <article class="direction-card direction-card-desktop">
+            <div class="direction-card-top"><span class="direction-card-symbol">⌘</span><span class="platform-index" data-i18n="landing.direction.desktop.index">02 / DESKTOP CLIENT</span></div>
+            <h3 data-i18n="landing.direction.desktop.title">Kerno Desktop · IDE</h3>
+            <p data-i18n="landing.direction.desktop.body">Editor khusus untuk C/C++, Assembly, dan konfigurasi boot, termasuk build native, pembuatan ISO, serta alur QEMU melalui runtime lokal.</p>
+          </article>
+        </div>
+        <p class="direction-note" data-i18n="landing.direction.note">Ini adalah arsitektur tujuan, bukan klaim bahwa aplikasi desktop atau autentikasi online sudah tersedia. Workspace browser saat ini tetap dipertahankan selama masa transisi.</p>
+      </section>
       <section class="landing-section workflow-section" id="workflowSection">
         <div class="workflow-copy"><span class="section-kicker" data-i18n="landing.workflow.kicker">DARI BERKAS PERTAMA HINGGA BOOT PERTAMA</span><h2 data-i18n="landing.workflow.title">Alur yang jelas untuk rekayasa kernel.</h2><p data-i18n="landing.workflow.body">Siapkan komputer host, buat proyek kernel, validasi citra boot, lalu periksa proses eksekusinya di QEMU.</p><button class="workflow-link-button" id="workflowTutorialButton" type="button"><span data-i18n="landing.workflow.cta">Buka panduan langkah demi langkah</span> <span aria-hidden="true">→</span></button></div>
         <div class="workflow-steps" aria-label="Alur pengembangan Kerno">

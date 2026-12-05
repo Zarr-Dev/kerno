@@ -112,6 +112,27 @@ const UI_COPY = {
     "landing.platform.build.title": "Native build pipeline",
     "landing.platform.build.body": "Assemble, compile and link locally, then validate ELF64, Multiboot2, ISO9660 and El Torito before accepting an ISO.",
     "landing.platform.build.tag.health": "Build checks",
+    "landing.design.kicker": "OS INTERFACE INSPIRATION",
+    "landing.design.title": "Explore classic operating-system desktops.",
+    "landing.design.body": "A small visual gallery of real desktop-era interface references. Use them to explore window systems, file managers, utilities and desktop interaction patterns.",
+    "landing.design.riscos.title": "RISC OS 3.11",
+    "landing.design.riscos.meta": "Classic desktop · 1992",
+    "landing.design.riscos.body": "A compact desktop with application icons, overlapping utility windows, a palette and built-in tools.",
+    "landing.design.workstation.title": "Classic workstation desktop",
+    "landing.design.workstation.meta": "Multi-window environment",
+    "landing.design.workstation.body": "A denser workspace reference with file management, network configuration and several utility windows.",
+    "landing.design.note": "Visual references only — these screenshots are not bootable Kerno templates or operating-system images.",
+    "landing.direction.kicker": "PRODUCT ARCHITECTURE DIRECTION",
+    "landing.direction.title": "One Kerno identity,",
+    "landing.direction.accent": "two focused clients.",
+    "landing.direction.body": "The long-term product separates project management from native operating-system engineering while keeping one account and project identity.",
+    "landing.direction.web.index": "01 / CONTROL PLANE",
+    "landing.direction.web.title": "Kerno Web · Project Hub",
+    "landing.direction.web.body": "Account access, project organization, project analysis, activity, documentation, and import/export. The website coordinates work rather than becoming the primary code editor.",
+    "landing.direction.desktop.index": "02 / DESKTOP CLIENT",
+    "landing.direction.desktop.title": "Kerno Desktop · IDE",
+    "landing.direction.desktop.body": "The dedicated editor for C/C++, Assembly and boot configuration, with native builds, ISO creation and QEMU workflows through the local runtime.",
+    "landing.direction.note": "This is the target architecture, not a claim that the desktop app or online authentication is already available. The current browser workspace remains in place during the transition.",
     "landing.workflow.kicker": "FROM FIRST FILE TO FIRST BOOT",
     "landing.workflow.title": "A clear path through kernel engineering.",
     "landing.workflow.body": "Prepare the host, create the kernel project, validate the boot image, then inspect its execution in QEMU.",
@@ -382,6 +403,27 @@ const UI_COPY = {
     "landing.platform.build.title": "Pipeline build native",
     "landing.platform.build.body": "Jalankan assembler, compiler, dan linker secara lokal; lalu verifikasi ELF64, Multiboot2, ISO9660, dan El Torito sebelum menerima ISO.",
     "landing.platform.build.tag.health": "Pemeriksaan build",
+    "landing.design.kicker": "INSPIRASI ANTARMUKA OS",
+    "landing.design.title": "Jelajahi desain desktop sistem operasi klasik.",
+    "landing.design.body": "Galeri visual singkat dari referensi antarmuka desktop lintas era. Amati sistem jendela, pengelola berkas, utilitas, serta pola interaksi desktop.",
+    "landing.design.riscos.title": "RISC OS 3.11",
+    "landing.design.riscos.meta": "Desktop klasik · 1992",
+    "landing.design.riscos.body": "Desktop ringkas dengan ikon aplikasi, jendela utilitas yang bertumpuk, palet warna, dan perangkat bawaan.",
+    "landing.design.workstation.title": "Desktop workstation klasik",
+    "landing.design.workstation.meta": "Lingkungan multi-jendela",
+    "landing.design.workstation.body": "Referensi ruang kerja yang lebih padat dengan pengelola berkas, konfigurasi jaringan, dan beberapa jendela utilitas.",
+    "landing.design.note": "Hanya referensi visual — gambar ini bukan template Kerno yang dapat di-boot atau citra sistem operasi.",
+    "landing.direction.kicker": "ARAH ARSITEKTUR PRODUK",
+    "landing.direction.title": "Satu identitas Kerno,",
+    "landing.direction.accent": "dua aplikasi dengan fokus berbeda.",
+    "landing.direction.body": "Arah jangka panjang Kerno memisahkan pengelolaan proyek dari rekayasa sistem operasi native, tetapi tetap memakai satu akun dan identitas proyek.",
+    "landing.direction.web.index": "01 / CONTROL PLANE",
+    "landing.direction.web.title": "Kerno Web · Project Hub",
+    "landing.direction.web.body": "Akses akun, organisasi proyek, analisis proyek, aktivitas, dokumentasi, serta impor/ekspor. Website mengatur pekerjaan dan bukan tempat utama penyuntingan kode.",
+    "landing.direction.desktop.index": "02 / DESKTOP CLIENT",
+    "landing.direction.desktop.title": "Kerno Desktop · IDE",
+    "landing.direction.desktop.body": "Editor khusus untuk C/C++, Assembly, dan konfigurasi boot, termasuk build native, pembuatan ISO, serta alur QEMU melalui runtime lokal.",
+    "landing.direction.note": "Ini adalah arsitektur tujuan, bukan klaim bahwa aplikasi desktop atau autentikasi online sudah tersedia. Workspace browser saat ini tetap dipertahankan selama masa transisi.",
     "landing.workflow.kicker": "DARI BERKAS PERTAMA HINGGA BOOT PERTAMA",
     "landing.workflow.title": "Alur yang jelas untuk rekayasa kernel.",
     "landing.workflow.body": "Siapkan komputer host, buat proyek kernel, validasi citra boot, lalu periksa proses eksekusinya di QEMU.",
@@ -991,6 +1033,32 @@ async function handleTutorialAction(action){
 }
 
 function emptyRecent(){const d=document.createElement("div");d.className="recent-empty";d.innerHTML="<span>⌁</span><div><strong></strong><p></p></div>";$("strong",d).textContent=tr("noRecent");$("p",d).textContent=tr("noRecentDesc");return d;}
+async function clearRecentHistory(){
+  const button=$("#clearRecentButton");
+  if(!button||button.disabled)return;
+  if(!database){notify("History not cleared","Browser storage is not ready. Reload Kerno and try again.");return;}
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  try{
+    if(state.settings.confirmDestructive&&!await confirmInApp(
+      "This hides every project from the recent list. Project files remain stored in this browser and are not deleted.",
+      "Clear all recent history?"
+    ))return;
+    const [projects,hidden]=await Promise.all([all("projects"),get("meta","hiddenRecent")]);
+    const previousIds=hidden&&Array.isArray(hidden.value)?hidden.value:[];
+    const allIds=[...new Set([...previousIds,...projects.map(project=>project.id)])];
+    await put("meta",{key:"hiddenRecent",value:allIds,updatedAt:Date.now()});
+    await refreshRecent();
+    notify("Recent history cleared",projects.length
+      ?projects.length+" project(s) hidden. Project files were not deleted."
+      :"There were no saved projects in the recent history.");
+  }catch(error){
+    notify("Could not clear history",error&&error.message?error.message:"Browser storage is unavailable.");
+  }finally{
+    button.disabled=false;
+    button.removeAttribute("aria-busy");
+  }
+}
 async function refreshRecent(){try{const hidden=await get("meta","hiddenRecent");const hiddenIds=new Set(hidden&&hidden.value||[]);state.recent=(await all("projects")).filter(p=>!hiddenIds.has(p.id)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,12);}catch(_){state.recent=[];}const host=$("#recentProjects");host.innerHTML="";if(!state.recent.length){host.append(emptyRecent());return;}state.recent.forEach(p=>{const b=document.createElement("button");b.className="recent-item";b.innerHTML='<span class="recent-icon">K</span><span class="recent-copy"><strong></strong><small></small></span><span class="recent-open">OPEN →</span>';$("strong",b).textContent=p.name;$("small",b).textContent=(p.config.architecture||"unknown")+" · "+Object.keys(p.files).length+" files · "+new Date(p.updatedAt).toLocaleDateString();b.onclick=()=>loadProject(p.id);host.append(b);});}
 function configFor(name){const s=state.settings;return {
   name:name,architecture:s.defaultArchitecture,firmware:s.defaultFirmware,bootloader:s.defaultBootloader,
@@ -3289,7 +3357,7 @@ $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#w
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
 $("#createProjectButton").onclick=createProject;
 $("#backFromSettings").onclick=()=>show(state.settingsReturn);$("#saveSettingsButton").onclick=applySettings;
-$("#clearRecentButton").onclick=async()=>{if(state.settings.confirmDestructive&&!await confirmInApp("Saved projects will remain available in browser storage.","Clear recent project list?"))return;await put("meta",{key:"hiddenRecent",value:state.recent.map(p=>p.id)});await refreshRecent();};
+$("#clearRecentButton").onclick=clearRecentHistory;
 $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await loadArchive(f);}catch(err){state.project=null;show("welcome");notify("Project load failed",err.message);}};
 $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;disposeEditors();state.activeFile=null;state.tabs=[];$("#plainEditor").style.display="none";const name=files[0].webkitRelativePath.split("/")[0]||"Imported OS";state.project={id:makeId(),name,config:configFor(name),files:{},createdAt:Date.now(),updatedAt:Date.now()};await importMany(files,true);if(Object.keys(state.project.files).length){await saveProject(true);await openProject();}else{state.project=null;notify("No supported source files found");}};
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
