@@ -245,7 +245,7 @@ def probe_tool(value: object, fallback: str) -> dict:
         try:
             result = subprocess.run(
                 [found, flag], capture_output=True, text=True,
-                timeout=4, check=False, encoding="utf-8", errors="replace"
+                timeout=4, check=False, encoding="utf-8", errors="replace", env=tool_environment(found)
             )
             output = (result.stdout or result.stderr or "").strip()
             if output:
