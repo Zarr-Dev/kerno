@@ -67,10 +67,10 @@ jobs:
       - name: Audit landing interactions and runtime guards
         run: node tests/audit-landing-runtime.cjs
 
-      - name: Audit Hybrid authentication, Project Hub and Desktop gate
+      - name: Audit Hybrid authentication, Project Hub and browser IDE access
         run: node tests/audit-hybrid-flow.cjs
 
-      - name: Audit real Auth lifecycle and Desktop-only editor gate
+      - name: Audit real Auth lifecycle and browser IDE access
         run: node tests/audit-auth-lifecycle.cjs
 
       - name: Audit recent-history clearing semantics
