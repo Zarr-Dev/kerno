@@ -21,8 +21,8 @@ assert(script.includes("const DB_VERSION = 2")&&script.includes('createIndex("ow
 assert(script.includes("async function listOwnedProjects")&&script.includes("project.ownerId")&&script.includes("ownerId:currentOwnerId()"),"Projects must be partitioned by the active account.");
 assert(script.includes("async function deleteLocalProject(id)")&&script.includes("store.delete(id)"),"Per-project local deletion is missing.");
 assert(script.includes('iterations:140000,hash:"SHA-256"'),"Prototype passwords must use salted PBKDF2 hashes.");
-assert(script.includes("async function openProject()")&&script.includes("showDesktopInstallPrompt(state.project)"),"Opening a project must show the Desktop install gate.");
-assert(!script.includes("async function launchBrowserEditorPreview")&&!script.includes("openProject(true)")&&!script.includes('show("app")'),"Web actions must never bypass the Desktop-only editor gate.");
+assert(script.includes("async function openProject()")&&script.includes('show("app")')&&!script.includes("showDesktopInstallPrompt(state.project)"),"Opening a project must enter the authenticated browser IDE.");
+assert(!script.includes("async function launchBrowserEditorPreview")&&!script.includes("openProject(true)"),"Do not add a simulated editor preview or bypass the authenticated project-opening flow.");
 assert(script.includes('state.tabs=[];show("hub");'),"Returning from the editor must return to Project Hub.");
 assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay")&&css.includes("@media(max-width:620px)"),"Hub, modal or responsive styles are missing.");
 const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');

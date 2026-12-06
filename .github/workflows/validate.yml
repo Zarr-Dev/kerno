@@ -31,6 +31,7 @@ jobs:
         run: |
           node --check script.js
           node --check local-agent.js
+          node --check ide-workbench.js
           node --input-type=module --check < novnc-client.js
 
       - name: Validate local service Python
@@ -60,13 +61,16 @@ jobs:
       - name: Audit editor loading and diagnostics
         run: node tests/audit-editor.cjs
 
+      - name: Audit integrated IDE workbench
+        run: node tests/audit-workbench.cjs
+
       - name: Audit landing interactions and runtime guards
         run: node tests/audit-landing-runtime.cjs
 
-      - name: Audit Hybrid authentication, Project Hub and Desktop gate
+      - name: Audit Hybrid authentication, Project Hub and browser IDE access
         run: node tests/audit-hybrid-flow.cjs
 
-      - name: Audit real Auth lifecycle and Desktop-only editor gate
+      - name: Audit real Auth lifecycle and browser IDE access
         run: node tests/audit-auth-lifecycle.cjs
 
       - name: Audit recent-history clearing semantics

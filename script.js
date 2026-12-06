@@ -1799,7 +1799,19 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}
+async function openProject(){
+  if(!state.authenticated){showAuthScreen("login");return;}
+  if(!state.project){notify("Project tidak tersedia","Pilih atau buat workspace terlebih dahulu.","error");show("hub");return;}
+  closeDesktopInstallPrompt();
+  const paths=Object.keys(state.project.files||{});
+  state.tabs=(state.tabs||[]).filter(path=>Object.prototype.hasOwnProperty.call(state.project.files,path));
+  if(!state.activeFile||!Object.prototype.hasOwnProperty.call(state.project.files,state.activeFile))state.activeFile=state.tabs.find(path=>state.project.files[path]!==undefined)||paths[0]||null;
+  if(state.activeFile&&!state.tabs.includes(state.activeFile))state.tabs.push(state.activeFile);
+  show("app");
+  updateProjectHeader();renderTree();renderTabs();renderEditor();renderMachine();
+  switchWorkspace("source");
+  if(state.activeFile)initMonaco();
+}
 async function loadProject(id){
   try{
     if(!currentOwnerId())throw Error("Masuk ke akun Kerno terlebih dahulu.");
@@ -3217,7 +3229,7 @@ function renderBuild(){
   set("buildSourceCount",Object.keys(state.project.files||{}).length+" files");
 }
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
-function switchWorkspace(name){["source","machine","tools","build"].forEach(x=>{const view=$("#"+x+"Workspace");if(view)view.classList.toggle("hidden",x!==name);});$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="tools"){renderToolsWorkspace();detectLocalService();}if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
+function switchWorkspace(name){if(window.KernoWorkbenchMove)window.KernoWorkbenchMove(name);["source","machine","tools","build"].forEach(x=>{const view=$("#"+x+"Workspace");if(view)view.classList.toggle("hidden",x!==name);});$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="tools"){renderToolsWorkspace();detectLocalService();}if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
 function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
 function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
 async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
