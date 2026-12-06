@@ -197,15 +197,15 @@
         <form id="authSignupForm" class="auth-form hidden">
           <label for="authSignupName">Nama tampilan</label><input id="authSignupName" type="text" autocomplete="name" maxlength="48" required placeholder="Nama kamu">
           <label for="authSignupEmail">Alamat email</label><input id="authSignupEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com" aria-describedby="authSignupEmailHint"><small class="auth-input-hint" id="authSignupEmailHint">Email digunakan untuk identitas akun dan pemulihan akses.</small>
-          <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Minimal 8 karakter">
-          <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Ketik ulang kata sandi">
+          <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
+          <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi (12+ karakter)">
           <button class="primary-button auth-submit auth-submit-signup" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span><span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
         </form>
         <form id="authRecoveryForm" class="auth-form hidden">
           <p class="auth-recovery-copy">Buat kata sandi baru untuk melanjutkan ke Project Hub.</p>
-          <label for="authRecoveryPassword">Kata sandi baru</label><input id="authRecoveryPassword" type="password" autocomplete="new-password" required minlength="10" placeholder="Minimal 10 karakter">
-          <label for="authRecoveryConfirm">Ulangi kata sandi baru</label><input id="authRecoveryConfirm" type="password" autocomplete="new-password" required minlength="10" placeholder="Ketik ulang kata sandi">
+          <label for="authRecoveryPassword">Kata sandi baru</label><input id="authRecoveryPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
+          <label for="authRecoveryConfirm">Ulangi kata sandi baru</label><input id="authRecoveryConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi (12+ karakter)">
           <button class="primary-button auth-submit" type="submit">Simpan kata sandi baru <span>→</span></button>
           <p class="auth-form-foot"><button type="button" id="authRecoveryBackLogin">Kembali ke login</button></p>
         </form>
