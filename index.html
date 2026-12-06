@@ -170,20 +170,16 @@
 
   <main class="screen auth-screen hidden" id="authScreen">
     <header class="auth-topbar">
-      <button class="brand-lockup auth-brand-button" id="authBackIntroButton" type="button" aria-label="Kembali ke pengenalan Kerno"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small>HYBRID PLATFORM</small></span></button>
-      <span class="auth-top-note">SECURE ACCOUNT <i></i> SUPABASE AUTH</span>
+      <button class="brand-lockup auth-brand-button" id="authBackIntroButton" type="button" aria-label="Kembali ke pengenalan Kerno"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small>OS DEVELOPMENT</small></span></button>
+      <span class="auth-top-note">KERNO ACCOUNT</span>
     </header>
     <section class="auth-layout">
       <div class="auth-story">
-        <span class="section-kicker">ONE KERNO WORKSPACE</span>
-        <h1>Semua proyek OS-mu, <em>terorganisasi.</em></h1>
-        <p>Kelola proyek sistem operasi dari Kerno Web. Saat siap mengembangkan kernel, lanjutkan melalui Kerno Desktop dan Local Runtime.</p>
-        <div class="auth-flow-visual" aria-label="Alur kerja Kerno">
-          <div class="auth-flow-node"><span>01</span><strong>Project Hub</strong><small>Kelola proyek</small></div><b>→</b>
-          <div class="auth-flow-node active"><span>02</span><strong>Kerno Desktop</strong><small>Native IDE</small></div><b>→</b>
-          <div class="auth-flow-node"><span>03</span><strong>Local Runtime</strong><small>Build &amp; QEMU</small></div>
-        </div>
-        <div class="auth-local-note" id="authModeNote"><span aria-hidden="true">i</span><p><strong id="authModeNoteHeading">Penyimpanan lokal</strong><span id="authModeNoteBody">Identitas akun dipisahkan dari source code. Proyek tetap tersimpan di perangkat ini.</span></p></div>
+        <div class="auth-identity-mark" aria-hidden="true">K</div>
+        <span class="section-kicker">KERNO · OS DEVELOPMENT ENVIRONMENT</span>
+        <h1>Rancang. Bangun. <em>Boot.</em></h1>
+        <p>Satu identitas untuk mengelola proyek sistem operasi, konfigurasi, dan aktivitas pengembanganmu di Kerno.</p>
+        <div class="auth-identity-line" aria-label="Kerno platform"><span>PROJECT HUB</span><span>DESKTOP IDE</span><span>LOCAL RUNTIME</span></div>
       </div>
       <section class="auth-card" aria-labelledby="authHeading">
         <div class="auth-card-heading"><span class="section-kicker">KERNO ACCOUNT</span><h2 id="authHeading">Selamat datang kembali</h2><p id="authSubheading">Masuk untuk membuka Project Hub.</p></div>
@@ -214,15 +210,21 @@
           <p class="auth-form-foot"><button type="button" id="authRecoveryBackLogin">Kembali ke login</button></p>
         </form>
         <section class="auth-consent-panel" aria-label="Persetujuan akun dan privasi">
-          <label class="auth-consent-row" for="authLegalConsent">
-            <input id="authLegalConsent" type="checkbox">
-            <span><strong>Saya menyetujui <a href="./terms.html" target="_blank" rel="noopener">Syarat Penggunaan</a> dan <a href="./privacy.html" target="_blank" rel="noopener">Pemberitahuan Privasi</a> Kerno.</strong><small>Wajib untuk membuat akun atau melanjutkan dengan GitHub/Google. Tidak diperlukan untuk login email ke akun yang sudah ada.</small></span>
-          </label>
+          <div class="auth-consent-required">
+            <div class="auth-consent-check">
+              <input id="authLegalConsent" type="checkbox" aria-describedby="authLegalDescription">
+              <label for="authLegalConsent">Saya telah membaca dan menyetujui aturan penggunaan serta Pemberitahuan Privasi Kerno.</label>
+            </div>
+            <div class="auth-consent-documents">
+              <a href="./terms.html" target="_blank" rel="noopener noreferrer">Baca Syarat &amp; Ketentuan Kerno <span aria-hidden="true">↗</span></a>
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Baca Pemberitahuan Privasi <span aria-hidden="true">↗</span></a>
+            </div>
+            <p class="auth-consent-note" id="authLegalDescription">Persetujuan wajib untuk membuat akun atau menggunakan Google/GitHub. Login email ke akun yang sudah ada tidak memerlukannya.</p>
+          </div>
           <label class="auth-consent-row auth-consent-optional" for="authAnalyticsOptIn">
             <input id="authAnalyticsOptIn" type="checkbox">
-            <span><strong>Izinkan analitik penggunaan dasar (opsional).</strong><small>Hanya untuk memahami penggunaan dan memperbaiki Kerno. Tidak mencakup source code, file proyek, kata sandi, token, atau data repositori. Fitur pengiriman analitik belum aktif.</small></span>
+            <span><strong>Izinkan analitik penggunaan dasar (opsional).</strong><small>Preferensi ini dapat diubah. Pengiriman analitik belum aktif; source code, kata sandi, token, dan file proyek tidak termasuk.</small></span>
           </label>
-          <p class="auth-consent-note">GitHub hanya meminta izin profil dan email. Google hanya meminta OpenID, email, dan profil. Kerno tidak meminta akses repositori, Gmail, Drive, kontak, atau file pribadi.</p>
         </section>
         <div class="auth-social-divider"><span>ATAU LANJUTKAN DENGAN</span></div>
         <div class="auth-social-stack" aria-label="Login cepat dengan penyedia akun">
@@ -237,8 +239,8 @@
         <p class="auth-provider-hint" id="authProviderHint">Login sosial siap dihubungkan melalui Supabase Auth setelah konfigurasi project tersedia.</p>
         <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
         <p class="auth-security-note" id="authSecurityNote">Identitas dan sesi ditangani Supabase. Proyek dan source code disimpan lokal di perangkat. Kerno tidak menerima kata sandi penyedia OAuth.</p>
-        <nav class="auth-legal-links" aria-label="Dokumen hukum"><a href="./terms.html" target="_blank" rel="noopener">Syarat Penggunaan</a><span>·</span><a href="./privacy.html" target="_blank" rel="noopener">Privasi</a></nav>
-        <p class="auth-local-callback-note hidden" id="authLocalCallbackNote" role="note">Pengujian lokal: server di localhost harus tetap aktif sampai sesi selesai. Jika callback menolak koneksi, jalankan ulang server lalu mulai login baru dari halaman Kerno. Untuk login tanpa server lokal, buka <a href="https://kernomus.vercel.app" target="_blank" rel="noopener noreferrer">Kerno Web produksi</a> dan mulai autentikasi dari sana.</p>
+        
+        <p class="auth-local-callback-note hidden" id="authLocalCallbackNote" role="note">Login sosial dari localhost akan dilanjutkan di Kerno Web produksi agar verifikasi sesi tetap berada pada domain yang sama.</p>
       </section>
     </section>
   </main>

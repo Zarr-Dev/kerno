@@ -3867,6 +3867,15 @@ function showAuthScreen(mode="login"){
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
+function redirectLocalAuthToHosted({mode="login",provider="",action=""}={}){
+  if(!["localhost","127.0.0.1"].includes(window.location.hostname))return false;
+  const hostedUrl=new URL("https://kernomus.vercel.app/");
+  hostedUrl.searchParams.set("kerno_auth_mode",mode==="signup"?"signup":"login");
+  if(provider)hostedUrl.searchParams.set("kerno_auth_provider",provider);
+  if(action)hostedUrl.searchParams.set("kerno_auth_action",action);
+  window.location.assign(hostedUrl.toString());
+  return true;
+}
 function showPasswordRecoveryForm(){
   state.authMode="recovery";$(".auth-card").classList.add("is-recovery");show("auth");
   $("#authLoginForm").classList.add("hidden");$("#authSignupForm").classList.add("hidden");$("#authRecoveryForm").classList.remove("hidden");
@@ -3877,9 +3886,11 @@ function showPasswordRecoveryForm(){
   requestAnimationFrame(()=>$("#authRecoveryPassword").focus({preventScroll:true}));
 }
 async function requestKernoPasswordReset(){
-  const email=$("#authLoginEmail").value.trim().toLowerCase(),client=getSupabaseClient();
-  const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+  const email=$("#authLoginEmail").value.trim().toLowerCase();
+  const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if(!validEmail){setAuthFeedback("Masukkan email akun terlebih dahulu.",true);$("#authLoginEmail").focus();return;}
+  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"password_recovery"}))return;
+  const client=getSupabaseClient();
   if(!client){setAuthFeedback("Layanan pemulihan tidak tersedia. Periksa koneksi dan konfigurasi Supabase.",true);return;}
   const button=$("#authForgotPasswordButton");button.disabled=true;
   try{
@@ -3888,6 +3899,33 @@ async function requestKernoPasswordReset(){
     setAuthFeedback("Permintaan pemulihan dikirim. Periksa kotak masuk dan folder spam email tersebut.");
   }catch(error){setAuthFeedback(error.message||"Email pemulihan gagal dikirim.",true);}
   finally{button.disabled=false;}
+}
+function consumeHostedOAuthHandoff(){
+  if(state.authenticated)return false;
+  const url=new URL(window.location.href);
+  const provider=url.searchParams.get("kerno_auth_provider");
+  const action=url.searchParams.get("kerno_auth_action");
+  const validProvider=["google","github"].includes(provider);
+  const validAction=["email_signup","password_recovery"].includes(action);
+  if(!validProvider&&!validAction)return false;
+  const mode=url.searchParams.get("kerno_auth_mode")==="signup"||action==="email_signup"?"signup":"login";
+  url.searchParams.delete("kerno_auth_provider");
+  url.searchParams.delete("kerno_auth_mode");
+  url.searchParams.delete("kerno_auth_action");
+  window.history.replaceState({},document.title,url.pathname+(url.search?url.search:"")+(url.hash||""));
+  showAuthScreen(mode);
+  if(validProvider){
+    const targetButton=$(provider==="google"?"#authGoogleButton":"#authGithubButton");
+    if(targetButton)targetButton.classList.add("auth-social-target");
+    const providerLabel=provider==="google"?"Google":"GitHub";
+    setAuthFeedback("Kerno akan menyelesaikan login di domain produksi agar verifikasi PKCE tidak terputus. Centang persetujuan Syarat & Ketentuan dan Privasi, lalu tekan tombol "+providerLabel+".");
+  }else if(action==="email_signup"){
+    setAuthFeedback("Pendaftaran email dilanjutkan di domain produksi. Masukkan kembali nama, email, dan kata sandi di halaman ini. Tidak ada data pribadi yang dipindahkan lewat URL.");
+  }else if(action==="password_recovery"){
+    $("#authForgotPasswordButton")?.classList.add("auth-social-target");
+    setAuthFeedback("Pemulihan akun dilanjutkan di domain produksi. Masukkan kembali email akun, lalu tekan Lupa kata sandi?.");
+  }
+  return true;
 }
 async function handlePasswordRecovery(event){
   event.preventDefault();
@@ -3991,13 +4029,14 @@ async function handleQuickAuth(event){
   const button=event.currentTarget;
   const provider=button.dataset.oauthProvider;
   const providerLabel=KERNO_OAUTH_PROVIDERS.find(item=>item.key===provider)?.label||provider;
-  const client=getSupabaseClient();
   const consent=readKernoLegalConsent();
   if(!consent){
     setAuthFeedback("Untuk membuat akun atau menggunakan login sosial, setujui Syarat Penggunaan dan Pemberitahuan Privasi Kerno terlebih dahulu.",true);
     $("#authLegalConsent")?.focus();
     return;
   }
+  if(redirectLocalAuthToHosted({mode:state.authMode==="signup"?"signup":"login",provider}))return;
+  const client=getSupabaseClient();
   if(!client){
     setAuthFeedback(hasSupabaseConfig()
       ?"Supabase belum siap. Periksa Project URL, Publishable/anon key, dan pemuatan SDK."
@@ -4055,6 +4094,7 @@ async function handleDemoSignup(event){
     $("#authLegalConsent")?.focus();
     return;
   }
+  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"signup",action:"email_signup"}))return;
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
@@ -4340,6 +4380,6 @@ function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.sele
 async function exportAllProjects(){const projects=await listOwnedProjects();if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files||{}).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files||{}},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(!currentOwnerId()){notify("Masuk ke akun untuk menghapus proyek.");return;}if(state.settings.confirmDestructive&&!await confirmInApp("Ini menghapus permanen proyek milik akun aktif dari browser ini. Akun lain tidak terpengaruh.","Hapus semua proyek lokal akun ini?"))return;const count=await deleteOwnedProjects();state.project=null;state.hubProjects=[];state.recent=[];renderRecent();if(state.authenticated){show("hub");await renderProjectHub();}notify("Local project storage cleared",count+" project(s) deleted from this device.");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await listOwnedProjects()).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();const supabaseConfigured=await initSupabaseAuth();if(!supabaseConfigured)await restoreDemoSession();applyStartup();refreshRecent();setupLandingReveal();}
+async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();const supabaseConfigured=await initSupabaseAuth();if(!supabaseConfigured)await restoreDemoSession();applyStartup();consumeHostedOAuthHandoff();refreshRecent();setupLandingReveal();}
 boot();
 })();
