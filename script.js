@@ -2833,7 +2833,7 @@ function applyTheme(){
   if(window.monaco)window.monaco.editor.setTheme(editorTheme);
   const labels={dark:"Dark",light:"Light",mono:"B/W"};
   const symbols={dark:"◐",light:"☼",mono:"◑"};
-  $("[data-theme-toggle]").forEach(button=>{
+  $$("[data-theme-toggle]").forEach(button=>{
     button.textContent=symbols[theme]+" "+labels[theme];
     button.title="Current theme: "+(theme==="mono"?"Black & white":labels[theme])+". Click to cycle.";
     button.setAttribute("aria-label","Change appearance theme. Current theme: "+(theme==="mono"?"Black and white":labels[theme]));
@@ -3756,7 +3756,7 @@ $("#tutorialContents").addEventListener("click",event=>{
   const target=$(link.getAttribute("href"));
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
-$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme));$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
+$$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme));$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
 $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
