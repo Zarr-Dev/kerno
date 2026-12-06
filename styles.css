@@ -2958,3 +2958,9 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
   border-radius:3px;
   color:#e2f3e5;
 }
+
+.auth-form.auth-form-target{
+  outline:2px solid #a8d3af;
+  outline-offset:6px;
+  border-radius:6px;
+}

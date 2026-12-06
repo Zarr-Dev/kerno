@@ -3906,7 +3906,7 @@ function consumeHostedOAuthHandoff(){
   const provider=url.searchParams.get("kerno_auth_provider");
   const action=url.searchParams.get("kerno_auth_action");
   const validProvider=["google","github"].includes(provider);
-  const validAction=["email_signup","password_recovery"].includes(action);
+  const validAction=["email_signup","email_login","password_recovery"].includes(action);
   if(!validProvider&&!validAction)return false;
   const mode=url.searchParams.get("kerno_auth_mode")==="signup"||action==="email_signup"?"signup":"login";
   url.searchParams.delete("kerno_auth_provider");
@@ -3921,6 +3921,9 @@ function consumeHostedOAuthHandoff(){
     setAuthFeedback("Kerno akan menyelesaikan login di domain produksi agar verifikasi PKCE tidak terputus. Centang persetujuan Syarat & Ketentuan dan Privasi, lalu tekan tombol "+providerLabel+".");
   }else if(action==="email_signup"){
     setAuthFeedback("Pendaftaran email dilanjutkan di domain produksi. Masukkan kembali nama, email, dan kata sandi di halaman ini. Tidak ada data pribadi yang dipindahkan lewat URL.");
+  }else if(action==="email_login"){
+    $("#authLoginForm")?.classList.add("auth-form-target");
+    setAuthFeedback("Login dilanjutkan di Kerno Web produksi. Masukkan kembali email dan kata sandi di sana; data login tidak dipindahkan melalui URL.");
   }else if(action==="password_recovery"){
     $("#authForgotPasswordButton")?.classList.add("auth-social-target");
     setAuthFeedback("Pemulihan akun dilanjutkan di domain produksi. Masukkan kembali email akun, lalu tekan Lupa kata sandi?.");
@@ -3930,7 +3933,7 @@ function consumeHostedOAuthHandoff(){
 async function handlePasswordRecovery(event){
   event.preventDefault();
   const password=$("#authRecoveryPassword").value,confirmation=$("#authRecoveryConfirm").value,client=getSupabaseClient();
-  if(password.length<10){setAuthFeedback("Gunakan kata sandi minimal 10 karakter.",true);return;}
+  if(password.length<12){setAuthFeedback("Gunakan kata sandi minimal 12 karakter.",true);return;}
   if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
   if(!client){setAuthFeedback("Sesi pemulihan tidak tersedia. Minta tautan pemulihan baru.",true);return;}
   const button=$("#authRecoveryForm button[type=submit]");button.disabled=true;
@@ -4086,7 +4089,7 @@ async function handleDemoSignup(event){
   const password=$("#authSignupPassword").value,confirmation=$("#authSignupConfirm").value;
   if(name.length<2){setAuthFeedback("Nama tampilan minimal 2 karakter.",true);return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAuthFeedback("Masukkan alamat email yang valid.",true);return;}
-  if(password.length<8){setAuthFeedback("Kata sandi harus minimal 8 karakter.",true);return;}
+  if(password.length<12){setAuthFeedback("Kata sandi harus minimal 12 karakter.",true);return;}
   if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
   const consent=readKernoLegalConsent();
   if(!consent){
@@ -4122,6 +4125,7 @@ async function handleDemoLogin(event){
   event.preventDefault();
   const email=$("#authLoginEmail").value.trim().toLowerCase(),password=$("#authLoginPassword").value;
   if(!email||!password){setAuthFeedback("Email dan kata sandi harus diisi.",true);return;}
+  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"email_login"}))return;
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
