@@ -1799,7 +1799,19 @@ function applyEditorSettings(){
 }
 function openSplit(){if(!window.monaco||!state.editor)return;$("#splitPane").classList.remove("hidden");const paths=Object.keys(state.project.files);state.splitFile=state.splitFile&&state.project.files[state.splitFile]!==undefined?state.splitFile:(paths.find(x=>x!==state.activeFile)||state.activeFile);const sel=$("#splitFileSelect");sel.innerHTML="";paths.forEach(path=>{const o=document.createElement("option");o.value=path;o.textContent=path;o.selected=path===state.splitFile;sel.append(o);});if(!state.splitEditor)state.splitEditor=window.monaco.editor.create($("#splitMonacoPane"),monacoOptions(ensureModel(state.splitFile)));else state.splitEditor.setModel(ensureModel(state.splitFile));}
 function toggleSplit(){if($("#splitPane").classList.contains("hidden"))openSplit();else $("#splitPane").classList.add("hidden");}
-async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}
+async function openProject(){
+  if(!state.authenticated){showAuthScreen("login");return;}
+  if(!state.project){notify("Project tidak tersedia","Pilih atau buat workspace terlebih dahulu.","error");show("hub");return;}
+  closeDesktopInstallPrompt();
+  const paths=Object.keys(state.project.files||{});
+  state.tabs=(state.tabs||[]).filter(path=>Object.prototype.hasOwnProperty.call(state.project.files,path));
+  if(!state.activeFile||!Object.prototype.hasOwnProperty.call(state.project.files,state.activeFile))state.activeFile=state.tabs.find(path=>state.project.files[path]!==undefined)||paths[0]||null;
+  if(state.activeFile&&!state.tabs.includes(state.activeFile))state.tabs.push(state.activeFile);
+  show("app");
+  updateProjectHeader();renderTree();renderTabs();renderEditor();renderMachine();
+  switchWorkspace("source");
+  if(state.activeFile)initMonaco();
+}
 async function loadProject(id){
   try{
     if(!currentOwnerId())throw Error("Masuk ke akun Kerno terlebih dahulu.");
