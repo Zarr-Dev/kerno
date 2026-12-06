@@ -1495,6 +1495,12 @@ async function createProject(){
 }
 const KERNO_CRITICAL_PROJECT_DIRS=["boot","arch","kernel","src/boot","src/arch"];
 const KERNO_CRITICAL_PROJECT_FILES=["linker.ld","grub.cfg","boot.asm","boot.s","_start.asm","_start.s","entry.asm","entry.s","start.asm","start.s","kernel_entry.asm","kernel_entry.s"];
+function safeProjectRelativePath(path){
+  const normalized=normalizePath(path);
+  if(!normalized)return "";
+  const blocked=new Set(["__proto__","prototype","constructor"]);
+  return normalized.split("/").some(part=>blocked.has(part.toLowerCase()))?"":normalized;
+}
 function isCriticalProjectPath(path){
   const normalized=normalizePath(path).toLowerCase();
   if(!normalized)return false;
@@ -1540,12 +1546,13 @@ function bindSourceTreeDnD(host){
 }
 async function moveProjectFile(sourcePath,targetDirectory){
   if(!state.project)return false;
-  const source=normalizePath(sourcePath),directory=normalizePath(targetDirectory||"");
-  if(!source||!Object.prototype.hasOwnProperty.call(state.project.files,source)){
+  const source=safeProjectRelativePath(sourcePath),rawDirectory=normalizePath(targetDirectory||"");
+  const directory=rawDirectory?safeProjectRelativePath(rawDirectory):"";
+  if((rawDirectory&&!directory)||!source||!Object.prototype.hasOwnProperty.call(state.project.files,source)){
     notify("File move cancelled","The source file is no longer in this project.","error");return false;
   }
   const name=source.split("/").pop();
-  const destination=normalizePath(directory?directory+"/"+name:name);
+  const destination=safeProjectRelativePath(directory?directory+"/"+name:name);
   if(!destination||destination.length>180||destination.endsWith("/")||binaryPath(destination)){
     notify("Invalid destination","Choose a valid project folder for this source file.","error");return false;
   }
@@ -1598,7 +1605,7 @@ async function importDroppedFiles(fileList,targetDirectory){
   const directory=normalizePath(targetDirectory||"");
   const candidates=Array.from(fileList||[]).map(file=>{
     const raw=file.webkitRelativePath||file.name||"";
-    return {file,path:normalizePath(directory?directory+"/"+raw:raw)};
+    return {file,path:safeProjectRelativePath(directory?directory+"/"+raw:raw)};
   });
   const critical=candidates.some(item=>item.path&&isCriticalProjectPath(item.path));
   if(critical){

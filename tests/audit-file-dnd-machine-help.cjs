@@ -16,7 +16,7 @@ assert(script.includes("if(!isAccount){")&&script.includes("help.dataset.help=de
 assert(script.includes("const row=(label,description,control)=>")&&script.includes("data-help=\"'+esc(description)+'\"")&&!script.includes("'+description+'</small></div><div class=\"setting-control\""),"Setting descriptions must be accessible through help icons, not full-width text.");
 assert(script.includes("const group=(title,content,subtitle=\"\")")&&script.includes("subtitle?help(title,subtitle)"),"Settings section explanations must use contextual help icons.");
 for(const id of ["machineControlNote","machineMemoryInput","machineVcpusInput","machineAccelerationSelect"])assert(html.includes('id="'+id+'"')||html.includes('for="'+id+'"'),"Machine configuration control missing: "+id);
-assert(html.includes('class="machine-control-help"')&&html.includes('class="machine-heading-title"'),"Machine descriptions must be compact contextual help.");
+assert(/class="[^"]*machine-control-help[^"]*"/.test(html)&&html.includes('class="machine-heading-title"')&&html.includes('data-help="Displays the active QEMU guest.'),"Machine descriptions must be compact contextual help.");
 assert(styles.includes(".machine-layout{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) minmax(330px,370px)}"),"Machine display needs a wider hardware panel.");
 assert(styles.includes(".tree-folder.is-drop-target")&&styles.includes(".source-tree.is-root-drop-target"),"Explorer needs visible drag destination feedback.");
 assert(styles.includes(".settings-description-help")&&styles.includes(".setting-copy small{display:none!important}"),"Settings explanatory text should collapse to the help icon.");
