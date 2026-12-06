@@ -96,6 +96,7 @@ function mountKernoWorkbench(){
    document.getElementById("appScreen").classList.remove("kerno-ide-focus");
    const exit=document.getElementById("kernoFocusExit");if(exit)exit.remove();
    const focus=document.getElementById("kernoFocusModeButton");if(focus)focus.textContent="Focus IDE";
+   window.dispatchEvent(new Event("resize"));
   }
   if(event.altKey&&event.ctrlKey&&["1","2","3","4"].includes(event.key)){
    event.preventDefault();activate(({1:"emulator",2:"console",3:"build",4:"terminal"})[event.key]);
