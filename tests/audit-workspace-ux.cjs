@@ -15,5 +15,5 @@ assert(script.includes('$("#hubAccountButton").onclick=()=>openAccountSettings("
 assert(css.includes(".hub-rail-button[data-tooltip]::after")&&css.includes(".hub-workflow-steps"),"Hover labels and Home guide need styling.");
 assert(css.includes(".source-sidebar-resizer")&&css.includes(".source-tabs-shell")&&css.includes(".source-new-file-form"),"Editor layout styles are incomplete.");
 assert(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,.94fr)")&&css.includes(".auth-screen{overflow:hidden!important}"),"Desktop auth screen needs compact no-page-scroll layout.");
-assert(workbench.includes("arbitrary shell commands are not executed"),"Terminal security boundary must remain documented.");
+assert(workbench.includes("Fixed, permission-checked host diagnostics")&&workbench.includes("not in the browser"),"Terminal security boundary must remain documented.");
 console.log("Workspace UX audit passed.");
