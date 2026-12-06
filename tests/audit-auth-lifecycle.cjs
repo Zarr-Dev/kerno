@@ -81,4 +81,6 @@ assert(!html.includes("SUPABASE_SERVICE_ROLE_KEY") && !html.includes("SUPABASE_S
        !script.includes("SUPABASE_SERVICE_ROLE_KEY") && !script.includes("SUPABASE_SECRET_KEYS"),
   "Server-side Supabase credentials must never be embedded in browser assets.");
 
+assert(html.includes('id="authLocalCallbackNote"') && script.includes('["localhost","127.0.0.1"].includes(window.location.hostname)'),
+  "Local OAuth callback guidance must be shown on local origins.");
 console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and Desktop-only editor gate.");

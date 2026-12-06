@@ -2383,3 +2383,5 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
 .auth-card.is-recovery .auth-consent-panel{display:none}
 @media(max-width:860px){.auth-layout{width:min(560px,92vw);grid-template-columns:1fr;gap:28px;padding:28px 0 42px}.auth-story{display:none}.auth-card{max-width:520px;margin:0 auto}}
 @media(max-width:520px){.auth-card{padding:19px}.auth-form input{height:46px;font-size:14px}.auth-consent-panel{padding:11px}}
+
+.auth-local-callback-note{margin:10px 0 0;padding:10px 12px;border:1px solid #6e5931;border-radius:8px;background:#2a2418;color:#e0ca9c;font-size:10px;line-height:1.6}

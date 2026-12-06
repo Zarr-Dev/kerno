@@ -3862,6 +3862,8 @@ function showAuthScreen(mode="login"){
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
   $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
+  const localCallbackNote=$("#authLocalCallbackNote");
+  if(localCallbackNote)localCallbackNote.classList.toggle("hidden",!["localhost","127.0.0.1"].includes(window.location.hostname));
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
