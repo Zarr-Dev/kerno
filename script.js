@@ -3839,7 +3839,7 @@ async function refreshKernoOAuthProviderStatus(force=false){
       return kernoOAuthProviderStatus;
     }catch(error){
       console.warn("Kerno OAuth provider status check failed:",error);
-      kernoOAuthProviderStatus={github:null,azure:null,google:null};
+      kernoOAuthProviderStatus={github:null,google:null};
       kernoOAuthStatusCheckedAt=Date.now();
       updateAuthProviderPresentation();
       return null;
