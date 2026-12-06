@@ -3737,3 +3737,7 @@ body.monochrome-theme .machine-profile-card.active{background:#252525}
   .machine-controls{padding:13px}
   .machine-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Help affordances remain circular when relocated into the runtime action row. */
+.kerno-ide-dock-actions>.kerno-help{flex:0 0 19px;width:19px;min-width:19px;height:19px;min-height:19px;padding:0;align-self:center}

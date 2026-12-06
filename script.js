@@ -1726,7 +1726,10 @@ function ensureModel(path){
   if(state.models[path])return state.models[path];
   const projectId=String(state.project.id||"");
   const uri=window.monaco.Uri.parse("file:///kerno/"+path.split("/").map(encodeURIComponent).join("/"));
-  const m=window.monaco.editor.getModel(uri)||window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
+  // Discard an orphaned URI model so an old project's content-change listener cannot intercept edits.
+  const orphan=window.monaco.editor.getModel(uri);
+  if(orphan){try{orphan.dispose();}catch(_){}}
+  const m=window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
   m.onDidChangeContent(()=>{
     // A Monaco model can outlive its originating project during a fast project switch.
     if(!state.project||String(state.project.id||"")!==projectId||state.models[path]!==m)return;

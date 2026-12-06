@@ -11,6 +11,8 @@ for(const token of ["application/x-kerno-project-file","function bindSourceTreeD
 assert(script.includes("A file with that name already exists. Kerno will not overwrite it."),"Internal file move must never overwrite an existing file.");
 assert(script.includes("Move a critical OS file?")&&script.includes("Import into a critical OS folder?"),"Critical boot/linker paths must prompt before moving/importing.");
 assert(script.includes("state.tabs=state.tabs.map(path=>path===source?destination:path)")&&script.includes("if(state.splitFile===source)state.splitFile=destination"),"Move must preserve active and split editor file references.");
+assert(script.includes("const orphan=window.monaco.editor.getModel(uri)")&&script.includes("orphan.dispose()"),"Reopened or moved files must not reuse an obsolete Monaco model listener.");
+assert(script.includes('help.dataset.help=description;help.title=description;')&&script.includes('const help=$(".kerno-help",viewport),description=msg||tr("connectQemuPrompt")'),"Dynamic Machine status text must remain inside contextual tooltips.");
 assert(script.includes("application/x-kerno-project-file")&&script.includes("event.dataTransfer.dropEffect=internal?\"move\":\"copy\""),"Tree must distinguish internal moves from external imports.");
 assert(script.includes("if(!isAccount){")&&script.includes("help.dataset.help=description"),"Settings category descriptions must be compact help icons.");
 assert(script.includes("const row=(label,description,control)=>")&&script.includes("data-help=\"'+esc(description)+'\"")&&!script.includes("'+description+'</small></div><div class=\"setting-control\""),"Setting descriptions must be accessible through help icons, not full-width text.");
