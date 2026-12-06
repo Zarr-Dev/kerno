@@ -32,12 +32,14 @@ assert(bindStart>=0&&bindEnd>bindStart,"Could not isolate the global event bindi
 const bindings=script.slice(bindStart,bindEnd);
 const importantButtons=[
   "heroStartButton","heroTutorialButton","welcomeNewProject","welcomeLoadProject",
-  "welcomeLoadFolder","themeToggleWelcome","welcomeSettingsButton",
+  "welcomeLoadFolder","welcomeSettingsButton",
   "landingFeaturesButton","landingWorkflowButton","landingTutorialButton",
   "workflowTutorialButton","isoTutorialButton","footerTutorialButton"
 ];
 for(const id of importantButtons)
   assert(bindings.includes("#"+id),"Important landing button is not bound: #"+id);
+assert(html.includes('id="themeToggleWelcome"')&&html.includes('data-theme-toggle')&&script.includes('$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme))'),
+  "Landing theme button must use the shared, globally-bound theme control.");
 assert(bindings.includes('$("#heroStartButton").onclick=()=>enterProjectHub("login")'),
   "Hero primary CTA must open the signup gate before creating a project.");
 assert(bindings.includes('$("#heroTutorialButton").onclick=openTutorial'),
