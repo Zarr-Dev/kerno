@@ -50,6 +50,8 @@ assert(!script.includes("azure") && !script.includes("Microsoft"),
   "Microsoft OAuth must be removed from the active authentication flow.");
 assert(!script.includes("async function launchBrowserEditorPreview") && !script.includes("openProject(true)"),
   "The browser editor must not be reachable through the Web project gate.");
+assert(script.includes("function kernoAuthErrorMessage(error)") && script.includes("Akun yang dibuat melalui Google/GitHub tidak otomatis memiliki password email"), "Email/password failures must explain OAuth-only accounts without exposing credential details.");
+assert(html.includes("auth-oauth-password-note") && html.includes("Account Settings"), "Login must explain how OAuth-only users can add an email password.");
 assert(script.includes("async function openProject()") && script.includes('show("app")') && !script.includes("showDesktopInstallPrompt(state.project)"),
   "Opening a project must enter the authenticated browser IDE without the obsolete Desktop-only gate.");
 assert(!script.includes('$("#desktopInstallLaunchButton").onclick='),
