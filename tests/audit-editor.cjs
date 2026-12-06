@@ -17,6 +17,7 @@ assert(script.includes("formatOnPaste:true") && script.includes('autoIndent:"ful
 assert(script.includes("setModelMarkers(model"), "Inline structural diagnostics are not registered.");
 assert(script.includes("editorProjectId") && script.includes("String(state.project.id||\"\")!==projectId") && script.includes("state.models[path]!==m"), "Editor models must be isolated to the project that created them.");
 assert(script.includes("clearTimeout(state.saveTimer)") && script.includes("state.editorProjectId=null"), "Switching projects must clear stale autosave timers and editor identity.");
+assert(script.includes("const projectId=String(state.project.id||\"\")") && script.includes("String(state.project.id||\"\")!==projectId"), "Async Monaco initialization must ignore completions from a previous project.");
 assert(script.includes('if(language==="json")') && script.includes("JSON.parse(source)"), "JSON syntax diagnostics are missing.");
 assert(script.includes('editorText("count"'), "Diagnostic summaries must follow the selected UI language.");
 assert(!/Object\.keys\(state\.project\.files\)\.forEach\(ensureModel\)/.test(script), "Opening a project must not eagerly instantiate every source model.");
