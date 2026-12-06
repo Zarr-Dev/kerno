@@ -28,7 +28,7 @@ assert((html.match(/onerror="this.hidden=true"/g) || []).length === 2,
   "Provider logos need a fallback when the icon CDN is unavailable.");
 assert(html.includes('href="https://github.com/Zarr-Dev/kerno/releases"') && html.includes("Kerno Desktop belum dirilis"),
   "Desktop release state must be explicit and link to the official release page.");
-assert(!html.includes("Unduh .exe (simulasi)") && !html.includes("Membuka editor browser sebagai pratinjau"),
+assert(!html.includes("Unduh .exe (simulasi)"), "Do not advertise a simulated Desktop installer.");
   "Do not advertise a simulated installer or route users into the browser editor.");
 
 for (const token of [
@@ -46,13 +46,13 @@ for (const token of [
   "inspectKernoOAuthCallback", "window.location.origin+window.location.pathname"
 ]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
 
-assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");
+assert(script.includes('show("app")'), "Authenticated Web project opening must expose the usable browser IDE.");
 assert(!script.includes("azure") && !script.includes("Microsoft"),
   "Microsoft OAuth must be removed from the active authentication flow.");
 assert(!script.includes("async function launchBrowserEditorPreview") && !script.includes("openProject(true)"),
   "The browser editor must not be reachable through the Web project gate.");
-assert(script.includes('async function openProject(){if(!state.authenticated){showAuthScreen("login");return;}showDesktopInstallPrompt(state.project);}'),
-  "Opening a Web project must show the Desktop gate, not the source editor.");
+assert(script.includes("async function openProject()") && script.includes('show("app")') && !script.includes("showDesktopInstallPrompt(state.project)"),
+  "Opening a project must enter the authenticated browser IDE without the obsolete Desktop-only gate.");
 assert(!script.includes('$("#desktopInstallLaunchButton").onclick='),
   "The Desktop release link must not be wired to a browser editor action.");
 assert(script.includes('functions.invoke("kerno-delete-account"'),
@@ -83,4 +83,4 @@ assert(!html.includes("SUPABASE_SERVICE_ROLE_KEY") && !html.includes("SUPABASE_S
 
 assert(html.includes('id="authLocalCallbackNote"') && script.includes('["localhost","127.0.0.1"].includes(window.location.hostname)'),
   "Local OAuth callback guidance must be shown on local origins.");
-console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and Desktop-only editor gate.");
+console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and authenticated browser IDE access.");
