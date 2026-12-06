@@ -11,6 +11,7 @@ const KERNO_PENDING_CONSENT_KEY = "kerno.pendingAuthConsent";
 const KERNO_AUTH_CANONICAL_URL = "https://kernomus.vercel.app/";
 let kernoAuthHydrations = new Map();
 let kernoAuthSubscription = null;
+let kernoAuthEventVersion = 0;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -2820,16 +2821,23 @@ async function applySettings(){
 }
 
 function applyTheme(){
-  const theme=state.settings.theme||"dark";
+  const theme=["dark","light","mono"].includes(state.settings.theme)?state.settings.theme:"dark";
+  document.body.classList.toggle("dark-theme",theme==="dark");
   document.body.classList.toggle("light-theme",theme==="light");
   document.body.classList.toggle("monochrome-theme",theme==="mono");
+  document.documentElement.dataset.theme=theme;
   document.documentElement.style.colorScheme=theme==="light"?"light":"dark";
+  const colorMeta=$('meta[name="theme-color"]');
+  if(colorMeta)colorMeta.setAttribute("content",theme==="light"?"#f3f7f4":theme==="mono"?"#080808":"#10151c");
   const editorTheme=theme==="light"?"kerno-light":theme==="mono"?"kerno-mono":"kerno-dark";
   if(window.monaco)window.monaco.editor.setTheme(editorTheme);
-  ["#themeToggleWelcome","#themeToggleApp"].forEach(selector=>{
-    const button=$(selector);if(!button)return;
-    button.textContent=theme==="mono"?"◑ B/W":theme==="light"?"☼ Light":"◐ Dark";
-    button.title="Current theme: "+(theme==="mono"?"Black & white":theme==="light"?"Light":"Dark")+". Click to cycle.";
+  const labels={dark:"Dark",light:"Light",mono:"B/W"};
+  const symbols={dark:"◐",light:"☼",mono:"◑"};
+  $("[data-theme-toggle]").forEach(button=>{
+    button.textContent=symbols[theme]+" "+labels[theme];
+    button.title="Current theme: "+(theme==="mono"?"Black & white":labels[theme])+". Click to cycle.";
+    button.setAttribute("aria-label","Change appearance theme. Current theme: "+(theme==="mono"?"Black and white":labels[theme]));
+    button.setAttribute("aria-pressed","true");
   });
 }
 function applyAccent(){const map={sage:"#79b8a3",cyan:"#63c9ca",blue:"#80aee8",amber:"#d7b16e"};document.documentElement.style.setProperty("--accent",map[state.settings.accent]||map.sage);}
@@ -3748,7 +3756,7 @@ $("#tutorialContents").addEventListener("click",event=>{
   const target=$(link.getAttribute("href"));
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
-$("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
+$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme));$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
 $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
@@ -4365,7 +4373,9 @@ async function handleDemoLogin(event){
   event.preventDefault();
   const email=$("#authLoginEmail").value.trim().toLowerCase(),password=$("#authLoginPassword").value;
   if(!email||!password){setAuthFeedback("Email dan kata sandi harus diisi.",true);return;}
-  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"email_login"}))return;
+  // Email/password sign-in does not use an OAuth callback. Keep it on the current
+  // origin so a Vercel preview does not bounce the user to the production login
+  // screen and appear to discard the sign-in attempt.
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
@@ -4459,8 +4469,26 @@ async function initSupabaseAuth(){
       try{kernoAuthSubscription.unsubscribe();}catch(_){}
     }
     const registration=client.auth.onAuthStateChange((event,session)=>{
+      const eventVersion=++kernoAuthEventVersion;
       if(event==="SIGNED_OUT"){
-        clearKernoAuthenticatedState({showWelcome:true});
+        // Supabase may emit SIGNED_OUT while replacing an old session with a
+        // new login. Defer the clear and verify the current session; a newer
+        // SIGNED_IN/TOKEN_REFRESHED event invalidates this stale callback.
+        window.setTimeout(async()=>{
+          if(eventVersion!==kernoAuthEventVersion)return;
+          try{
+            const {data,error}=await client.auth.getSession();
+            if(error)throw error;
+            if(eventVersion!==kernoAuthEventVersion)return;
+            if(data&&data.session&&data.session.user){
+              await finishSupabaseAuth(data.session.user,{silent:true});
+              return;
+            }
+          }catch(error){
+            console.warn("Kerno sign-out event verification failed:",{code:error&&error.code,status:error&&error.status});
+          }
+          if(eventVersion===kernoAuthEventVersion)clearKernoAuthenticatedState({showWelcome:true});
+        },0);
         return;
       }
       if(event==="INITIAL_SESSION"){
@@ -4566,7 +4594,8 @@ function renderHubProjectCards(){
     const open=document.createElement("button");open.type="button";open.className="hub-project-open";open.dataset.projectId=String(project.id||"");
     open.setAttribute("aria-label","Buka proyek "+(project.name||"Tanpa nama")+" di Kerno");
     const top=document.createElement("div");top.className="hub-card-top";
-    const glyph=document.createElement("span");glyph.className="hub-card-glyph";glyph.textContent="K";top.append(glyph);
+    const glyph=document.createElement("span");glyph.className="hub-card-glyph";
+    const brandImage=document.createElement("img");brandImage.src="./assets/kerno-mark.webp";brandImage.alt="";brandImage.width=128;brandImage.height=128;brandImage.loading="lazy";glyph.append(brandImage);top.append(glyph);
     const name=document.createElement("strong");name.className="hub-card-name";name.textContent=project.name||"Untitled project";
     const target=document.createElement("span");target.className="hub-card-target";target.textContent=String(architecture)+" · "+String(bootloader);
     const footer=document.createElement("div");footer.className="hub-card-footer";

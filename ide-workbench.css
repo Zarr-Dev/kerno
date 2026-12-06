@@ -42,3 +42,40 @@ body.monochrome-theme .kerno-ide-dock{filter:grayscale(1)}
 
 /* Login clarification for users whose accounts were created with OAuth only. */
 .auth-oauth-password-note{margin:10px 0 0;color:var(--muted,#98a6b8);font-size:11px;line-height:1.55}
+
+
+/* Theme parity for the integrated machine/build/terminal dock. */
+body.light-theme .kerno-ide-dock{background:#f4f8f5;border-color:#d4e1d8;color:#294234}
+body.light-theme .kerno-ide-dock-head,
+body.light-theme .kerno-ide-dock-tabs{background:#eaf1ec;border-color:#d2ded6}
+body.light-theme .kerno-ide-dock-title{color:#385c45}
+body.light-theme .kerno-ide-dock-status,
+body.light-theme .kerno-ide-dock-tab{color:#647a6b}
+body.light-theme .kerno-ide-dock-tab:hover{background:#dfeae2;color:#294735}
+body.light-theme .kerno-ide-dock-tab[aria-selected=true]{background:#fff;color:#244c35;border-bottom-color:#4b8e61}
+body.light-theme .kerno-ide-dock .machine-console,
+body.light-theme .kerno-ide-dock .build-log-panel,
+body.light-theme .kerno-ide-dock .cmd-report-panel{background:#fff;border-color:#d4e1d8}
+body.light-theme .kerno-ide-dock .console-head,
+body.light-theme .kerno-ide-dock .log-heading,
+body.light-theme .kerno-ide-dock .cmd-report-heading{background:#f1f6f2;border-color:#dce7df;color:#587061}
+body.light-theme .kerno-ide-dock #serialOutput,
+body.light-theme .kerno-ide-dock #buildLog,
+body.light-theme .kerno-ide-dock #cmdDiagnosticsOutput{background:#fff;color:#405b49}
+body.light-theme .kerno-ide-dock .kerno-dock-note,
+body.light-theme .kerno-ide-dock .kerno-dock-empty{color:#61776a}
+body.light-theme .kerno-ide-focus #sourceWorkspace.kerno-workbench{background:#fff}
+body.monochrome-theme .kerno-ide-dock{background:#111!important;border-color:#666!important;color:#f2f2f2;filter:none}
+body.monochrome-theme .kerno-ide-dock-head,
+body.monochrome-theme .kerno-ide-dock-tabs{background:#1c1c1c!important;border-color:#666!important}
+body.monochrome-theme .kerno-ide-dock-title,
+body.monochrome-theme .kerno-ide-dock-status,
+body.monochrome-theme .kerno-ide-dock-tab{color:#ddd}
+body.monochrome-theme .kerno-ide-dock-tab[aria-selected=true]{background:#333!important;color:#fff;border-bottom-color:#fff}
+body.monochrome-theme .kerno-ide-dock .machine-console,
+body.monochrome-theme .kerno-ide-dock .build-log-panel,
+body.monochrome-theme .kerno-ide-dock .cmd-report-panel{background:#080808;border-color:#666}
+body.monochrome-theme .kerno-ide-dock #serialOutput,
+body.monochrome-theme .kerno-ide-dock #buildLog,
+body.monochrome-theme .kerno-ide-dock #cmdDiagnosticsOutput{background:#050505;color:#eee}
+body.monochrome-theme .kerno-ide-focus #sourceWorkspace.kerno-workbench{background:#050505}

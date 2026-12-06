@@ -3050,3 +3050,398 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
  .auth-feedback{grid-column:1;grid-row:8}.auth-security-note{grid-column:1;grid-row:9}.auth-local-callback-note{grid-column:1;grid-row:10}
 }
 @media(max-height:720px) and (min-width:601px){.auth-card{row-gap:4px;padding-top:10px;padding-bottom:10px}.auth-card-heading h2{font-size:20px}.auth-tabs{margin:4px 0}.auth-card .auth-form label{margin-top:2px}.auth-card .auth-form input{height:34px;min-height:34px}.auth-card .auth-submit{min-height:36px;height:36px;margin-top:4px}.auth-consent-panel{padding:7px}.auth-social-button{min-height:32px}.auth-security-note{padding-top:5px}}
+
+
+/* Kerno brand identity: keep the navy mark crisp and visible on every surface. */
+.brand-symbol,.modal-mark,.desktop-project-glyph,.hub-mini-mark,.hub-card-glyph,.auth-identity-mark{
+  display:grid;place-items:center;overflow:hidden;
+}
+.brand-symbol{
+  background:#d9f5e7!important;border:1px solid #91c9ac!important;color:#163026!important;
+  box-shadow:0 1px 10px #83c7a22b;
+}
+.brand-symbol .brand-mark,.modal-mark .brand-mark,.desktop-project-glyph .brand-mark{
+  display:block;width:100%;height:100%;object-fit:contain;padding:1px;
+}
+.hub-mini-mark{width:22px;height:22px;flex:0 0 22px;border-radius:6px;background:#d9f5e7;border:1px solid #91c9ac;overflow:hidden}
+.hub-mini-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.hub-card-glyph{overflow:hidden;background:#d9f5e7;border-color:#91c9ac}
+.hub-card-glyph img{display:block;width:100%;height:100%;object-fit:contain}
+.auth-identity-mark{background:#d9f5e7!important;border:1px solid #91c9ac!important;color:#163026!important}
+.auth-identity-mark img{display:block;width:100%;height:100%;object-fit:contain;padding:8px}
+.global-theme-toggle{min-height:30px;height:30px;min-width:76px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text);font-size:10px;font-weight:650;white-space:nowrap}
+.global-theme-toggle:hover{background:var(--surface-3);border-color:var(--accent)}
+.auth-top-actions{display:flex;align-items:center;gap:14px}
+.auth-top-actions .global-theme-toggle{flex:0 0 auto}
+.tutorial-header-right .global-theme-toggle{flex:0 0 auto}
+.settings-header .global-theme-toggle,.account-header .global-theme-toggle{margin-left:auto}
+.setup-header .global-theme-toggle{margin-left:auto}
+.app-actions .global-theme-toggle{width:auto;min-width:76px;flex:0 0 auto;font-size:9px}
+.hub-top-actions .global-theme-toggle{flex:0 0 auto}
+
+/* Shared theme tokens for the entire web workspace. */
+body.dark-theme{
+  --bg:#10151c;--surface:#171e27;--surface-2:#1c2631;--surface-3:#24313e;
+  --line:#2b3947;--text:#e5ebf2;--muted:#a3b0bf;--subtle:#728295;
+}
+body.light-theme{
+  --bg:#f3f7f4;--surface:#fff;--surface-2:#f7faf8;--surface-3:#e9f0ec;
+  --line:#d4e1da;--text:#243a31;--muted:#586e63;--subtle:#778a80;
+  --accent:#397d5b;--accent-2:#2e694c;--accent-wash:#e1f0e7;
+}
+body.monochrome-theme{
+  --bg:#080808;--surface:#111;--surface-2:#191919;--surface-3:#292929;
+  --line:#505050;--text:#f4f4f4;--muted:#c5c5c5;--subtle:#999;
+  --accent:#f3f3f3;--accent-2:#d7d7d7;--accent-wash:#252525;
+}
+body{background:var(--bg);color:var(--text)}
+.auth-top-actions .auth-top-note{white-space:nowrap}
+@media(max-width:600px){
+  .auth-top-actions{gap:6px}
+  .auth-top-actions .auth-top-note{font-size:7px;letter-spacing:.3px}
+  .global-theme-toggle{min-width:68px;padding-inline:6px;font-size:9px}
+  .settings-header .global-theme-toggle,.account-header .global-theme-toggle{margin-left:auto}
+}
+
+/* Light theme: Home, authentication, account, settings, tutorial and source IDE. */
+body.light-theme .project-hub-screen,
+body.light-theme .hub-main-shell,
+body.light-theme .account-screen,
+body.light-theme .settings-screen,
+body.light-theme .setup-screen{background:#f3f7f4!important;color:#263c32}
+body.light-theme .hub-rail{background:#edf3ef;border-color:#d5e1d9}
+body.light-theme .hub-rail-button{color:#60776a}
+body.light-theme .hub-rail-button:hover,
+body.light-theme .hub-rail-button.active{background:#dcebe1;border-color:#b8d3c1;color:#244c36}
+body.light-theme .hub-rail-avatar{background:#e0f1e6;border-color:#9bbfa8;color:#315d42}
+body.light-theme .hub-topbar{background:#fbfdfb;border-color:#dce6df}
+body.light-theme .hub-top-brand strong,
+body.light-theme .hub-heading-row h1{color:#20382b}
+body.light-theme .hub-breadcrumb,
+body.light-theme .hub-heading-row p,
+body.light-theme .hub-top-user{color:#62776a}
+body.light-theme .hub-plan-chip{background:#f4f8f5;border-color:#d3e0d7;color:#61776a}
+body.light-theme .hub-top-account{color:#294c37}
+body.light-theme .hub-top-account:hover{background:#eaf4ed;border-color:#c4d9ca}
+body.light-theme .hub-top-icon{color:#527260}
+body.light-theme .hub-top-icon:hover{background:#e7f0ea;border-color:#bfd3c5;color:#244c36}
+body.light-theme .hub-workflow,
+body.light-theme .hub-usage-panel{background:#fff;border-color:#d6e3da;box-shadow:0 5px 22px #305a3d0a}
+body.light-theme .hub-workflow-heading h2,
+body.light-theme .hub-usage-heading h2{color:#263e31}
+body.light-theme .hub-workflow-heading p,
+body.light-theme .hub-usage-heading small,
+body.light-theme .hub-usage-note p{color:#60766a}
+body.light-theme .hub-workflow-step{background:#f6faf7;border-color:#d9e6dd;color:#304b3a}
+body.light-theme .hub-workflow-step:hover,
+body.light-theme .hub-workflow-step:focus-visible{background:#eaf4ed;border-color:#9fc5aa}
+body.light-theme .hub-step-number{background:#e1f0e6;border-color:#bfd9c6;color:#315e43}
+body.light-theme .hub-step-copy small,
+body.light-theme .hub-step-arrow{color:#577b64}
+body.light-theme .hub-usage-stat{border-color:#e3ebe5;color:#63776a}
+body.light-theme .hub-usage-stat strong{color:#2e4938}
+body.light-theme .hub-project-card{background:#fff;border-color:#dbe5de;color:#284031}
+body.light-theme .hub-project-card:hover{background:#f7fbf8;border-color:#9fbea8}
+body.light-theme .hub-card-target,
+body.light-theme .hub-card-footer{color:#657a6d;border-color:#e0e9e2}
+body.light-theme .hub-project-empty{background:#fff;border-color:#cbdccf}
+body.light-theme .hub-project-empty h2{color:#274333}
+body.light-theme .hub-project-empty p{color:#607669}
+body.light-theme .hub-desktop-callout{background:#edf6ef;border-color:#cbded0}
+body.light-theme .hub-desktop-callout strong{color:#2c4d38}
+body.light-theme .hub-desktop-callout p{color:#64796a}
+body.light-theme .hub-desktop-callout button{color:#2f6947}
+body.light-theme .hub-search,
+body.light-theme .hub-toolbar select{background:#fff;border-color:#d4e1d8;color:#344d3e}
+body.light-theme .hub-search input{color:#2a4334}
+body.light-theme .hub-results-meta{color:#718477}
+body.light-theme .hub-results-meta strong{color:#31523d}
+body.light-theme .auth-screen{background:radial-gradient(ellipse at 17% 35%,#c9e7d4 0%,transparent 40%),radial-gradient(ellipse at 82% 10%,#dcebe1 0%,transparent 35%),#f3f7f4!important}
+body.light-theme .auth-topbar{background:#ffffffd9;border-color:#d7e3db}
+body.light-theme .auth-top-note{color:#557361}
+body.light-theme .auth-story h1{color:#203a2b}
+body.light-theme .auth-story>p{color:#5f7568}
+body.light-theme .auth-flow-node{background:#fff;border-color:#d2e1d6}
+body.light-theme .auth-flow-node strong{color:#2b4b37}
+body.light-theme .auth-flow-node small,
+body.light-theme .auth-flow-node>span{color:#668272}
+body.light-theme .auth-flow-node.active{background:#e4f2e8;border-color:#a8cbb2}
+body.light-theme .auth-local-note{background:#fff;border-color:#d5e2d8}
+body.light-theme .auth-local-note p{color:#62786a}
+body.light-theme .auth-local-note strong{color:#2d4d38}
+body.light-theme .auth-card{background:#fff;border-color:#d8e5dc;box-shadow:0 18px 54px #284a3417}
+body.light-theme .auth-card-heading h2{color:#243e30}
+body.light-theme .auth-card-heading p{color:#687d70}
+body.light-theme .auth-tabs{background:#f1f6f2;border-color:#dce7df}
+body.light-theme .auth-tab{color:#6b7e72}
+body.light-theme .auth-tab.active{background:#dcefe2;color:#294e37;box-shadow:inset 0 0 0 1px #b8d3bf}
+body.light-theme .auth-form label{color:#435e4c}
+body.light-theme .auth-form input{background:#fbfdfb;border-color:#ceded2;color:#273f31}
+body.light-theme .auth-form input::placeholder{color:#87988d}
+body.light-theme .auth-form-foot{color:#65796c}
+body.light-theme .auth-form-foot button,
+body.light-theme .auth-forgot-button{color:#34734f}
+body.light-theme .auth-consent-panel{background:#f6faf7;border-color:#d9e5dc}
+body.light-theme .auth-consent-check label,
+body.light-theme .auth-consent-row strong{color:#344e3d}
+body.light-theme .auth-consent-note,
+body.light-theme .auth-consent-row small{color:#667c6d}
+body.light-theme .auth-social-button{background:#f9fcfa;border-color:#d7e3da;color:#2e4435}
+body.light-theme .auth-social-github{background:#f0f4f1;border-color:#cddbd1}
+body.light-theme .auth-social-divider{color:#718477}
+body.light-theme .auth-social-divider::before,
+body.light-theme .auth-social-divider::after{background:#d8e4dc}
+body.light-theme .auth-provider-hint{color:#63786a}
+body.light-theme .auth-security-note{border-color:#e0e9e3;color:#718578}
+body.light-theme .auth-feedback{color:#33734d}
+body.light-theme .auth-local-callback-note{background:#fff8e9;border-color:#e1c99a;color:#76582d}
+body.light-theme .account-screen{background:linear-gradient(145deg,#f0f7f2,#f8faf8 60%,#e7f1e9)!important}
+body.light-theme .account-page-intro{border-color:#d7e4da}
+body.light-theme .account-page-intro h1{color:#203b2c}
+body.light-theme .account-page-intro p{color:#5d7465}
+body.light-theme #accountFields .settings-group,
+body.light-theme #accountFields .account-profile-card{background:#fff;border-color:#d8e4dc}
+body.light-theme #accountFields .settings-group h3,
+body.light-theme #accountFields .settings-group-heading h3{color:#2d4938}
+body.light-theme #accountFields .settings-group p,
+body.light-theme #accountFields .settings-group small,
+body.light-theme #accountFields .account-profile-summary span,
+body.light-theme #accountFields .account-profile-summary small{color:#657b6b}
+body.light-theme #accountFields label{color:#405b49}
+body.light-theme #accountFields input{background:#fbfdfb;border-color:#ceded2;color:#263f31}
+body.light-theme #accountFields input:disabled{background:#f0f5f1;color:#718477}
+body.light-theme .account-session-group{background:#f5faf6}
+body.light-theme .account-danger-group{background:#fff7f6;border-color:#e5ceca}
+body.light-theme .account-danger-group h3{color:#8b4441}
+body.light-theme .settings-header,
+body.light-theme .setup-header,
+body.light-theme .tutorial-header{background:#fbfdfb;border-color:#d8e4dc;color:#2b4334}
+body.light-theme .settings-heading strong{color:#2d4837}
+body.light-theme .settings-content{background:#f3f7f4}
+body.light-theme .settings-category-heading{border-color:#d7e3db}
+body.light-theme .settings-category-heading h1{color:#243e30}
+body.light-theme .settings-category-heading p{color:#64796b}
+body.light-theme .settings-nav{background:#eaf2ec;border-color:#d2e0d7}
+body.light-theme .settings-nav-item{color:#607568}
+body.light-theme .settings-nav-item:hover{background:#e0ece3;color:#2c4e38}
+body.light-theme .settings-nav-item.active{background:#d7eadd;color:#244b34}
+body.light-theme .settings-group{border-color:#d9e5dd}
+body.light-theme .settings-group h3{color:#304d3b}
+body.light-theme .settings-group-heading p,
+body.light-theme .setting-copy small,
+body.light-theme .setting-note{color:#667b6d}
+body.light-theme .setting-row label,
+body.light-theme .setting-copy strong{color:#344e3d}
+body.light-theme .setting-row select,
+body.light-theme .setting-row input[type="text"],
+body.light-theme .setting-row input[type="number"],
+body.light-theme .setting-row input[type="url"],
+body.light-theme .text-field{background:#fff;border-color:#d0ddd4;color:#263f31}
+body.light-theme .setup-form,
+body.light-theme .setup-aside{background:#fff;border-color:#d8e4dc}
+body.light-theme .setup-content h1{color:#203b2c}
+body.light-theme .setup-lead{color:#5e7466}
+body.light-theme .setup-aside pre{background:#f2f7f3;color:#395543;border-color:#d9e5dc}
+body.light-theme .app-screen{background:#f3f7f4}
+body.light-theme .app-topbar{background:#fbfdfb;border-color:#d8e4dc}
+body.light-theme .app-topbar .brand-lockup{border-color:#d6e1d9}
+body.light-theme .app-project strong{color:#2a4433}
+body.light-theme .workspace-nav-item{color:#607568}
+body.light-theme .workspace-nav-item.active{color:#244b34}
+body.light-theme .workspace-nav-item.active:after{background:#468b61}
+body.light-theme .source-sidebar{background:#edf3ef;border-color:#d5e1d9}
+body.light-theme .sidebar-top{border-color:#d6e2d9}
+body.light-theme .sidebar-top strong{color:#2d4a38}
+body.light-theme .tree-folder-head,
+body.light-theme .tree-file{color:#586e60}
+body.light-theme .tree-folder-head:hover,
+body.light-theme .tree-file:hover{background:#e0ebe3}
+body.light-theme .tree-file.active{background:#d8eadf;color:#244b34}
+body.light-theme .folder-contents{border-color:#d4e0d8}
+body.light-theme .sidebar-bottom{border-color:#d6e2d9;color:#6c8072}
+body.light-theme .source-new-file-form{background:#e6f0e9;border-color:#d0dfd4}
+body.light-theme .source-new-file-form input{background:#fff;border-color:#c6d8cb;color:#2a4534}
+body.light-theme .source-new-file-form button{background:#eaf5ed;border-color:#c7dbcd;color:#2d6345}
+body.light-theme .source-editor-area{background:#fff}
+body.light-theme .editor-toolbar{background:#f2f6f3;border-color:#dbe5de}
+body.light-theme .editor-breadcrumb{color:#365343}
+body.light-theme .editor-tool{color:#556f5e}
+body.light-theme .editor-tool:hover{background:#e3eee6;color:#284b36}
+body.light-theme .source-tabs-shell{background:#edf3ef;border-color:#d7e2da}
+body.light-theme .source-tabs-shell .source-tabs{background:#edf3ef}
+body.light-theme .source-tabs-scroll{background:#edf3ef;border-color:#d8e3db;color:#587262}
+body.light-theme .source-tabs-scroll:hover{background:#dfebe2;color:#254b35}
+body.light-theme .source-tab{background:#e8efea;color:#587061;border-color:#d7e2da}
+body.light-theme .source-tab.active{background:#fff;color:#263f31;border-top-color:#4c9367}
+body.light-theme .source-tab .tab-close{color:#718477}
+body.light-theme .editor-container,
+body.light-theme #plainEditor,
+body.light-theme .monaco-pane,
+body.light-theme .editor-empty{background:#fff;color:#273f31}
+body.light-theme .editor-empty p{color:#708376}
+body.light-theme .editor-status{background:#dcebe1;color:#345842}
+body.light-theme .split-editor-pane{background:#fff;border-color:#d5e1d9}
+body.light-theme .split-pane-heading{background:#f0f5f1;border-color:#dbe6de;color:#5c7464}
+body.light-theme .split-pane-heading select{background:#fff;border-color:#cbdace;color:#2d4a38}
+body.light-theme .machine-main{background:#f5f8f6}
+body.light-theme .machine-controls{background:#edf3ef;color:#2c4837}
+body.light-theme .machine-console,
+body.light-theme .build-log-panel,
+body.light-theme .output-panel{background:#fff;border-color:#d5e1d9}
+body.light-theme .console-head,
+body.light-theme .log-heading{background:#f1f6f2;border-color:#dbe6de;color:#587061}
+body.light-theme #serialOutput,
+body.light-theme #buildLog{background:#fff;color:#425b4b}
+body.light-theme .machine-viewport{background:#fff;border-color:#d4e1d8}
+body.light-theme .machine-heading h1,
+body.light-theme .machine-controls h2,
+body.light-theme .build-overview h1{color:#294735}
+
+/* Monochrome: actual high-contrast neutrals rather than a filtered partial theme. */
+body.monochrome-theme .project-hub-screen,
+body.monochrome-theme .hub-main-shell,
+body.monochrome-theme .account-screen,
+body.monochrome-theme .settings-screen,
+body.monochrome-theme .setup-screen,
+body.monochrome-theme .app-screen{background:#080808!important;color:#f2f2f2}
+body.monochrome-theme .hub-rail,
+body.monochrome-theme .hub-topbar,
+body.monochrome-theme .auth-topbar,
+body.monochrome-theme .settings-header,
+body.monochrome-theme .setup-header,
+body.monochrome-theme .tutorial-header,
+body.monochrome-theme .app-topbar{background:#111!important;border-color:#555!important;color:#eee}
+body.monochrome-theme .hub-workflow,
+body.monochrome-theme .hub-usage-panel,
+body.monochrome-theme .hub-project-card,
+body.monochrome-theme .hub-project-empty,
+body.monochrome-theme .account-page-content,
+body.monochrome-theme #accountFields .settings-group,
+body.monochrome-theme #accountFields .account-profile-card,
+body.monochrome-theme .auth-card,
+body.monochrome-theme .setup-form,
+body.monochrome-theme .setup-aside,
+body.monochrome-theme .settings-group{background:#121212!important;border-color:#555!important;color:#f2f2f2}
+body.monochrome-theme .hub-heading-row h1,
+body.monochrome-theme .hub-top-brand strong,
+body.monochrome-theme .hub-workflow-heading h2,
+body.monochrome-theme .hub-usage-heading h2,
+body.monochrome-theme .hub-usage-stat strong,
+body.monochrome-theme .hub-project-empty h2,
+body.monochrome-theme .hub-project-card,
+body.monochrome-theme .account-page-intro h1,
+body.monochrome-theme .auth-card-heading h2,
+body.monochrome-theme .settings-category-heading h1,
+body.monochrome-theme .settings-heading strong,
+body.monochrome-theme .setup-content h1,
+body.monochrome-theme .app-project strong{color:#fff}
+body.monochrome-theme .hub-heading-row p,
+body.monochrome-theme .hub-breadcrumb,
+body.monochrome-theme .hub-top-user,
+body.monochrome-theme .hub-workflow-heading p,
+body.monochrome-theme .hub-step-copy small,
+body.monochrome-theme .hub-card-target,
+body.monochrome-theme .hub-card-footer,
+body.monochrome-theme .hub-usage-note p,
+body.monochrome-theme .account-page-intro p,
+body.monochrome-theme #accountFields .settings-group p,
+body.monochrome-theme #accountFields .settings-group small,
+body.monochrome-theme .auth-story>p,
+body.monochrome-theme .auth-card-heading p,
+body.monochrome-theme .auth-provider-hint,
+body.monochrome-theme .auth-security-note,
+body.monochrome-theme .settings-category-heading p,
+body.monochrome-theme .setting-copy small,
+body.monochrome-theme .setting-note,
+body.monochrome-theme .setup-lead{color:#bbb}
+body.monochrome-theme .hub-workflow-step,
+body.monochrome-theme .hub-top-account,
+body.monochrome-theme .hub-search,
+body.monochrome-theme .hub-toolbar select,
+body.monochrome-theme .settings-nav,
+body.monochrome-theme .settings-nav-item,
+body.monochrome-theme .source-sidebar,
+body.monochrome-theme .source-tabs-shell,
+body.monochrome-theme .source-tabs-shell .source-tabs,
+body.monochrome-theme .source-tab,
+body.monochrome-theme .editor-toolbar,
+body.monochrome-theme .split-pane-heading{background:#191919!important;border-color:#555!important;color:#eee}
+body.monochrome-theme .hub-rail-button,
+body.monochrome-theme .hub-top-icon,
+body.monochrome-theme .workspace-nav-item,
+body.monochrome-theme .tree-folder-head,
+body.monochrome-theme .tree-file,
+body.monochrome-theme .editor-tool,
+body.monochrome-theme .editor-breadcrumb{color:#ddd}
+body.monochrome-theme .hub-workflow-step:hover,
+body.monochrome-theme .hub-rail-button.active,
+body.monochrome-theme .hub-project-card:hover,
+body.monochrome-theme .tree-file.active,
+body.monochrome-theme .settings-nav-item.active{background:#303030!important;border-color:#888!important;color:#fff}
+body.monochrome-theme .source-editor-area,
+body.monochrome-theme .editor-container,
+body.monochrome-theme #plainEditor,
+body.monochrome-theme .monaco-pane,
+body.monochrome-theme .editor-empty,
+body.monochrome-theme .split-editor-pane{background:#050505!important;color:#fff}
+body.monochrome-theme .source-tab.active{background:#050505!important;color:#fff;border-top-color:#fff}
+body.monochrome-theme .source-new-file-form{background:#202020;border-color:#555}
+body.monochrome-theme .source-new-file-form input,
+body.monochrome-theme .split-pane-heading select,
+body.monochrome-theme .settings-nav-item select,
+body.monochrome-theme input,
+body.monochrome-theme select,
+body.monochrome-theme textarea{background:#050505!important;border-color:#777!important;color:#fff!important}
+body.monochrome-theme .editor-status{background:#222!important;color:#fff}
+body.monochrome-theme .auth-top-note,
+body.monochrome-theme .auth-form label,
+body.monochrome-theme .auth-consent-check label,
+body.monochrome-theme .auth-consent-row strong,
+body.monochrome-theme #accountFields label{color:#eee}
+body.monochrome-theme .auth-form input,
+body.monochrome-theme #accountFields input{background:#050505!important;border-color:#777!important;color:#fff}
+body.monochrome-theme .auth-consent-panel,
+body.monochrome-theme .auth-social-button,
+body.monochrome-theme .auth-tabs{background:#191919!important;border-color:#555!important;color:#eee}
+body.monochrome-theme .global-theme-toggle{background:#1b1b1b;border-color:#777;color:#fff}
+body.monochrome-theme .brand-symbol,
+body.monochrome-theme .hub-mini-mark,
+body.monochrome-theme .hub-card-glyph,
+body.monochrome-theme .modal-mark,
+body.monochrome-theme .desktop-project-glyph,
+body.monochrome-theme .auth-identity-mark{background:#eee!important;border-color:#fff!important}
+body.monochrome-theme .brand-mark,
+body.monochrome-theme .hub-mini-mark img,
+body.monochrome-theme .hub-card-glyph img,
+body.monochrome-theme .auth-identity-mark img{filter:grayscale(1)}
+body.monochrome-theme .primary-button{background:#fff!important;color:#000!important;border-color:#fff!important}
+body.monochrome-theme .quiet-button,
+body.monochrome-theme .text-button,
+body.monochrome-theme .back-button,
+body.monochrome-theme .icon-button{color:#ddd}
+body.monochrome-theme .section-kicker{color:#ddd}
+body.monochrome-theme .hub-project-delete,
+body.monochrome-theme .danger-button{background:#1a1a1a!important;border-color:#888!important;color:#eee!important}
+body.monochrome-theme .kerno-ide-dock{filter:none!important}
+
+/* Ensure every page keeps readable overflow, focus and feedback in all themes. */
+body.light-theme .global-theme-toggle{background:#fff;border-color:#d3e0d7;color:#355844}
+body.light-theme .global-theme-toggle:hover{background:#eaf4ed;border-color:#9fbea8}
+body.light-theme .modal-card{background:#fff;border-color:#d5e1d9;color:#243c30}
+body.light-theme .modal-card h2{color:#294735}
+body.light-theme .modal-card p{color:#62796a}
+body.light-theme .toast{background:#fff;color:#294434;border-color:#cddbd1;box-shadow:0 10px 30px #2744321a}
+body.light-theme .toast small{color:#63796a}
+body.light-theme .desktop-install-dialog{background:#fff;color:#294434;border-color:#d5e1d9}
+body.light-theme .desktop-install-dialog p,
+body.light-theme .desktop-install-steps span{color:#607568}
+body.light-theme .desktop-install-project{background:#f2f7f3;border-color:#d9e5dc}
+body.light-theme .desktop-install-project strong{color:#294735}
+body.monochrome-theme .modal-card,
+body.monochrome-theme .desktop-install-dialog{background:#111!important;color:#fff;border-color:#777}
+body.monochrome-theme .modal-card p,
+body.monochrome-theme .desktop-install-dialog p,
+body.monochrome-theme .desktop-install-steps span{color:#ddd}
+body.monochrome-theme .toast{background:#111!important;color:#fff;border-color:#777!important}
+body.monochrome-theme .desktop-install-project{background:#1b1b1b;border-color:#666}
+body.monochrome-theme .desktop-install-project strong{color:#fff}
