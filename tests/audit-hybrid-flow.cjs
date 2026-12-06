@@ -9,7 +9,7 @@ assert(!duplicates.length,"Duplicate HTML IDs: "+duplicates.join(", "));
 for(const id of ["welcomeScreen","authScreen","hubScreen","appScreen","desktopInstallOverlay","hubProjectGrid","authLoginForm","authSignupForm","desktopInstallLaunchButton","authGithubButton","authGoogleButton","authProviderHint"])assert(ids.includes(id),"Missing Hybrid UI element: "+id);
 for(const label of ["Project Hub","Masuk","Daftar","Kerno Desktop","Lihat rilis Desktop","WEB WORKSPACE"])assert(html.includes(label),"Missing Hybrid UI label: "+label);
 assert(html.includes("Kerno Desktop belum dirilis")&&html.includes("Editor source mendalam")&&!html.includes("Unduh .exe (simulasi)"),"Desktop release boundary must be explicit and must not promise a simulated editor.");
-assert(script.includes('["hub","newProject","settings","app"].includes(name)&&!state.authenticated'),"Protected application screens must require authentication.");
+assert(script.includes('["hub","newProject","settings","account","app"].includes(name)&&!state.authenticated'),"Protected application and Account screens must require authentication.");
 assert(script.includes("async function handleDemoSignup(event)")&&script.includes("async function handleDemoLogin(event)"),"Local account handlers are missing.");
 assert(script.includes("async function handleQuickAuth(event)")&&script.includes('provider==="github"')&&script.includes('provider==="google"'),"GitHub and Google OAuth handlers are missing.");
 assert(!script.includes("azure")&&!script.includes("Microsoft")&&!html.includes("authMicrosoftButton"),"Microsoft OAuth must not remain in the active login flow.");
