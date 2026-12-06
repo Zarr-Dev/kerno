@@ -8,6 +8,9 @@ const FILE_LIMIT = 2 * 1024 * 1024;
 const PROJECT_LIMIT = 20 * 1024 * 1024;
 const KERNO_CONSENT_VERSION = "2026-12-06";
 const KERNO_PENDING_CONSENT_KEY = "kerno.pendingAuthConsent";
+const KERNO_AUTH_CANONICAL_URL = "https://kernomus.vercel.app/";
+let kernoAuthHydrations = new Map();
+let kernoAuthSubscription = null;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -644,7 +647,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,accountProfile:null,accountReauthNoncePending:false,accountEmailReauthNoncePending:false,accountPendingEmail:"",authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editorProjectId:null,editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,authIdentityProvider:null,accountProfile:null,accountProfileUserId:null,authEpoch:0,hubRenderVersion:0,accountReauthNoncePending:false,accountEmailReauthNoncePending:false,accountPendingEmail:"",authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editorProjectId:null,editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 
 const KERNO_SETTING_HELP = {
  "Automatic save":"Saves source changes after you stop typing.",
@@ -1859,18 +1862,22 @@ function cleanProjectFiles(files){const out={};let size=0;Object.entries(files).
 async function refreshKernoAccountProfile(){
   const client=getSupabaseClient(),user=state.authUser;
   if(!client||!user||!user.id)return null;
-  let {data,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path,updated_at").eq("id",user.id).maybeSingle();
+  const ownerId=String(user.id);
+  let {data,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path,updated_at").eq("id",ownerId).maybeSingle();
   if(error)throw error;
+  if(!state.authenticated||currentOwnerId()!==ownerId)return null;
   if(!data){
     const metadata=await client.auth.getUser();
+    if(!state.authenticated||currentOwnerId()!==ownerId)return null;
     const fallbackName=user.name||metadata.data&&metadata.data.user&&metadata.data.user.user_metadata&&metadata.data.user.user_metadata.full_name||"Kerno User";
     const result=await client.from("profiles").upsert({
-      id:user.id,display_name:String(fallbackName).slice(0,80),updated_at:new Date().toISOString()
+      id:ownerId,display_name:String(fallbackName).slice(0,80),updated_at:new Date().toISOString()
     },{onConflict:"id"}).select("display_name,avatar_url,avatar_path,updated_at").single();
     if(result.error)throw result.error;
     data=result.data;
   }
-  state.accountProfile=data;
+  if(!state.authenticated||currentOwnerId()!==ownerId)return null;
+  state.accountProfile=data;state.accountProfileUserId=ownerId;
   if(data&&data.display_name)state.authUser={...state.authUser,name:data.display_name,avatar_url:data.avatar_url||null};
   return state.accountProfile;
 }
@@ -3906,14 +3913,73 @@ function showAuthScreen(mode="login"){
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
+function authRedirectUrl(){
+  const canonical=new URL(KERNO_AUTH_CANONICAL_URL);
+  if(window.location.origin!==canonical.origin)return canonical.toString();
+  return window.location.origin+window.location.pathname;
+}
 function redirectLocalAuthToHosted({mode="login",provider="",action=""}={}){
-  if(!["localhost","127.0.0.1"].includes(window.location.hostname))return false;
-  const hostedUrl=new URL("https://kernomus.vercel.app/");
+  const canonical=new URL(KERNO_AUTH_CANONICAL_URL);
+  if(window.location.origin===canonical.origin)return false;
+  const hostedUrl=new URL(canonical.toString());
   hostedUrl.searchParams.set("kerno_auth_mode",mode==="signup"?"signup":"login");
   if(provider)hostedUrl.searchParams.set("kerno_auth_provider",provider);
   if(action)hostedUrl.searchParams.set("kerno_auth_action",action);
   window.location.assign(hostedUrl.toString());
   return true;
+}
+function isKernoLocalOrigin(){
+  return ["localhost","127.0.0.1"].includes(String(window.location.hostname||"").toLowerCase());
+}
+function clearKernoAuthCallbackUrl(){
+  try{
+    const url=new URL(window.location.href);
+    let changed=false;
+    const hasOAuthCode=url.searchParams.has("code");
+    ["code","error","error_description","error_code"].forEach(key=>{
+      if(url.searchParams.has(key)){url.searchParams.delete(key);changed=true;}
+    });
+    if(hasOAuthCode&&url.searchParams.has("state")){url.searchParams.delete("state");changed=true;}
+    const hash=new URLSearchParams(url.hash.replace(/^#/,""));
+    if(["access_token","refresh_token","token_type","expires_in","error","error_description","type"].some(key=>hash.has(key))){
+      url.hash="";changed=true;
+    }
+    if(changed)window.history.replaceState(window.history.state,document.title,url.pathname+(url.search?url.search:"")+(url.hash||""));
+  }catch(error){console.warn("Kerno callback URL cleanup skipped:",error&&error.message||"URL unavailable");}
+}
+function resetKernoAccountContext(nextUserId){
+  const previousId=String(state.authUser&&state.authUser.id||"");
+  if(!previousId||previousId===String(nextUserId||""))return false;
+  try{if(state.project)void saveProject(true);}catch(_){}
+  state.authEpoch=(state.authEpoch||0)+1;
+  state.hubRenderVersion=(state.hubRenderVersion||0)+1;
+  try{disposeEditors();}catch(error){console.warn("Kerno editor cleanup skipped:",error&&error.message||"");}
+  state.project=null;state.activeFile=null;state.tabs=[];state.splitFile=null;
+  state.recent=[];state.hubProjects=[];
+  state.accountProfile=null;state.accountProfileUserId=null;
+  return true;
+}
+function clearKernoAuthenticatedState({showWelcome=true}={}){
+  state.authEpoch=(state.authEpoch||0)+1;
+  state.hubRenderVersion=(state.hubRenderVersion||0)+1;
+  try{disposeEditors();}catch(_){}
+  state.authenticated=false;state.authUser=null;state.authProvider=null;state.authIdentityProvider=null;
+  state.accountProfile=null;state.accountProfileUserId=null;
+  state.project=null;state.activeFile=null;state.tabs=[];state.splitFile=null;
+  state.hubProjects=[];state.recent=[];
+  try{sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);}catch(_){}
+  if(showWelcome&&state.screen!=="welcome")show("welcome");
+}
+function resolveKernoSupabaseIdentity(user){
+  const metadata=user&&user.user_metadata||{};
+  const identities=Array.isArray(user&&user.identities)?user.identities:[];
+  const preferred=String(user&&user.app_metadata&&user.app_metadata.provider||"").toLowerCase();
+  const identity=identities.find(item=>String(item&&item.provider||"").toLowerCase()===preferred)||identities[0]||null;
+  const identityData=identity&&identity.identity_data||{};
+  const email=String(user&&user.email||"");
+  const name=[metadata.full_name,metadata.name,metadata.preferred_username,metadata.display_name,identityData.full_name,identityData.name,identityData.preferred_username,email.split("@")[0],"Kerno User"].find(value=>typeof value==="string"&&value.trim())||"Kerno User";
+  const avatarUrl=[metadata.avatar_url,metadata.picture,identityData.avatar_url,identityData.picture].find(value=>typeof value==="string"&&/^https:\/\//i.test(value))||null;
+  return {id:String(user&&user.id||""),email,name:String(name).trim().slice(0,80),avatarUrl,provider:preferred||String(identity&&identity.provider||"email").toLowerCase()};
 }
 function showPasswordRecoveryForm(){
   state.authMode="recovery";$(".auth-card").classList.add("is-recovery");show("auth");
@@ -3933,7 +3999,7 @@ async function requestKernoPasswordReset(){
   if(!client){setAuthFeedback("Layanan pemulihan tidak tersedia. Periksa koneksi dan konfigurasi Supabase.",true);return;}
   const button=$("#authForgotPasswordButton");button.disabled=true;
   try{
-    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:authRedirectUrl()});
     if(error)throw error;
     setAuthFeedback("Permintaan pemulihan dikirim. Periksa kotak masuk dan folder spam email tersebut.");
   }catch(error){setAuthFeedback(error.message||"Email pemulihan gagal dikirim.",true);}
@@ -3945,7 +4011,7 @@ function consumeHostedOAuthHandoff(){
   const provider=url.searchParams.get("kerno_auth_provider");
   const action=url.searchParams.get("kerno_auth_action");
   const validProvider=["google","github"].includes(provider);
-  const validAction=["email_signup","email_login","password_recovery"].includes(action);
+  const validAction=["email_signup","email_login","password_recovery","auth_restart"].includes(action);
   if(!validProvider&&!validAction)return false;
   const mode=url.searchParams.get("kerno_auth_mode")==="signup"||action==="email_signup"?"signup":"login";
   url.searchParams.delete("kerno_auth_provider");
@@ -3965,7 +4031,9 @@ function consumeHostedOAuthHandoff(){
     setAuthFeedback("Login dilanjutkan di Kerno Web produksi. Masukkan kembali email dan kata sandi di sana; data login tidak dipindahkan melalui URL.");
   }else if(action==="password_recovery"){
     $("#authForgotPasswordButton")?.classList.add("auth-social-target");
-    setAuthFeedback("Pemulihan akun dilanjutkan di domain produksi. Masukkan kembali email akun, lalu tekan Lupa kata sandi?.");
+    setAuthFeedback("Pemulihan akun dilanjutkan di domain utama Kerno. Masukkan kembali email akun, lalu tekan Lupa kata sandi?.");
+  }else if(action==="auth_restart"){
+    setAuthFeedback("Callback sebelumnya kembali ke alamat lokal atau preview dan tidak dapat memakai sesi lintas-domain. Mulai ulang autentikasi dari halaman ini; sesi baru akan diselesaikan di domain utama Kerno.",true);
   }
   return true;
 }
@@ -3988,11 +4056,15 @@ async function handlePasswordRecovery(event){
 }
 async function finishDemoAuth(account){
   const stored=ensureDemoAccountId(account);
-  try{await claimLegacyProjectsForUser(stored.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
-  state.authenticated=true;state.authProvider="local";state.authUser={id:stored.id,name:stored.name,email:stored.email};
+  resetKernoAccountContext(stored.id);
+  state.authenticated=true;state.authProvider="local";state.authIdentityProvider="local";
+  state.authUser={id:stored.id,name:stored.name,email:stored.email};
+  state.accountProfile=null;state.accountProfileUserId=null;
   try{sessionStorage.setItem(KERNO_DEMO_SESSION_KEY,JSON.stringify({id:stored.id,email:stored.email,name:stored.name}));}
   catch(_){notify("Sesi tidak dapat disimpan","Browser memblokir session storage; sesi hanya aktif pada tab ini.","warning");}
-  show("hub");notify("Berhasil masuk","Project Hub lokal siap digunakan.");
+  try{await claimLegacyProjectsForUser(stored.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
+  show("hub");await renderProjectHub();
+  notify("Berhasil masuk","Project Hub siap digunakan.");
 }
 function readKernoLegalConsent(){
   if($("#authLegalConsent")?.checked!==true)return null;
@@ -4034,38 +4106,99 @@ async function persistKernoConsent(user,profile){
 }
 
 async function finishSupabaseAuth(user,{silent=false}={}){
-  if(!user||!user.id)return;
-  const metadata=user.user_metadata||{},email=String(user.email||"");
-  let name=metadata.full_name||metadata.name||metadata.preferred_username||metadata.display_name||email.split("@")[0]||"Kerno User";
-  state.authenticated=true;state.authProvider="supabase";state.authUser={id:String(user.id),name:String(name),email};
-  const client=getSupabaseClient();
-  if(client){
-    try{
-      let {data:profile,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").eq("id",String(user.id)).maybeSingle();
-      if(error)throw error;
-      if(!profile){
-        const {data:created,error:createError}=await client.from("profiles").upsert({
-          id:String(user.id),
-          display_name:String(name).slice(0,80),
-          avatar_url:metadata.avatar_url||metadata.picture||null,
-          updated_at:new Date().toISOString()
-        },{onConflict:"id"}).select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").single();
-        if(createError)throw createError;
-        profile=created;
-      }
-      profile=await persistKernoConsent(user,profile);
-      state.accountProfile=profile||{display_name:name,avatar_url:metadata.avatar_url||metadata.picture||null,avatar_path:null};
-      name=state.accountProfile.display_name||name;
-      state.authUser={id:String(user.id),name:String(name),email,avatar_url:state.accountProfile.avatar_url||null};
-    }catch(error){
-      console.warn("Kerno profile read deferred:",error);
-      state.accountProfile=state.accountProfile||{display_name:name,avatar_url:metadata.avatar_url||metadata.picture||null,avatar_path:null};
-      if(!silent)notify("Profil belum dapat dimuat",error.message||"Periksa tabel profiles di Supabase.","warning");
-    }
+  if(!user||!user.id)return false;
+  const userId=String(user.id);
+  const active=state.authenticated&&state.authUser&&String(state.authUser.id)===userId;
+  if(active&&state.accountProfileUserId===userId){
+    if(state.screen==="welcome"||state.screen==="auth")show("hub");
+    return true;
   }
-  try{await claimLegacyProjectsForUser(user.id);}catch(error){notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
+  if(kernoAuthHydrations.has(userId))return kernoAuthHydrations.get(userId);
+
+  resetKernoAccountContext(userId);
+  const epoch=state.authEpoch=(state.authEpoch||0)+1;
+  let identity=resolveKernoSupabaseIdentity(user);
+  state.authenticated=true;state.authProvider="supabase";state.authIdentityProvider=identity.provider;
+  state.authUser={id:userId,name:identity.name,email:identity.email,avatar_url:identity.avatarUrl};
+  // Never reuse another user's profile while this account is being hydrated.
+  state.accountProfile=null;state.accountProfileUserId=null;
   show("hub");
-  if(!silent)notify("Berhasil masuk","Identitas Kerno terhubung. Proyek tetap tersimpan lokal di perangkat ini.");
+
+  const task=(async()=>{
+    const client=getSupabaseClient();
+    let verifiedUser=user;
+    if(client){
+      try{
+        const verified=await client.auth.getUser();
+        if(verified.data&&verified.data.user){
+          if(String(verified.data.user.id)!==userId)throw new Error("Authenticated identity changed during profile hydration.");
+          verifiedUser=verified.data.user;
+          identity=resolveKernoSupabaseIdentity(verifiedUser);
+        }else if(verified.error){
+          console.warn("Kerno server-side identity refresh deferred:",{code:verified.error.code,status:verified.error.status});
+        }
+      }catch(error){
+        if(/identity changed/i.test(String(error&&error.message||"")))throw error;
+        console.warn("Kerno server-side identity refresh deferred:",{code:error&&error.code,status:error&&error.status});
+      }
+    }
+    if(state.authEpoch!==epoch||currentOwnerId()!==userId)return false;
+    state.authIdentityProvider=identity.provider;
+    state.authUser={id:userId,name:identity.name,email:identity.email,avatar_url:identity.avatarUrl};
+
+    if(client){
+      try{
+        let {data:profile,error}=await client.from("profiles")
+          .select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at")
+          .eq("id",userId).maybeSingle();
+        if(error)throw error;
+        if(!profile){
+          const {data:created,error:createError}=await client.from("profiles").upsert({
+            id:userId,
+            display_name:identity.name,
+            avatar_url:identity.avatarUrl,
+            updated_at:new Date().toISOString()
+          },{onConflict:"id"}).select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").single();
+          if(createError)throw createError;
+          profile=created;
+        }
+        if(state.authEpoch!==epoch||currentOwnerId()!==userId)return false;
+        state.accountProfile=profile||{display_name:identity.name,avatar_url:identity.avatarUrl,avatar_path:null};
+        state.accountProfileUserId=userId;
+        try{
+          const consentProfile=await persistKernoConsent(verifiedUser,state.accountProfile);
+          if(consentProfile)state.accountProfile=consentProfile;
+        }catch(consentError){
+          console.warn("Kerno consent sync deferred:",{code:consentError&&consentError.code,message:consentError&&consentError.message});
+          if(!silent)notify("Preferensi privasi belum tersinkron","Profil tetap dapat digunakan. Coba perbarui lagi dari Account Settings.","warning");
+        }
+        const profileName=state.accountProfile&&state.accountProfile.display_name;
+        state.authUser={...state.authUser,name:profileName||identity.name,avatar_url:state.accountProfile&&state.accountProfile.avatar_url||identity.avatarUrl||null};
+      }catch(profileError){
+        console.warn("Kerno profile hydration deferred:",{code:profileError&&profileError.code,message:profileError&&profileError.message});
+        if(state.authEpoch===epoch&&currentOwnerId()===userId){
+          state.accountProfile={display_name:identity.name,avatar_url:identity.avatarUrl,avatar_path:null};
+          state.accountProfileUserId=userId;
+        }
+        if(!silent)notify("Profil belum tersinkron","Kerno tetap membuka Home. Data profil akan dicoba kembali dari Account Settings.","warning");
+      }
+    }else{
+      state.accountProfile={display_name:identity.name,avatar_url:identity.avatarUrl,avatar_path:null};
+      state.accountProfileUserId=userId;
+    }
+
+    if(state.authEpoch!==epoch||currentOwnerId()!==userId)return false;
+    try{await claimLegacyProjectsForUser(userId);}
+    catch(error){if(!silent)notify("Proyek lama belum dapat dipisahkan",error.message||"Periksa penyimpanan lokal.","warning");}
+    if(state.authEpoch!==epoch||currentOwnerId()!==userId)return false;
+    clearKernoAuthCallbackUrl();
+    await renderProjectHub();
+    if(!silent)notify("Berhasil masuk","Akun terverifikasi dan Project Hub sudah siap.");
+    return true;
+  })();
+  kernoAuthHydrations.set(userId,task);
+  try{return await task;}
+  finally{if(kernoAuthHydrations.get(userId)===task)kernoAuthHydrations.delete(userId);}
 }
 async function handleQuickAuth(event){
   const button=event.currentTarget;
@@ -4093,7 +4226,7 @@ async function handleQuickAuth(event){
       return;
     }
     setPendingKernoConsent(consent);
-    const options={redirectTo:window.location.origin+window.location.pathname};
+    const options={redirectTo:authRedirectUrl()};
     if(provider==="github")options.scopes="read:user user:email";
     if(provider==="google")options.scopes="openid email profile";
     const {error}=await client.auth.signInWithOAuth({provider,options});
@@ -4142,7 +4275,7 @@ async function handleDemoSignup(event){
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
     try{
       setPendingKernoConsent(consent);
-      const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name,kerno_consent:consent},emailRedirectTo:window.location.origin+window.location.pathname}});
+      const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name,kerno_consent:consent},emailRedirectTo:authRedirectUrl()}});
       if(error)throw error;
       if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
       else setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk ke Kerno.");
@@ -4189,26 +4322,50 @@ async function handleDemoLogin(event){
 function inspectKernoOAuthCallback(client){
   const url=new URL(window.location.href),params=url.searchParams;
   const hashParams=new URLSearchParams(url.hash.replace(/^#/,""));
-  const error=params.get("error_description")||hashParams.get("error_description")||params.get("error")||hashParams.get("error");
-  if(error){
-    const decoded=String(error).replace(/\+/g," ").slice(0,500);
-    showAuthScreen("login");setAuthFeedback("Login dari penyedia tidak selesai: "+decoded,true);
-    ["error","error_description","error_code"].forEach(key=>params.delete(key));
-    url.hash="";window.history.replaceState({},document.title,url.pathname+(params.toString()?"?"+params.toString():""));
+  const authError=params.get("error_description")||hashParams.get("error_description")||params.get("error")||hashParams.get("error");
+  if(authError){
+    const code=params.get("error_code")||hashParams.get("error_code")||"";
+    const safeMessage=/access_denied/i.test(String(code)+" "+String(authError))
+      ?"Autentikasi dibatalkan atau tidak diizinkan oleh penyedia. Kamu dapat mencoba lagi."
+      :"Penyedia identitas tidak menyelesaikan autentikasi. Periksa konfigurasi OAuth lalu coba lagi.";
+    showAuthScreen("login");setAuthFeedback(safeMessage,true);clearKernoAuthCallbackUrl();
     return;
   }
   if(!params.has("code"))return;
   showAuthScreen("login");
-  setAuthFeedback("Callback OAuth diterima. Kerno sedang memverifikasi kode dan memulihkan sesi…");
+  setAuthFeedback("Callback diterima. Kerno sedang memverifikasi sesi dan memuat profil akun…");
   window.setTimeout(async()=>{
     if(state.authenticated)return;
     try{
-      const {data,error:sessionError}=await client.auth.getSession();
-      if(sessionError)throw sessionError;
-      if(data&&data.session&&data.session.user)await finishSupabaseAuth(data.session.user,{silent:false});
-      else setAuthFeedback("Kode OAuth sudah kembali, tetapi sesi belum terbentuk. Pastikan callback menggunakan origin yang sama dan server lokal masih aktif. Jika localhost menolak koneksi, jalankan ulang server lalu mulai login baru; atau buka kernomus.vercel.app dan autentikasi dari sana.",true);
-    }catch(error){setAuthFeedback(error.message||"Sesi OAuth tidak dapat dipulihkan. Mulai login kembali dari halaman Kerno.",true);}
-  },1800);
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      if(data&&data.session&&data.session.user){
+        await finishSupabaseAuth(data.session.user,{silent:false});
+        clearKernoAuthCallbackUrl();
+        return;
+      }
+      if(isKernoLocalOrigin()){
+        const hosted=new URL(KERNO_AUTH_CANONICAL_URL);
+        hosted.searchParams.set("kerno_auth_mode","login");
+        hosted.searchParams.set("kerno_auth_action","auth_restart");
+        window.location.replace(hosted.toString());
+        return;
+      }
+      setAuthFeedback("Sesi tidak terbentuk setelah callback. Tidak ada akun yang dibuka. Mulai ulang login dari domain utama Kerno.",true);
+      clearKernoAuthCallbackUrl();
+    }catch(error){
+      console.warn("Kerno OAuth callback could not restore session:",{code:error&&error.code,status:error&&error.status});
+      if(isKernoLocalOrigin()){
+        const hosted=new URL(KERNO_AUTH_CANONICAL_URL);
+        hosted.searchParams.set("kerno_auth_mode","login");
+        hosted.searchParams.set("kerno_auth_action","auth_restart");
+        window.location.replace(hosted.toString());
+        return;
+      }
+      setAuthFeedback("Sesi belum dapat diverifikasi. Mulai ulang login dari domain utama Kerno.",true);
+      clearKernoAuthCallbackUrl();
+    }
+  },1600);
 }
 async function initSupabaseAuth(){
   const config=supabaseSettings();
@@ -4220,24 +4377,61 @@ async function initSupabaseAuth(){
       :"Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key.",true);
     updateAuthProviderPresentation();return true;
   }
+  let resolveInitialSession;
+  let initialSessionResolved=false;
+  const initialSessionReady=new Promise(resolve=>{resolveInitialSession=resolve;});
+  const markInitialSessionReady=()=>{
+    if(initialSessionResolved)return;
+    initialSessionResolved=true;
+    resolveInitialSession();
+  };
   try{
-    client.auth.onAuthStateChange((event,session)=>{
-      if(session&&session.user){
-        if(event==="TOKEN_REFRESHED"&&state.authenticated&&state.authUser&&state.authUser.id===session.user.id)return;
+    if(kernoAuthSubscription&&typeof kernoAuthSubscription.unsubscribe==="function"){
+      try{kernoAuthSubscription.unsubscribe();}catch(_){}
+    }
+    const registration=client.auth.onAuthStateChange((event,session)=>{
+      if(event==="SIGNED_OUT"){
+        clearKernoAuthenticatedState({showWelcome:true});
+        return;
+      }
+      if(event==="INITIAL_SESSION"){
         Promise.resolve().then(async()=>{
-          await finishSupabaseAuth(session.user,{silent:event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY"});
-          if(event==="PASSWORD_RECOVERY")showPasswordRecoveryForm();
-        }).catch(error=>setAuthFeedback(error.message||"Sesi Supabase gagal dipulihkan.",true));
-      }else if(event==="SIGNED_OUT"){
-        state.authenticated=false;state.authUser=null;state.authProvider=null;state.project=null;state.activeFile=null;state.tabs=[];
-        if(state.screen!=="welcome")show("welcome");
+          if(session&&session.user)await finishSupabaseAuth(session.user,{silent:true});
+        }).catch(error=>{
+          console.warn("Kerno initial session restore failed:",{code:error&&error.code,status:error&&error.status});
+        }).finally(markInitialSessionReady);
+        return;
+      }
+      if(event==="PASSWORD_RECOVERY"){
+        Promise.resolve().then(async()=>{
+          if(session&&session.user)await finishSupabaseAuth(session.user,{silent:true});
+          showPasswordRecoveryForm();
+        }).catch(error=>setAuthFeedback("Sesi pemulihan belum dapat dipulihkan. Minta tautan baru.",true));
+        return;
+      }
+      if(session&&session.user){
+        if(event==="TOKEN_REFRESHED"&&state.authenticated&&state.authUser&&String(state.authUser.id)===String(session.user.id)&&state.accountProfileUserId===String(session.user.id))return;
+        Promise.resolve().then(()=>finishSupabaseAuth(session.user,{silent:true}))
+          .catch(error=>setAuthFeedback("Sesi akun belum dapat disiapkan. Muat ulang Kerno atau masuk kembali.",true));
       }
     });
-    // INITIAL_SESSION is emitted by onAuthStateChange; do not hydrate the same
-    // profile a second time through a parallel getSession() call.
-  }catch(error){setAuthFeedback(error.message||"Sesi Supabase tidak dapat dipulihkan.",true);}
+    kernoAuthSubscription=registration&&registration.data&&registration.data.subscription||null;
+  }catch(error){
+    console.warn("Kerno Auth listener registration failed:",error&&error.message||"");
+    markInitialSessionReady();
+    setAuthFeedback("Pemulihan sesi belum tersedia. Periksa koneksi Supabase lalu masuk kembali.",true);
+  }
   inspectKernoOAuthCallback(client);
-  updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();return true;
+  updateAuthProviderPresentation();
+  void refreshKernoOAuthProviderStatus();
+  // Wait for Supabase's INITIAL_SESSION event so an existing account is routed
+  // to Home before the landing screen is painted. The timeout keeps a broken
+  // network from trapping the app on a loading state.
+  await Promise.race([
+    initialSessionReady,
+    new Promise(resolve=>window.setTimeout(resolve,6500))
+  ]);
+  return true;
 }
 async function restoreDemoSession(){
   try{
@@ -4246,11 +4440,15 @@ async function restoreDemoSession(){
     const account=readDemoUsers().find(user=>user.email===session.email);
     if(!account){sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);return false;}
     const stored=ensureDemoAccountId(account);
+    state.authenticated=true;state.authProvider="local";state.authIdentityProvider="local";
+    state.authUser={id:stored.id,name:stored.name,email:stored.email};
+    state.accountProfile=null;state.accountProfileUserId=null;
     try{await claimLegacyProjectsForUser(stored.id);}catch(_){}
-    state.authenticated=true;state.authProvider="local";state.authUser={id:stored.id,name:stored.name,email:stored.email};return true;
+    return true;
   }catch(_){return false;}
 }
 async function logoutDemoUser(){
+  if(state.project)try{await saveProject(true);}catch(_){}
   if(state.authProvider==="supabase"){
     const client=getSupabaseClient();
     if(client){
@@ -4258,9 +4456,8 @@ async function logoutDemoUser(){
       if(error){notify("Gagal keluar",error.message||"Sesi Supabase belum dapat diakhiri.","error");return;}
     }
   }
-  try{sessionStorage.removeItem(KERNO_DEMO_SESSION_KEY);}catch(_){}
-  state.authenticated=false;state.authUser=null;state.authProvider=null;state.project=null;state.activeFile=null;state.tabs=[];state.hubProjects=[];
-  show("welcome");notify("Sesi berakhir","Kamu sudah keluar. Proyek lokal tetap tersimpan untuk akun ini di perangkat.");
+  clearKernoAuthenticatedState({showWelcome:true});
+  notify("Sesi berakhir","Kamu sudah keluar. Proyek lokal tetap tersimpan pada akun pemiliknya di perangkat ini.");
 }
 function formatHubBytes(value){
   const bytes=Math.max(0,Number(value)||0);
@@ -4313,7 +4510,9 @@ function renderHubProjectCards(){
 }
 async function renderProjectHub(){
   if(!state.authenticated||!currentOwnerId())return;
-  const user=state.authUser||{name:"Kerno User",email:""};
+  const ownerId=currentOwnerId(),renderVersion=state.hubRenderVersion=(state.hubRenderVersion||0)+1;
+  const isCurrent=()=>state.authenticated&&currentOwnerId()===ownerId&&state.hubRenderVersion===renderVersion;
+  const user=state.authUser||{id:ownerId,name:"Kerno User",email:""};
   $("#hubUserEmail").textContent=user.email||"Local account";
   $("#hubGreeting").textContent="Welcome, "+(user.name||"Developer");
   $("#hubAvatarInitial").textContent=String(user.name||"K").trim().charAt(0).toUpperCase();
@@ -4327,7 +4526,8 @@ async function renderProjectHub(){
     $("#hubAvatarInitial").classList.remove("has-avatar");
   }
   try{
-    state.hubProjects=await listOwnedProjects(user.id);
+    state.hubProjects=await listOwnedProjects(ownerId);
+    if(!isCurrent())return;
     const totalFiles=state.hubProjects.reduce((count,project)=>count+Object.keys(project.files||{}).length,0);
     const totalBytes=state.hubProjects.reduce((count,project)=>count+Object.entries(project.files||{}).reduce((sum,entry)=>sum+new Blob([entry[0],String(entry[1]||"")]).size,0),0);
     $("#hubUsageProjects").textContent=String(state.hubProjects.length);
@@ -4340,10 +4540,12 @@ async function renderProjectHub(){
     try{
       if(navigator.storage&&navigator.storage.estimate){
         const estimate=await navigator.storage.estimate();
+        if(!isCurrent())return;
         if(estimate&&Number.isFinite(estimate.usage))$("#hubProjectStatus").textContent+=" · This browser "+formatHubBytes(estimate.usage)+" used";
       }
     }catch(_){}
   }catch(error){
+    if(!isCurrent())return;
     state.hubProjects=[];renderHubProjectCards();
     $("#hubProjectStatus").textContent="Browser project database is unavailable.";
     notify("Project Hub tidak dapat dimuat",error.message||"IndexedDB tidak tersedia.","error");
