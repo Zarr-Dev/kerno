@@ -16,7 +16,7 @@ const authEnd=html.indexOf('<main class="screen project-hub-screen hidden" id="h
 const authHtml=html.slice(authStart,authEnd);
 assert(authStart>=0&&authEnd>authStart&&!authHtml.includes('class="brand-symbol"')&&!authHtml.includes('auth-identity-mark'),"Auth must be logo-free by design.");
 assert(!html.includes('<span class="brand-symbol">K</span>'),"Legacy K glyphs remain in the header brand lockups.");
-assert(script.includes('$$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme))'),"Theme controls are not bound globally.");
+assert(script.includes("function bindCoreAuthEvents()")&&script.includes('$("[data-theme-toggle]").forEach(button=>{')&&script.includes('button.addEventListener("click",cycleTheme)'),"Theme controls must be bound once in the early core UI binder.");
 assert(script.includes('document.body.classList.toggle("dark-theme",theme==="dark")')&&script.includes('document.body.classList.toggle("light-theme",theme==="light")')&&script.includes('document.body.classList.toggle("monochrome-theme",theme==="mono")'),"Dark, light and monochrome classes must be applied explicitly.");
 assert(script.includes('document.documentElement.dataset.theme=theme')&&script.includes('meta[name="theme-color"]'),"Theme preference must reach the document and browser chrome.");
 const loginStart=script.indexOf("async function handleDemoLogin(event)");
