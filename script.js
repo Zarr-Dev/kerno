@@ -2141,7 +2141,7 @@ async function renderSettings(category){
   }
   const isAccount=category==="account";
   if(!isAccount){
-    $(".settings-nav-item").forEach(button=>{
+    $$(".settings-nav-item").forEach(button=>{
       const active=button.dataset.category===category;button.classList.toggle("active",active);
       if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
     });
