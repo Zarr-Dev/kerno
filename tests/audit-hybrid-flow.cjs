@@ -28,7 +28,8 @@ assert(css.includes(".hub-project-grid")&&css.includes(".desktop-install-overlay
 const sourceStart=html.indexOf('<section class="workspace-view" id="sourceWorkspace">');
 assert(sourceStart>0&&html.includes('id="monacoPane"',sourceStart)&&html.includes('id="plainEditor"',sourceStart),"Existing source editor workspace must remain.");
 assert(script.includes('$("#welcomeNewProject").onclick=startNewProjectFromIntro'),"New project landing action must be auth-gated.");
-assert(html.includes('data-category="account"')&&script.includes('async function renderSettings(category)'),"Account settings navigation is missing.");
+assert(ids.includes("accountScreen")&&ids.includes("accountFields")&&html.includes("KERNO IDENTITY")&&script.includes("function openAccountSettings(from)"),"A dedicated Account screen, independent from general Settings, is missing.");
+assert(!html.includes('class="settings-nav-item" data-category="account"'),"Account must not be presented as a General Settings category.");
 for(const symbol of ["refreshKernoAccountProfile","uploadKernoAvatar","removeKernoAvatar","saveKernoProfile","changeKernoEmail","changeKernoPassword","logoutDemoUser","deleteKernoAccount"])assert(script.includes("function "+symbol+"(")||script.includes("async function "+symbol+"("),"Missing account-management action: "+symbol);
 assert(script.includes('storage.from("kerno-avatars")')&&script.includes("avatar_path"),"Avatar storage integration is incomplete.");
 assert(script.includes('functions.invoke("kerno-delete-account"')&&script.includes("15*60*1000"),"Secure account deletion integration or recent-login check is missing.");

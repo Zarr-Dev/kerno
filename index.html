@@ -252,18 +252,28 @@
         <button class="hub-rail-brand" id="hubIntroButton" type="button" title="Pengenalan Kerno" aria-label="Pengenalan Kerno"><span class="brand-symbol">K</span></button>
         <div class="hub-rail-group">
           <button class="hub-rail-button active" id="hubProjectsButton" type="button" title="Projects" aria-label="Projects"><span>▦</span></button>
-          <button class="hub-rail-button" id="hubAcademyButton" type="button" title="Kerno Academy" aria-label="Kerno Academy"><span>⌘</span></button>
-          <button class="hub-rail-button" id="hubSettingsButton" type="button" title="Pengaturan" aria-label="Pengaturan"><span>⚙</span></button>
+          <button class="hub-rail-button" id="hubAcademyButton" type="button" title="Kerno Academy" aria-label="Kerno Academy" data-tooltip="Kerno Academy"><span>⌘</span></button>
+          <button class="hub-rail-button" id="hubToolchainButton" type="button" title="Toolchain &amp; konsep OS" aria-label="Toolchain &amp; konsep OS" data-tooltip="Toolchain &amp; konsep OS"><span>⚒</span></button>
+          <button class="hub-rail-button" id="hubSettingsButton" type="button" title="Pengaturan" aria-label="Pengaturan" data-tooltip="Pengaturan"><span>⚙</span></button>
         </div>
-        <div class="hub-rail-bottom"><span class="hub-rail-avatar" id="hubAvatarInitial">K</span><button class="hub-rail-button" id="hubLogoutButton" type="button" title="Keluar" aria-label="Keluar">↪</button></div>
+        <div class="hub-rail-bottom"><button class="hub-rail-account" id="hubRailAccountButton" type="button" data-tooltip="Account" title="Account" aria-label="Account"><span class="hub-rail-avatar" id="hubAvatarInitial">K</span></button><button class="hub-rail-button" id="hubLogoutButton" type="button" title="Keluar" aria-label="Keluar" data-tooltip="Keluar">↪</button></div>
       </aside>
       <div class="hub-main-shell">
         <header class="hub-topbar">
           <div class="hub-top-brand"><span class="hub-mini-mark">◆</span><strong>Kerno</strong><span class="hub-plan-chip">WEB WORKSPACE</span><span class="hub-breadcrumb">/ Projects</span></div>
-          <div class="hub-top-actions"><span class="hub-top-user" id="hubUserEmail">Account</span><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
+          <div class="hub-top-actions"><button class="hub-top-account" id="hubAccountButton" type="button" title="Kelola akun" aria-label="Kelola akun"><span class="hub-top-user" id="hubUserEmail">Account</span><span aria-hidden="true">⌄</span></button><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
         </header>
         <section class="hub-content">
           <div class="hub-heading-row"><div><span class="section-kicker">WORKSPACE / PROJECTS</span><h1>Projects</h1><p>Kelola workspace sistem operasi dari satu tempat.</p></div><div class="hub-heading-account"><span class="hub-online-dot"></span><span id="hubGreeting">Workspace aktif</span></div></div>
+          <section class="hub-workflow" aria-labelledby="hubWorkflowTitle">
+            <div class="hub-workflow-heading"><div><span class="section-kicker">YOUR FIRST KERNEL</span><h2 id="hubWorkflowTitle">Dari proyek kosong hingga OS berjalan</h2><p>Ikuti urutan ini untuk memahami apa yang dikerjakan setiap bagian Kerno.</p></div><button class="quiet-button" id="hubContinueAcademyButton" type="button">Buka Academy <span aria-hidden="true">↗</span></button></div>
+            <div class="hub-workflow-steps">
+              <button class="hub-workflow-step" type="button" data-guide-stage="2"><span class="hub-step-number">01</span><span class="hub-step-copy"><strong>Project</strong><small>Buat struktur dan target OS</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="4"><span class="hub-step-number">02</span><span class="hub-step-copy"><strong>Source</strong><small>Tulis kernel C/C++ dan Assembly</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="6"><span class="hub-step-number">03</span><span class="hub-step-copy"><strong>Toolchain &amp; Build</strong><small>Compiler, linker, dan ISO</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="8"><span class="hub-step-number">04</span><span class="hub-step-copy"><strong>QEMU</strong><small>Boot dan validasi OS virtual</small></span><span class="hub-step-arrow">↗</span></button>
+            </div>
+          </section>
           <div class="hub-body-grid">
             <section class="hub-project-area" aria-label="Daftar proyek">
               <div class="hub-toolbar">
@@ -434,7 +444,6 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     <header class="settings-header"><button class="back-button" id="backFromSettings">← <span data-i18n="back">Kembali</span></button><div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div><div class="settings-heading"><span class="section-kicker" data-i18n="settings.kicker">KONTROL LINGKUNGAN</span><strong data-i18n="settings">Pengaturan</strong></div><button class="primary-button" id="saveSettingsButton" data-i18n="applySettings">Terapkan pengaturan</button></header>
     <div class="settings-layout">
       <nav class="settings-nav" id="settingsNav">
-        <button class="settings-nav-item" data-category="account"><span>◎</span><b>Akun</b></button>
         <button class="settings-nav-item active" data-category="general"><span>◈</span><b data-i18n="general">General</b></button>
         <button class="settings-nav-item" data-category="appearance"><span>◐</span><b data-i18n="appearance">Appearance</b></button>
         <button class="settings-nav-item" data-category="language"><span>文</span><b data-i18n="language">Language</b></button>
@@ -454,23 +463,41 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     </div>
   </main>
 
+  <main class="screen account-screen hidden" id="accountScreen">
+    <header class="settings-header account-header">
+      <button class="back-button" id="backFromAccount" type="button">← Kembali</button>
+      <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
+      <div class="settings-heading"><span class="section-kicker">KERNO IDENTITY</span><strong>Account</strong></div>
+      <button class="quiet-button account-general-settings" id="accountGeneralSettingsButton" type="button">General settings</button>
+    </header>
+    <section class="account-page-content">
+      <div class="account-page-intro"><span class="section-kicker">PERSONAL WORKSPACE</span><h1 id="accountPageTitle">Account settings</h1><p id="accountPageDescription">Kelola identitas, email, keamanan akun, foto profil, dan sesi. Preferensi editor dan lingkungan tetap berada di Settings.</p></div>
+      <div id="accountFields"></div>
+    </section>
+  </main>
+
   <main class="screen app-screen hidden" id="appScreen">
     <header class="app-topbar">
       <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
       <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
       <nav class="workspace-nav" aria-label="Workspace"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="tools" data-i18n="tools">Tools</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
-      <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
+      <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="icon-button app-account-button" id="appAccountButton" type="button" title="Account">◎</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
 
     <section class="workspace-view" id="sourceWorkspace">
-      <aside class="source-sidebar">
+      <aside class="source-sidebar" id="sourceSidebar">
         <div class="sidebar-top"><div><span class="section-kicker">PROJECT</span><strong data-i18n="projectFiles">Project files</strong></div><div><button class="mini-button" id="addSourceFileButton" title="Berkas baru" aria-label="Berkas baru">＋</button><button class="mini-button" id="importSourceFolderButton" title="Impor folder" aria-label="Impor folder">↥</button></div></div>
+        <form class="source-new-file-form hidden" id="sourceNewFileForm" autocomplete="off">
+          <span aria-hidden="true">＋</span><input id="sourceNewFilePath" type="text" maxlength="180" spellcheck="false" placeholder="src/new_module.cpp" aria-label="Path file baru">
+          <button type="submit" title="Create file" aria-label="Create file">↵</button><button type="button" id="cancelNewSourceFileButton" title="Cancel" aria-label="Cancel">×</button>
+        </form>
         <div class="source-tree" id="sourceTree"></div>
         <div class="sidebar-bottom"><span id="sourceCount">0 files</span><span id="projectStorageSize">0 KB</span></div>
       </aside>
+      <div class="source-sidebar-resizer" id="sourceSidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize file explorer" tabindex="0"></div>
       <section class="source-editor-area">
         <div class="editor-toolbar"><div class="editor-breadcrumb-group"><div class="editor-breadcrumb" id="editorBreadcrumb" data-i18n="workspace.selectFile">Pilih berkas source</div><span class="editor-context-note">SOURCE EDITOR</span></div><div class="editor-toolbar-actions"><button class="editor-tool" id="quickOpenEditorButton" type="button" title="Buka file dengan Ctrl+P">Cari file <kbd>Ctrl P</kbd></button><button class="editor-tool" id="splitEditorButton" type="button" data-i18n="workspace.split">Editor terpisah</button><button class="editor-tool" id="saveFileButton" type="button" data-i18n="workspace.saveFile">Simpan berkas</button><button class="editor-tool" id="exportFileButton" type="button" data-i18n="workspace.exportFile">Ekspor berkas</button></div></div>
-        <div class="source-tabs" id="sourceTabs"></div>
+        <div class="source-tabs-shell"><button class="source-tabs-scroll" id="sourceTabsScrollLeft" type="button" title="Scroll tabs left" aria-label="Scroll tabs left">‹</button><div class="source-tabs" id="sourceTabs" role="tablist" aria-label="Open source files"></div><button class="source-tabs-scroll" id="sourceTabsScrollRight" type="button" title="Scroll tabs right" aria-label="Scroll tabs right">›</button></div>
         <div class="editor-container" id="editorContainer"><div class="monaco-pane" id="monacoPane"></div><div class="editor-loading hidden" id="editorLoading" role="status" aria-live="polite"><span class="editor-loading-spinner" aria-hidden="true"></span><span class="editor-loading-copy"><strong id="editorLoadingTitle">Loading Monaco Editor</strong><small id="editorLoadingDetail">Preparing syntax highlighting and language tools…</small></span></div><div class="editor-engine-fallback hidden" id="editorEngineFallback" role="alert"><span><strong id="editorFallbackTitle">Advanced editor unavailable</strong><small id="editorFallbackMessage">Basic text editing is active. Syntax highlighting and live diagnostics are unavailable until Monaco loads.</small></span><button class="quiet-button" id="retryEditorButton" type="button">Retry editor</button></div><textarea id="plainEditor" spellcheck="false" aria-label="Kernel source code editor"></textarea><div class="editor-empty hidden" id="editorEmpty"><span>⌘</span><strong data-i18n="workspace.empty.title">Belum ada berkas source dipilih</strong><p data-i18n="workspace.empty.body">Pilih berkas dari penjelajah proyek atau buat modul source baru.</p><button class="quiet-button" id="emptyNewFileButton" data-i18n="workspace.empty.action">Buat berkas source</button></div><div class="split-editor-pane hidden" id="splitPane"><div class="split-pane-heading"><span data-i18n="workspace.secondSource">SOURCE KEDUA</span><select id="splitFileSelect"></select><button class="mini-button" id="closeSplitButton">×</button></div><div id="splitMonacoPane"></div></div></div>
         <footer class="editor-status"><span id="editorStatus" data-i18n="workspace.ready">Workspace siap</span><span id="diagnosticSummary" class="diagnostic-summary" data-i18n="workspace.quickCheck">Pemeriksaan cepat siap</span><span id="cursorPosition">Ln 1, Col 1</span><span id="languageMode">Plain Text</span><span id="encodingStatus">UTF-8 · LF</span></footer>
       </section>

@@ -64,6 +64,9 @@ jobs:
       - name: Audit integrated IDE workbench
         run: node tests/audit-workbench.cjs
 
+      - name: Audit refreshed workspace UX
+        run: node tests/audit-workspace-ux.cjs
+
       - name: Audit landing interactions and runtime guards
         run: node tests/audit-landing-runtime.cjs
 
