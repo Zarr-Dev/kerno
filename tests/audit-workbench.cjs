@@ -14,6 +14,6 @@ assert(workbench.includes("kerno-ide-dock-resizer") && workbench.includes("point
 assert(script.includes('show("app")'), "Opening a project must enter the usable browser IDE.");
 assert(script.includes('function openProject()') || script.includes('async function openProject()'), "Project opening function must remain present.");
 assert(css.includes("kerno-ide-toolrail") && css.includes(".kerno-ide-dock.is-open") && css.includes("overflow-x:auto"), "Icon rail, on-demand dock and scrollable editor tabs need styles.");
-assert(workbench.includes("arbitrary shell commands are not executed"), "Do not imply unsafe browser-side shell execution.");
+assert(workbench.includes("Fixed, permission-checked host diagnostics") && workbench.includes("not in the browser"), "Terminal UI must retain the permission-checked native execution boundary.");
 assert(workbench.includes("restoreLegacy") && workbench.includes("window.KernoWorkbenchMove") && script.includes("if(window.KernoWorkbenchMove)window.KernoWorkbenchMove(name)"), "Switching workspace must restore its original runtime panels.");
 console.log("Kerno workbench audit passed: icon rail, on-demand panels, resizable dock, existing runtime surfaces and terminal boundary.");
