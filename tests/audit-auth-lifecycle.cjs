@@ -84,4 +84,24 @@ assert(!html.includes("SUPABASE_SERVICE_ROLE_KEY") && !html.includes("SUPABASE_S
 
 assert(html.includes('id="authLocalCallbackNote"') && script.includes('["localhost","127.0.0.1"].includes(window.location.hostname)'),
   "Local OAuth callback guidance must be shown on local origins.");
+
+assert(script.includes('const KERNO_AUTH_CANONICAL_URL = "https://kernomus.vercel.app/";') &&
+       script.includes("function authRedirectUrl()") &&
+       script.includes("window.location.origin===canonical.origin"),
+  "All noncanonical hosts, including localhost and Vercel previews, must hand off Auth to the canonical origin.");
+assert(script.includes("let kernoAuthHydrations = new Map()") &&
+       script.includes("kernoAuthHydrations.has(userId)") &&
+       script.includes("accountProfileUserId===userId"),
+  "Auth event and explicit login paths must share one idempotent profile hydration per account.");
+assert(script.includes("initialSessionReady") && script.includes("await finishSupabaseAuth(session.user,{silent:true})"),
+  "Startup must wait for INITIAL_SESSION and route existing users to Home.");
+assert(script.includes("state.accountProfile=null;state.accountProfileUserId=null") &&
+       script.includes("currentOwnerId()===ownerId") &&
+       script.includes("renderVersion"),
+  "Switching accounts must clear stale profile data and scope asynchronous Home rendering to the active owner.");
+assert(!script.includes("server lokal masih aktif") &&
+       html.includes("Kerno Web utama") &&
+       html.includes("callback kembali ke localhost"),
+  "Localhost OAuth failures must point to the canonical auth domain, not require a local server callback.");
+
 console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and authenticated browser IDE access.");
