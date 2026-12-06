@@ -3768,10 +3768,9 @@ function getSupabaseClient(){
 }
 const KERNO_OAUTH_PROVIDERS = [
   {key:"github",label:"GitHub",selector:"#authGithubButton"},
-  {key:"azure",label:"Microsoft",selector:"#authMicrosoftButton"},
   {key:"google",label:"Google",selector:"#authGoogleButton"}
 ];
-let kernoOAuthProviderStatus={github:null,azure:null,google:null};
+let kernoOAuthProviderStatus={github:null,google:null};
 let kernoOAuthStatusCheckedAt=0;
 let kernoOAuthStatusRequest=null;
 
@@ -3795,10 +3794,10 @@ function updateAuthProviderPresentation(){
       ?"Konfigurasi Supabase belum lengkap. Isi Project URL dan Publishable/anon key."
       :"Login sosial membutuhkan koneksi Supabase Auth.";
     else if(inactive.length)hint.textContent="Belum aktif di Supabase Auth: "+inactive.map(provider=>provider.label).join(", ")+". Aktifkan provider dan simpan kredensial OAuth di Supabase Dashboard → Authentication → Sign In / Providers.";
-    else if(active.length===KERNO_OAUTH_PROVIDERS.length)hint.textContent="GitHub, Microsoft, dan Google terdeteksi aktif di Supabase Auth. Pilih salah satu untuk melanjutkan.";
+    else if(active.length===KERNO_OAUTH_PROVIDERS.length)hint.textContent="GitHub dan Google terdeteksi aktif di Supabase Auth. Pilih metode login yang kamu inginkan.";
     else if(allUnknown&&kernoOAuthStatusCheckedAt)hint.textContent="Status provider tidak dapat diverifikasi saat ini. Periksa koneksi Supabase; server akan tetap memvalidasi provider saat login.";
     else if(active.length)hint.textContent="Provider aktif: "+active.map(provider=>provider.label).join(", ")+". Status provider lainnya belum dapat diverifikasi.";
-    else hint.textContent="Memeriksa status GitHub, Microsoft, dan Google langsung dari Supabase Auth…";
+    else hint.textContent="Memeriksa status GitHub dan Google langsung dari Supabase Auth…";
   }
   if(security)security.textContent=configured
     ?"Akun dan sesi ditangani Supabase. Proyek, file kernel, dan pengaturan workspace disimpan lokal menggunakan IndexedDB."
@@ -3833,7 +3832,6 @@ async function refreshKernoOAuthProviderStatus(force=false){
       const external=settings&&settings.external&&typeof settings.external==="object"?settings.external:{};
       kernoOAuthProviderStatus={
         github:external.github===true,
-        azure:external.azure===true,
         google:external.google===true
       };
       kernoOAuthStatusCheckedAt=Date.now();
@@ -3965,7 +3963,6 @@ async function handleQuickAuth(event){
     }
     const options={redirectTo:window.location.origin+window.location.pathname};
     if(provider==="github")options.scopes="read:user user:email";
-    if(provider==="azure")options.scopes="email";
     if(provider==="google")options.scopes="openid email profile";
     const {error}=await client.auth.signInWithOAuth({provider,options});
     if(error)throw error;
@@ -3977,6 +3974,15 @@ async function handleQuickAuth(event){
       kernoOAuthStatusCheckedAt=Date.now();
       updateAuthProviderPresentation();
       setAuthFeedback("Login "+providerLabel+" belum aktif di Supabase Auth. Aktifkan provider dan lengkapi Client ID serta Client Secret OAuth di Supabase Dashboard.",true);
+    }else if(provider==="github"||provider==="google"){
+      const friendly=/redirect_uri|redirect url/i.test(message)
+        ?"Konfigurasi callback OAuth belum cocok. Periksa URL callback pada GitHub/Google dan Redirect URLs di Supabase."
+        :/invalid_client|client_secret|client id/i.test(message)
+          ?"Kredensial OAuth ditolak oleh penyedia. Periksa Client ID dan Client Secret di Supabase."
+          :/email.*not.*verified|email_not_confirmed/i.test(message)
+            ?"Penyedia tidak mengembalikan email terverifikasi. Periksa izin email pada akun OAuth."
+            :message;
+      setAuthFeedback(friendly,true);
     }else setAuthFeedback(message,true);
   }finally{
     button.removeAttribute("aria-busy");
@@ -4235,7 +4241,7 @@ function bindHybridEvents(){
     const open=event.target.closest("[data-project-id]");
     if(open&&open.dataset.projectId)loadProject(open.dataset.projectId);
   });
-  $("#authGithubButton").onclick=handleQuickAuth;$("#authMicrosoftButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
+  $("#authGithubButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
   $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
