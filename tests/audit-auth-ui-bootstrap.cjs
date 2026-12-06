@@ -30,7 +30,7 @@ assert(script.includes('$$(".source-tab.drop-target",host).forEach'),"Tab drag c
 const profileMigration=fs.readFileSync("supabase/migrations/20261206215832_kerno_profiles_privilege_hardening.sql","utf8");
 assert(profileMigration.includes("REVOKE ALL PRIVILEGES ON TABLE public.profiles FROM authenticated")&&profileMigration.includes("GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated"),"Profile privilege hardening migration is missing or incomplete.");
 const defaultMigration=fs.readFileSync("supabase/migrations/20261206220425_kerno_public_default_privilege_hardening.sql","utf8");
-const defaultMigrationV2=fs.readFileSync("supabase/migrations/20261206220510_kerno_public_default_privilege_hardening_v2.sql","utf8");
+const defaultMigrationV2=fs.readFileSync("supabase/migrations/20261206222427_kerno_public_default_privilege_hardening_v2.sql","utf8");
 assert(defaultMigration.includes("REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES")&&defaultMigration.includes("REVOKE USAGE, SELECT ON SEQUENCES"),"Initial public default-privilege migration is missing.");
 assert(defaultMigrationV2.includes("REVOKE ALL PRIVILEGES ON TABLES")&&defaultMigrationV2.includes("REVOKE ALL PRIVILEGES ON SEQUENCES")&&defaultMigrationV2.includes("REVOKE EXECUTE ON FUNCTIONS"),"Complete public default-privilege hardening migration is missing.");
 assert(script.includes('try{bindCoreAuthEvents();}catch(error)')&&script.includes('try{bindEvents();}catch(error)'),"Boot must isolate Auth startup from workspace listener failures.");
