@@ -3887,7 +3887,7 @@ function showPasswordRecoveryForm(){
 }
 async function requestKernoPasswordReset(){
   const email=$("#authLoginEmail").value.trim().toLowerCase();
-  const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+  const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if(!validEmail){setAuthFeedback("Masukkan email akun terlebih dahulu.",true);$("#authLoginEmail").focus();return;}
   if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"password_recovery"}))return;
   const client=getSupabaseClient();
