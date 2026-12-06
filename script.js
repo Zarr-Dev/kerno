@@ -2929,6 +2929,11 @@ function updateSettingsDirtyUI(){
   if(button){button.disabled=!dirty;button.dataset.dirty=String(dirty);button.textContent=dirty?(state.settings.locale==="id"?"Simpan perubahan":"Save changes"):(state.settings.locale==="id"?"Tersimpan":"Saved");}
   if(status){status.textContent=dirty?(state.settings.locale==="id"?"Ada perubahan belum disimpan":"Unsaved changes"):(state.settings.locale==="id"?"Semua perubahan tersimpan":"All changes saved");status.classList.toggle("is-dirty",dirty);}
 }
+window.KernoWorkbenchDockWidthChanged=function(value){
+  const width=Math.max(280,Math.min(620,Math.round(Number(value)/10)*10||360));
+  state.settings.dockWidth=width;
+  if(state.screen==="settings")updateSettingsDirtyUI();else saveSettings();
+};
 function restoreSettingsBaseline(){
   if(kernoSettingsBaseline)state.settings=JSON.parse(JSON.stringify(kernoSettingsBaseline));
   applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
@@ -3845,7 +3850,7 @@ function bindSourceSidebarResizer(){
   handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
   handle.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();resize(sidebar.getBoundingClientRect().width+(event.key==="ArrowRight"?20:-20));if(state.screen!=="settings")saveSettings();}});
 }
-}{applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
+{applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
 function bindCoreAuthEvents(){
   if(kernoCoreAuthEventsBound)return;
   const required=id=>{

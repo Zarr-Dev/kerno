@@ -63,6 +63,8 @@ jobs:
 
       - name: Audit integrated IDE workbench
         run: node tests/audit-workbench.cjs
+      - name: Audit dock, Explorer navigation and Settings drafts
+        run: node tests/audit-dock-settings.cjs
 
       - name: Audit refreshed workspace UX
         run: node tests/audit-workspace-ux.cjs

@@ -62,9 +62,14 @@ function mountKernoWorkbench(){
  let resizing=false,startX=0,startWidth=0;
  dockResizer.addEventListener("pointerdown",event=>{if(event.button!==0)return;resizing=true;startX=event.clientX;startWidth=dock.getBoundingClientRect().width;dockResizer.classList.add("is-dragging");dockResizer.setPointerCapture(event.pointerId);event.preventDefault()});
  dockResizer.addEventListener("pointermove",event=>{if(resizing)setWidth(startWidth+startX-event.clientX)});
- const stopResize=()=>{if(!resizing)return;resizing=false;dockResizer.classList.remove("is-dragging")};
+ const commitWidth=()=>{if(typeof window.KernoWorkbenchDockWidthChanged==="function")window.KernoWorkbenchDockWidthChanged(dock.getBoundingClientRect().width)};
+ const stopResize=()=>{if(!resizing)return;resizing=false;dockResizer.classList.remove("is-dragging");commitWidth()};
  dockResizer.addEventListener("pointerup",stopResize);dockResizer.addEventListener("pointercancel",stopResize);
- dockResizer.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();setWidth(dock.getBoundingClientRect().width+(event.key==="ArrowLeft"?20:-20))}if(event.key==="Home"){event.preventDefault();setWidth(280)}if(event.key==="End"){event.preventDefault();setWidth(Math.min(620,window.innerWidth*.58))}});
+ dockResizer.addEventListener("keydown",event=>{
+  if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();setWidth(dock.getBoundingClientRect().width+(event.key==="ArrowLeft"?20:-20));commitWidth()}
+  if(event.key==="Home"){event.preventDefault();setWidth(280);commitWidth()}
+  if(event.key==="End"){event.preventDefault();setWidth(Math.min(620,window.innerWidth*.58));commitWidth()}
+ });
  dockResizer.addEventListener("dblclick",()=>setWidth(360));
  const appActions=document.querySelector("#appScreen .app-actions");
  if(appActions){
