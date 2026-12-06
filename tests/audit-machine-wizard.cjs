@@ -33,6 +33,6 @@ assert(script.includes('f["docs/starter-template.md"]'),"Selected starter templa
 assert(script.includes("if(state.qemuRunning)")&&script.includes("state.qemuRunning=true")&&script.includes("state.qemuRunning=false"),"Machine edits must track the active QEMU runtime.");
 assert(css.includes(".wizard-stepper")&&css.includes(".machine-profiles-list")&&css.includes(".machine-config-grid"),"Wizard and machine profile styles are incomplete.");
 assert(css.includes(".welcome-top.is-scrolled")&&css.includes(".landing-nav-link.active::after")&&css.includes(".hero-banner::after"),"Landing header glass state, active tab underline and hero visual treatment must be present.");
-assert(html.includes("One QEMU guest runs at a time")&&readme.includes("one QEMU guest process at a time"),"The single-QEMU runtime constraint must be shown to users.");
+assert((html.includes("One QEMU guest runs at a time")||html.includes("Only one QEMU guest can run at a time"))&&readme.includes("one QEMU guest process at a time"),"The single-QEMU runtime constraint must remain available in Machine help and the README.");
 assert(readme.includes("x86_64 + BIOS + GRUB + Multiboot2"),"README must state the validated native target.");
 console.log("Kerno OS builder audit passed: four-step wizard, profile persistence, three presets, runtime lock and native-target boundary.");
