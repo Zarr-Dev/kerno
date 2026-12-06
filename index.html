@@ -192,18 +192,18 @@
           <button id="authSignupTab" class="auth-tab" type="button" role="tab" aria-selected="false">Buat akun</button>
         </div>
         <form id="authLoginForm" class="auth-form">
-          <label for="authLoginEmail">Email</label><input id="authLoginEmail" type="email" autocomplete="username" required placeholder="nama@email.com">
+          <label for="authLoginEmail">Alamat email</label><input id="authLoginEmail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com" aria-describedby="authLoginEmailHint"><small class="auth-input-hint" id="authLoginEmailHint">Gunakan email yang terdaftar pada akun Kerno.</small>
           <label for="authLoginPassword">Kata sandi</label><input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimal 8 karakter">
           <button class="auth-forgot-button" id="authForgotPasswordButton" type="button">Lupa kata sandi?</button>
-          <button class="primary-button auth-submit" type="submit">Masuk ke Kerno <span>→</span></button>
+          <button class="primary-button auth-submit auth-submit-login" type="submit"><span>Masuk ke Kerno</span><span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Belum punya akun? <button type="button" id="authSwitchToSignup">Daftar sekarang</button></p>
         </form>
         <form id="authSignupForm" class="auth-form hidden">
           <label for="authSignupName">Nama tampilan</label><input id="authSignupName" type="text" autocomplete="name" maxlength="48" required placeholder="Nama kamu">
-          <label for="authSignupEmail">Email</label><input id="authSignupEmail" type="email" autocomplete="email" required placeholder="nama@email.com">
+          <label for="authSignupEmail">Alamat email</label><input id="authSignupEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com" aria-describedby="authSignupEmailHint"><small class="auth-input-hint" id="authSignupEmailHint">Email digunakan untuk identitas akun dan pemulihan akses.</small>
           <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Minimal 8 karakter">
           <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Ketik ulang kata sandi">
-          <button class="primary-button auth-submit" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span> <span aria-hidden="true">→</span></button>
+          <button class="primary-button auth-submit auth-submit-signup" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span><span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
         </form>
         <form id="authRecoveryForm" class="auth-form hidden">
@@ -213,6 +213,17 @@
           <button class="primary-button auth-submit" type="submit">Simpan kata sandi baru <span>→</span></button>
           <p class="auth-form-foot"><button type="button" id="authRecoveryBackLogin">Kembali ke login</button></p>
         </form>
+        <section class="auth-consent-panel" aria-label="Persetujuan akun dan privasi">
+          <label class="auth-consent-row" for="authLegalConsent">
+            <input id="authLegalConsent" type="checkbox">
+            <span><strong>Saya menyetujui <a href="./terms.html" target="_blank" rel="noopener">Syarat Penggunaan</a> dan <a href="./privacy.html" target="_blank" rel="noopener">Pemberitahuan Privasi</a> Kerno.</strong><small>Wajib untuk membuat akun atau melanjutkan dengan GitHub/Google. Tidak diperlukan untuk login email ke akun yang sudah ada.</small></span>
+          </label>
+          <label class="auth-consent-row auth-consent-optional" for="authAnalyticsOptIn">
+            <input id="authAnalyticsOptIn" type="checkbox">
+            <span><strong>Izinkan analitik penggunaan dasar (opsional).</strong><small>Hanya untuk memahami penggunaan dan memperbaiki Kerno. Tidak mencakup source code, file proyek, kata sandi, token, atau data repositori. Fitur pengiriman analitik belum aktif.</small></span>
+          </label>
+          <p class="auth-consent-note">GitHub hanya meminta izin profil dan email. Google hanya meminta OpenID, email, dan profil. Kerno tidak meminta akses repositori, Gmail, Drive, kontak, atau file pribadi.</p>
+        </section>
         <div class="auth-social-divider"><span>ATAU LANJUTKAN DENGAN</span></div>
         <div class="auth-social-stack" aria-label="Login cepat dengan penyedia akun">
           <button class="auth-social-button auth-social-github" id="authGithubButton" type="button" data-oauth-provider="github">
@@ -225,7 +236,8 @@
         </div>
         <p class="auth-provider-hint" id="authProviderHint">Login sosial siap dihubungkan melalui Supabase Auth setelah konfigurasi project tersedia.</p>
         <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
-        <p class="auth-security-note" id="authSecurityNote">Prototipe lokal: kredensial hanya digunakan pada browser ini. Proyek disimpan di IndexedDB perangkat ini, bukan di cloud.</p>
+        <p class="auth-security-note" id="authSecurityNote">Identitas dan sesi ditangani Supabase. Proyek dan source code disimpan lokal di perangkat. Kerno tidak menerima kata sandi penyedia OAuth.</p>
+        <nav class="auth-legal-links" aria-label="Dokumen hukum"><a href="./terms.html" target="_blank" rel="noopener">Syarat Penggunaan</a><span>·</span><a href="./privacy.html" target="_blank" rel="noopener">Privasi</a></nav>
       </section>
     </section>
   </main>

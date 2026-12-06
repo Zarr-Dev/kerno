@@ -6,6 +6,8 @@ const DB_NAME = "kerno-workspaces";
 const DB_VERSION = 2;
 const FILE_LIMIT = 2 * 1024 * 1024;
 const PROJECT_LIMIT = 20 * 1024 * 1024;
+const KERNO_CONSENT_VERSION = "2026-12-06";
+const KERNO_PENDING_CONSENT_KEY = "kerno.pendingAuthConsent";
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -3910,6 +3912,45 @@ async function finishDemoAuth(account){
   catch(_){notify("Sesi tidak dapat disimpan","Browser memblokir session storage; sesi hanya aktif pada tab ini.","warning");}
   show("hub");notify("Berhasil masuk","Project Hub lokal siap digunakan.");
 }
+function readKernoLegalConsent(){
+  if($("#authLegalConsent")?.checked!==true)return null;
+  return {accepted:true,version:KERNO_CONSENT_VERSION,analyticsOptIn:$("#authAnalyticsOptIn")?.checked===true};
+}
+function setPendingKernoConsent(consent){
+  try{sessionStorage.setItem(KERNO_PENDING_CONSENT_KEY,JSON.stringify(consent));return true;}
+  catch(error){console.warn("Kerno consent handoff unavailable:",error);return false;}
+}
+function clearPendingKernoConsent(){try{sessionStorage.removeItem(KERNO_PENDING_CONSENT_KEY);}catch(_){}}
+function getPendingKernoConsent(){
+  try{const value=JSON.parse(sessionStorage.getItem(KERNO_PENDING_CONSENT_KEY)||"null");return value&&value.accepted===true&&value.version===KERNO_CONSENT_VERSION?value:null;}
+  catch(_){return null;}
+}
+async function persistKernoConsent(user,profile){
+  const metadata=user&&user.user_metadata||{},pending=getPendingKernoConsent();
+  const consent=pending||(metadata.kerno_consent&&metadata.kerno_consent.accepted===true?metadata.kerno_consent:null);
+  if(!consent||consent.version!==KERNO_CONSENT_VERSION)return profile;
+  const client=getSupabaseClient();if(!client)return profile;
+  const current=profile||{},firstAcceptance=current.consent_version!==KERNO_CONSENT_VERSION;
+  const grantAnalytics=consent.analyticsOptIn===true&&!current.analytics_opt_in;
+  if(!firstAcceptance&&!grantAnalytics){clearPendingKernoConsent();return profile;}
+  const now=new Date().toISOString(),provider=String(user?.app_metadata?.provider||"email").toLowerCase();
+  const safeProvider=["email","github","google"].includes(provider)?provider:"email";
+  const patch={
+    terms_accepted_at:firstAcceptance?now:current.terms_accepted_at,
+    privacy_accepted_at:firstAcceptance?now:current.privacy_accepted_at,
+    consent_version:KERNO_CONSENT_VERSION,
+    analytics_opt_in:Boolean(current.analytics_opt_in)||consent.analyticsOptIn===true,
+    analytics_consented_at:grantAnalytics?now:current.analytics_consented_at||null,
+    consent_source:firstAcceptance?safeProvider:current.consent_source||safeProvider,
+    consent_updated_at:now
+  };
+  const {data,error}=await client.from("profiles").update(patch).eq("id",String(user.id))
+    .select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").single();
+  if(error)throw error;
+  clearPendingKernoConsent();
+  return data||{...current,...patch};
+}
+
 async function finishSupabaseAuth(user,{silent=false}={}){
   if(!user||!user.id)return;
   const metadata=user.user_metadata||{},email=String(user.email||"");
@@ -3918,7 +3959,7 @@ async function finishSupabaseAuth(user,{silent=false}={}){
   const client=getSupabaseClient();
   if(client){
     try{
-      let {data:profile,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path").eq("id",String(user.id)).maybeSingle();
+      let {data:profile,error}=await client.from("profiles").select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").eq("id",String(user.id)).maybeSingle();
       if(error)throw error;
       if(!profile){
         const {data:created,error:createError}=await client.from("profiles").upsert({
@@ -3926,10 +3967,11 @@ async function finishSupabaseAuth(user,{silent=false}={}){
           display_name:String(name).slice(0,80),
           avatar_url:metadata.avatar_url||metadata.picture||null,
           updated_at:new Date().toISOString()
-        },{onConflict:"id"}).select("display_name,avatar_url,avatar_path").single();
+        },{onConflict:"id"}).select("display_name,avatar_url,avatar_path,terms_accepted_at,privacy_accepted_at,consent_version,analytics_opt_in,analytics_consented_at,consent_source,consent_updated_at").single();
         if(createError)throw createError;
         profile=created;
       }
+      profile=await persistKernoConsent(user,profile);
       state.accountProfile=profile||{display_name:name,avatar_url:metadata.avatar_url||metadata.picture||null,avatar_path:null};
       name=state.accountProfile.display_name||name;
       state.authUser={id:String(user.id),name:String(name),email,avatar_url:state.accountProfile.avatar_url||null};
@@ -3948,6 +3990,12 @@ async function handleQuickAuth(event){
   const provider=button.dataset.oauthProvider;
   const providerLabel=KERNO_OAUTH_PROVIDERS.find(item=>item.key===provider)?.label||provider;
   const client=getSupabaseClient();
+  const consent=readKernoLegalConsent();
+  if(!consent){
+    setAuthFeedback("Untuk membuat akun atau menggunakan login sosial, setujui Syarat Penggunaan dan Pemberitahuan Privasi Kerno terlebih dahulu.",true);
+    $("#authLegalConsent")?.focus();
+    return;
+  }
   if(!client){
     setAuthFeedback(hasSupabaseConfig()
       ?"Supabase belum siap. Periksa Project URL, Publishable/anon key, dan pemuatan SDK."
@@ -3961,6 +4009,7 @@ async function handleQuickAuth(event){
       setAuthFeedback("Login "+providerLabel+" belum tersedia. Provider ini belum diaktifkan pada Supabase Auth → Sign In / Providers.",true);
       return;
     }
+    setPendingKernoConsent(consent);
     const options={redirectTo:window.location.origin+window.location.pathname};
     if(provider==="github")options.scopes="read:user user:email";
     if(provider==="google")options.scopes="openid email profile";
@@ -3968,6 +4017,7 @@ async function handleQuickAuth(event){
     if(error)throw error;
     setAuthFeedback("Mengalihkan ke "+providerLabel+" untuk autentikasi…");
   }catch(error){
+    clearPendingKernoConsent();
     const message=String(error&&error.message||"Autentikasi penyedia gagal dimulai.");
     if(/unsupported provider|provider.*not enabled/i.test(message)){
       kernoOAuthProviderStatus[provider]=false;
@@ -3997,15 +4047,22 @@ async function handleDemoSignup(event){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setAuthFeedback("Masukkan alamat email yang valid.",true);return;}
   if(password.length<8){setAuthFeedback("Kata sandi harus minimal 8 karakter.",true);return;}
   if(password!==confirmation){setAuthFeedback("Konfirmasi kata sandi belum cocok.",true);return;}
+  const consent=readKernoLegalConsent();
+  if(!consent){
+    setAuthFeedback("Persetujuan Syarat Penggunaan dan Pemberitahuan Privasi diperlukan untuk membuat akun.",true);
+    $("#authLegalConsent")?.focus();
+    return;
+  }
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
     try{
-      const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});
+      setPendingKernoConsent(consent);
+      const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name,kerno_consent:consent},emailRedirectTo:window.location.origin+window.location.pathname}});
       if(error)throw error;
       if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
       else setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk ke Kerno.");
-    }catch(error){setAuthFeedback(error.message||"Akun Supabase gagal dibuat.",true);}
+    }catch(error){clearPendingKernoConsent();setAuthFeedback(error.message||"Akun Supabase gagal dibuat.",true);}
     return;
   }
   const users=readDemoUsers();
@@ -4041,6 +4098,30 @@ async function handleDemoLogin(event){
     await finishDemoAuth(ensureDemoAccountId(account));
   }catch(error){setAuthFeedback(error.message||"Login lokal gagal.",true);}
 }
+function inspectKernoOAuthCallback(client){
+  const url=new URL(window.location.href),params=url.searchParams;
+  const hashParams=new URLSearchParams(url.hash.replace(/^#/,""));
+  const error=params.get("error_description")||hashParams.get("error_description")||params.get("error")||hashParams.get("error");
+  if(error){
+    const decoded=String(error).replace(/\+/g," ").slice(0,500);
+    showAuthScreen("login");setAuthFeedback("Login dari penyedia tidak selesai: "+decoded,true);
+    ["error","error_description","error_code"].forEach(key=>params.delete(key));
+    url.hash="";window.history.replaceState({},document.title,url.pathname+(params.toString()?"?"+params.toString():""));
+    return;
+  }
+  if(!params.has("code"))return;
+  showAuthScreen("login");
+  setAuthFeedback("Callback OAuth diterima. Kerno sedang memverifikasi kode dan memulihkan sesi…");
+  window.setTimeout(async()=>{
+    if(state.authenticated)return;
+    try{
+      const {data,error:sessionError}=await client.auth.getSession();
+      if(sessionError)throw sessionError;
+      if(data&&data.session&&data.session.user)await finishSupabaseAuth(data.session.user,{silent:false});
+      else setAuthFeedback("Kode OAuth sudah kembali, tetapi sesi belum terbentuk. Pastikan login dimulai dan callback dibuka pada origin yang sama. Untuk localhost, server pengembangan harus tetap berjalan selama proses login.",true);
+    }catch(error){setAuthFeedback(error.message||"Sesi OAuth tidak dapat dipulihkan. Mulai login kembali dari halaman Kerno.",true);}
+  },1800);
+}
 async function initSupabaseAuth(){
   const config=supabaseSettings();
   if(!config.url&&!config.key){updateAuthProviderPresentation();return false;}
@@ -4067,6 +4148,7 @@ async function initSupabaseAuth(){
     // INITIAL_SESSION is emitted by onAuthStateChange; do not hydrate the same
     // profile a second time through a parallel getSession() call.
   }catch(error){setAuthFeedback(error.message||"Sesi Supabase tidak dapat dipulihkan.",true);}
+  inspectKernoOAuthCallback(client);
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();return true;
 }
 async function restoreDemoSession(){

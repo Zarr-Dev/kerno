@@ -38,7 +38,12 @@ for (const token of [
   "async function changeKernoEmail", "async function changeKernoPassword",
   "async function deleteKernoAccount", "async function logoutDemoUser",
   "auth/v1/settings", "external.github===true", "external.google===true",
-  "refreshKernoOAuthProviderStatus", "Provider ini belum diaktifkan pada Supabase Auth"
+  "refreshKernoOAuthProviderStatus", "Provider ini belum diaktifkan pada Supabase Auth",
+  "KERNO_CONSENT_VERSION", "authLegalConsent", "authAnalyticsOptIn",
+  "persistKernoConsent", "terms_accepted_at", "privacy_accepted_at",
+  "analytics_opt_in", "analytics_consented_at",
+  'options.scopes="read:user user:email"', 'options.scopes="openid email profile"',
+  "inspectKernoOAuthCallback", "window.location.origin+window.location.pathname"
 ]) assert(script.includes(token), "Missing Auth lifecycle implementation: " + token);
 
 assert(!script.includes('show("app")'), "No Kerno Web action may directly open the source editor.");
@@ -68,6 +73,10 @@ assert(edge.includes('request.headers.get("authorization")') && edge.includes("a
   "Deletion must verify the caller token and require recent authentication.");
 assert(edge.includes("admin.auth.admin.deleteUser(userId, false)"),
   "Account deletion must use the server-side Auth Admin API.");
+assert(fs.existsSync("terms.html")&&fs.existsSync("privacy.html")&&fs.existsSync("legal.css"),"Legal documents must ship.");
+assert(html.includes('href="./terms.html"')&&html.includes('href="./privacy.html"'),"Auth needs Terms and Privacy links.");
+assert(html.includes("authLegalConsent")&&html.includes("authAnalyticsOptIn"),"Required consent and optional analytics controls are missing.");
+assert(!script.includes("repo gist notifications")&&!script.includes("read:org"),"OAuth must not request GitHub repository, gist, notification or organization scopes.");
 assert(!html.includes("SUPABASE_SERVICE_ROLE_KEY") && !html.includes("SUPABASE_SECRET_KEYS") &&
        !script.includes("SUPABASE_SERVICE_ROLE_KEY") && !script.includes("SUPABASE_SECRET_KEYS"),
   "Server-side Supabase credentials must never be embedded in browser assets.");

@@ -34,4 +34,7 @@ assert(script.includes('storage.from("kerno-avatars")')&&script.includes("avatar
 assert(script.includes('functions.invoke("kerno-delete-account"')&&script.includes("15*60*1000"),"Secure account deletion integration or recent-login check is missing.");
 assert(script.includes("auth.reauthenticate()")&&script.includes("accountPasswordNonce")&&script.includes("accountEmailNonce"),"Sensitive credential updates must support reauthentication.");
 assert(css.includes(".account-settings")&&css.includes(".account-danger-group"),"Account settings styling is missing.");
-console.log("Hybrid flow audit passed: IDs, auth gate, local account isolation, Project Hub, Desktop configuration gate and preserved Desktop editor source.");
+assert(html.includes("authLegalConsent")&&html.includes("authAnalyticsOptIn"),"Legal consent controls are missing.");
+assert(fs.existsSync("terms.html")&&fs.existsSync("privacy.html"),"Legal documents are missing.");
+assert(html.includes('href="./terms.html"')&&html.includes('href="./privacy.html"'),"Legal links are missing from auth.");
+console.log("Hybrid flow audit passed: IDs, auth gate, consent, local account isolation, Project Hub, Desktop configuration gate and preserved Desktop editor source.");
