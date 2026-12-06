@@ -38,8 +38,8 @@ const importantButtons=[
 ];
 for(const id of importantButtons)
   assert(bindings.includes("#"+id),"Important landing button is not bound: #"+id);
-assert(html.includes('id="themeToggleWelcome"')&&html.includes('data-theme-toggle')&&script.includes('$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme))'),
-  "Landing theme button must use the shared, globally-bound theme control.");
+assert(html.includes('id="themeToggleWelcome"')&&html.includes('data-theme-toggle')&&script.includes("function bindCoreAuthEvents()")&&script.includes('button.addEventListener("click",cycleTheme)'),
+  "Landing theme button must use the shared, early-bound theme control.");
 assert(bindings.includes('$("#heroStartButton").onclick=()=>enterProjectHub("login")'),
   "Hero primary CTA must open the signup gate before creating a project.");
 assert(bindings.includes('$("#heroTutorialButton").onclick=openTutorial'),
