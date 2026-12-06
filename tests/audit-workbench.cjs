@@ -11,6 +11,7 @@ for (const id of ["machineViewport","serialOutput","buildLog","cmdDiagnosticsOut
 assert(script.includes('show("app")'), "Opening a project must enter the usable browser IDE.");
 assert(script.includes('function openProject()') || script.includes('async function openProject()'), "Project opening function must remain present.");
 assert(css.includes("resize:horizontal") && css.includes("overflow-x:auto"), "Dock and tab strip must be resizable/scrollable.");
+assert(css.includes("flex:0 0 auto;width:390px") && css.includes("resize:horizontal"), "Resizing the dock must change its actual flex width, not only its overflow area.");
 assert(workbench.includes("arbitrary shell commands are not executed"), "Do not imply unsafe browser-side shell execution.");
 assert(workbench.includes("restoreLegacy") && workbench.includes("window.KernoWorkbenchMove") && script.includes("if(window.KernoWorkbenchMove)window.KernoWorkbenchMove(name)"), "Switching to Machine, Tools or Build must restore their original runtime panels.");
 console.log("Kerno workbench audit passed: editor dock, real runtime surfaces, resizable layout and terminal boundary.");

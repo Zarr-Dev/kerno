@@ -644,7 +644,7 @@ const UI_COPY = {
   }
 };
 
-const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,accountProfile:null,accountReauthNoncePending:false,accountEmailReauthNoncePending:false,accountPendingEmail:"",authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
+const state={settings:Object.assign({},DEFAULTS),project:null,recent:[],screen:"welcome",authenticated:false,authUser:null,authProvider:null,accountProfile:null,accountReauthNoncePending:false,accountEmailReauthNoncePending:false,accountPendingEmail:"",authMode:"login",tutorialReturnScreen:"welcome",pendingDesktopProjectId:null,hubProjects:[],hubQuery:"",hubStatus:"all",hubSort:"updated",hubView:"grid",settingsReturn:"hub",newProjectReturn:"hub",wizardStep:0,qemuRunning:false,runningMachineProfileId:null,category:"general",models:{},editorProjectId:null,editor:null,splitEditor:null,activeFile:null,tabs:[],splitFile:null,localConnected:false,qemuPollTimer:null,currentDisplayUrl:"",lastSerialOutput:"",kernelEntryConfirmed:false,qemuStartedAt:0,qemuBootTimeoutShown:false,tutorialCompleted:[],tutorialObserver:null,landingRevealObserver:null};
 
 const KERNO_SETTING_HELP = {
  "Automatic save":"Saves source changes after you stop typing.",
@@ -1486,9 +1486,12 @@ function renderTabs(){const host=$("#sourceTabs");host.innerHTML="";state.tabs.f
 function ensureModel(path){
   if(!window.monaco||!state.project||!(path in state.project.files))return null;
   if(state.models[path])return state.models[path];
+  const projectId=String(state.project.id||"");
   const uri=window.monaco.Uri.parse("file:///kerno/"+path.split("/").map(encodeURIComponent).join("/"));
   const m=window.monaco.editor.getModel(uri)||window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
   m.onDidChangeContent(()=>{
+    // A Monaco model can outlive its originating project during a fast project switch.
+    if(!state.project||String(state.project.id||"")!==projectId||state.models[path]!==m)return;
     state.project.files[path]=m.getValue();
     $("#editorStatus").textContent=editorText("modified");
     scheduleQuickDiagnostics(m);
@@ -1602,7 +1605,7 @@ function closeTab(path){
   saveProject(true);
   if(wasActive)notify("File tab closed",path);
 }
-function disposeEditors(){Object.values(state.models).forEach(m=>{const timer=quickCheckTimers.get(m);if(timer)clearTimeout(timer);try{m.dispose();}catch(_){}});state.models={};if(state.editor){state.editor.dispose();state.editor=null;}if(state.splitEditor){state.splitEditor.dispose();state.splitEditor=null;}}
+function disposeEditors(){if(state.saveTimer){clearTimeout(state.saveTimer);state.saveTimer=null;}Object.values(state.models).forEach(m=>{const timer=quickCheckTimers.get(m);if(timer)clearTimeout(timer);try{m.dispose();}catch(_){}});state.models={};if(state.editor){state.editor.dispose();state.editor=null;}if(state.splitEditor){state.splitEditor.dispose();state.splitEditor=null;}state.editorProjectId=null;}
 function defineLanguages(m){
 m.languages.register({id:"kerno-gas",extensions:[".s",".S"],aliases:["GNU Assembler","GAS"]});
 m.languages.setMonarchTokensProvider("kerno-gas",{tokenizer:{root:[
@@ -1755,11 +1758,12 @@ async function loadMonacoEngine(){
 }
 async function initMonaco(){
   if(!state.project||!state.activeFile)return;
+  const projectId=String(state.project.id||"");
   $("#editorLoading").classList.remove("hidden");$("#editorEngineFallback").classList.add("hidden");$("#editorStatus").textContent=editorText("loadingStatus");
   try{
     if(!monacoLoad)monacoLoad=loadMonacoEngine().catch(error=>{monacoLoad=null;throw error;});
     const m=await monacoLoad;
-    if(!state.project||!state.activeFile)return;
+    if(!state.project||String(state.project.id||"")!==projectId||!state.activeFile)return;
     defineLanguages(m);defineThemes(m);registerEditorEnhancements(m);
     if(m.languages.json&&m.languages.json.jsonDefaults)m.languages.json.jsonDefaults.setDiagnosticsOptions({validate:true,allowComments:false,enableSchemaRequest:false,schemas:[]});
     const activeModel=ensureModel(state.activeFile);
@@ -1772,11 +1776,14 @@ async function initMonaco(){
     if(!$("#splitPane").classList.contains("hidden"))openSplit();
     applyEditorSettings();$("#editorStatus").textContent=editorText("ready");
   }catch(error){
+    if(!state.project||String(state.project.id||"")!==projectId)return;
     $("#plainEditor").style.display=state.activeFile?"block":"none";
     if(state.activeFile)$("#plainEditor").value=state.project.files[state.activeFile];
     $("#editorEngineFallback").classList.toggle("hidden",!state.activeFile);$("#editorFallbackMessage").textContent=editorText("fallbackBody");
     $("#editorStatus").textContent=editorText("basicReady");
-  }finally{$("#editorLoading").classList.add("hidden");}
+  }finally{
+    if(state.project&&String(state.project.id||"")===projectId)$("#editorLoading").classList.add("hidden");
+  }
 }
 function applyEditorSettings(){
   const options={
@@ -1803,6 +1810,12 @@ async function openProject(){
   if(!state.authenticated){showAuthScreen("login");return;}
   if(!state.project){notify("Project tidak tersedia","Pilih atau buat workspace terlebih dahulu.","error");show("hub");return;}
   closeDesktopInstallPrompt();
+  const nextProjectId=String(state.project.id||"");
+  if(state.editorProjectId&&state.editorProjectId!==nextProjectId){
+    disposeEditors();
+    state.tabs=[];state.activeFile=null;state.splitFile=null;
+  }
+  state.editorProjectId=nextProjectId;
   const paths=Object.keys(state.project.files||{});
   state.tabs=(state.tabs||[]).filter(path=>Object.prototype.hasOwnProperty.call(state.project.files,path));
   if(!state.activeFile||!Object.prototype.hasOwnProperty.call(state.project.files,state.activeFile))state.activeFile=state.tabs.find(path=>state.project.files[path]!==undefined)||paths[0]||null;
@@ -3792,6 +3805,20 @@ function setAuthFeedback(message,isError=false){
   const element=$("#authFeedback");if(!element)return;
   element.textContent=message||"";element.classList.toggle("is-error",Boolean(isError));element.classList.toggle("is-success",Boolean(message)&&!isError);
 }
+function kernoAuthErrorMessage(error){
+  const code=String(error&&error.code||"").toLowerCase();
+  const message=String(error&&error.message||"");
+  if(code==="invalid_credentials"||/invalid login credentials/i.test(message)){
+    return "Email atau kata sandi tidak cocok. Akun yang dibuat melalui Google/GitHub tidak otomatis memiliki password email. Masuk menggunakan provider asal, atau setelah berhasil masuk buka Account Settings untuk menambahkan password email.";
+  }
+  if(code==="email_not_confirmed"||/email not confirmed/i.test(message)){
+    return "Email akun ini belum diverifikasi. Buka email konfirmasi dari Supabase lalu coba masuk kembali.";
+  }
+  if(code==="over_request_rate_limit"||/too many requests|rate limit/i.test(message)){
+    return "Terlalu banyak percobaan. Berhenti mencoba sementara, lalu ulangi setelah jeda.";
+  }
+  return message||"Login Supabase gagal. Periksa koneksi dan status akun.";
+}
 function updateAuthProviderPresentation(){
   const configured=Boolean(getSupabaseClient()),partial=hasSupabaseConfig()&&!configured;
   const heading=$("#authModeNoteHeading"),body=$("#authModeNoteBody"),hint=$("#authProviderHint"),security=$("#authSecurityNote");
@@ -4145,7 +4172,10 @@ async function handleDemoLogin(event){
       const {data,error}=await client.auth.signInWithPassword({email,password});
       if(error)throw error;
       if(data&&data.user)await finishSupabaseAuth(data.user);
-    }catch(error){setAuthFeedback(error.message||"Login Supabase gagal.",true);}
+    }catch(error){
+      console.warn("Kerno email/password sign-in failed:",{code:error&&error.code,status:error&&error.status});
+      setAuthFeedback(kernoAuthErrorMessage(error),true);
+    }
     return;
   }
   const account=readDemoUsers().find(user=>user.email===email);
