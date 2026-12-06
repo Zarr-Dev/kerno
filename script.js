@@ -1519,6 +1519,7 @@ function renderTabs(){
   });
   const active=host.querySelector(".source-tab.active");
   if(active){const left=active.offsetLeft,right=left+active.offsetWidth;if(left<host.scrollLeft)host.scrollLeft=left;else if(right>host.scrollLeft+host.clientWidth)host.scrollLeft=right-host.clientWidth;}
+  updateSourceTabScrollButtons();
 }
 function ensureModel(path){
   if(!window.monaco||!state.project||!(path in state.project.files))return null;
@@ -3830,7 +3831,12 @@ function updateSourceTabScrollButtons(){
   const tabs=$("#sourceTabs"),left=$("#sourceTabsScrollLeft"),right=$("#sourceTabsScrollRight");
   if(!tabs||!left||!right)return;
   const overflow=tabs.scrollWidth>tabs.clientWidth+2;
-  left.hidden=!overflow;right.hidden=!overflow;left.disabled=!overflow||tabs.scrollLeft<=2;
+  // Keep the two grid slots in place even when arrows are not needed;
+  // visibility:hidden preserves the full-width tab strip.
+  left.hidden=false;right.hidden=false;
+  left.style.visibility=overflow?"visible":"hidden";
+  right.style.visibility=overflow?"visible":"hidden";
+  left.disabled=!overflow||tabs.scrollLeft<=2;
   right.disabled=!overflow||tabs.scrollLeft+tabs.clientWidth>=tabs.scrollWidth-2;
 }
 function bindSourceSidebarResizer(){

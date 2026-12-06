@@ -7,6 +7,7 @@ const styles=fs.readFileSync("styles.css","utf8");
 function assert(value,message){if(!value)throw new Error(message);}
 for(const id of ["toggleSourceSidebarButton","sourceSidebarResizer","sourceTabsScrollLeft","sourceTabsScrollRight","settingsDraftStatus","saveSettingsButton"])assert(html.includes('id="'+id+'"'),"Missing UI control "+id);
 assert(script.includes("function updateSourceTabScrollButtons()")&&script.includes("function bindSourceSidebarResizer()"),"Explorer and source-tab navigation helpers are missing.");
+assert(script.includes('left.style.visibility=overflow?"visible":"hidden"')&&script.includes("updateSourceTabScrollButtons();"),"Source-tab arrow placeholders must preserve the full-width tab strip.");
 assert(script.includes("settingsHasChanges()")&&script.includes("requestSettingsExit()")&&script.includes("restoreSettingsBaseline()"),"Settings draft/save/discard lifecycle is incomplete.");
 assert(script.includes('cancelValue:"discard"')&&script.includes("dismissValue:null"),"Settings exit dialog must distinguish discard from keeping the editor open.");
 assert(script.includes("function applyWorkspaceLayoutSettings()")&&script.includes("KernoWorkbenchSettingsChanged")&&script.includes("KernoWorkbenchDockWidthChanged"),"Workspace settings must be wired into the live dock.");
