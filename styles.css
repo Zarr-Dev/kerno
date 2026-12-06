@@ -2951,3 +2951,10 @@ body.light-theme .welcome-footer-links a,body.light-theme .welcome-footer-links 
   .auth-story{display:none}
   .auth-card{max-height:100%}
 }
+
+.auth-forgot-button.auth-social-target{
+  outline:2px solid #a8d3af;
+  outline-offset:3px;
+  border-radius:3px;
+  color:#e2f3e5;
+}
