@@ -3953,6 +3953,7 @@ function resetKernoAccountContext(nextUserId){
   try{if(state.project)void saveProject(true);}catch(_){}
   state.authEpoch=(state.authEpoch||0)+1;
   state.hubRenderVersion=(state.hubRenderVersion||0)+1;
+  kernoAuthHydrations.clear();
   try{disposeEditors();}catch(error){console.warn("Kerno editor cleanup skipped:",error&&error.message||"");}
   state.project=null;state.activeFile=null;state.tabs=[];state.splitFile=null;
   state.recent=[];state.hubProjects=[];
@@ -3962,6 +3963,7 @@ function resetKernoAccountContext(nextUserId){
 function clearKernoAuthenticatedState({showWelcome=true}={}){
   state.authEpoch=(state.authEpoch||0)+1;
   state.hubRenderVersion=(state.hubRenderVersion||0)+1;
+  kernoAuthHydrations.clear();
   try{disposeEditors();}catch(_){}
   state.authenticated=false;state.authUser=null;state.authProvider=null;state.authIdentityProvider=null;
   state.accountProfile=null;state.accountProfileUserId=null;
