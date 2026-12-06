@@ -15,8 +15,8 @@ for (const id of [
   "hubScreen", "hubProjectGrid", "desktopInstallOverlay", "desktopInstallTarget", "desktopInstallBoot"
 ]) assert(ids.includes(id), "Missing Auth/Hub element: " + id);
 
-assert(html.includes("SECURE ACCOUNT") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
-  "Auth header must not imply a local-only preview.");
+assert(html.includes("ACCOUNT ACCESS") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
+  "Auth header must use the simplified account-access hierarchy, not imply a local-only preview.");
 assert(html.includes("cdn.simpleicons.org/github") &&
         html.includes('src="./assets/google-logo.webp"') &&
         html.includes('id="authGoogleButton"') &&
