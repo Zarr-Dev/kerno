@@ -15,8 +15,8 @@ for (const id of [
   "hubScreen", "hubProjectGrid", "desktopInstallOverlay", "desktopInstallTarget", "desktopInstallBoot"
 ]) assert(ids.includes(id), "Missing Auth/Hub element: " + id);
 
-assert(html.includes("SECURE ACCOUNT") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
-  "Auth header must not imply a local-only preview.");
+assert(html.includes("ACCOUNT ACCESS") && !html.includes("PROJECT ACCESS <i></i> LOCAL PREVIEW"),
+  "Auth header must use the simplified account-access hierarchy, not imply a local-only preview.");
 assert(html.includes("cdn.simpleicons.org/github") &&
         html.includes('src="./assets/google-logo.webp"') &&
         html.includes('id="authGoogleButton"') &&
@@ -99,9 +99,11 @@ assert(script.includes("state.accountProfile=null;state.accountProfileUserId=nul
        script.includes("currentOwnerId()===ownerId") &&
        script.includes("renderVersion"),
   "Switching accounts must clear stale profile data and scope asynchronous Home rendering to the active owner.");
-assert(!script.includes("server lokal masih aktif") &&
-       html.includes("Kerno Web utama") &&
-       html.includes("callback kembali ke localhost"),
-  "Localhost OAuth failures must point to the canonical auth domain, not require a local server callback.");
+assert(script.includes("redirectLocalAuthToHosted") &&
+       script.includes('const hosted=new URL(KERNO_AUTH_CANONICAL_URL)') &&
+       script.includes("window.location.replace(hosted.toString())") &&
+       script.includes('searchParams.set("kerno_auth_action","auth_restart")') &&
+       !html.includes("callback kembali ke localhost"),
+  "Localhost OAuth failures must be routed by code to the canonical auth domain, without requiring explanatory copy in the Auth UI.");
 
 console.log("Auth lifecycle audit passed: signup/login, email recovery, password update, profile lifecycle, OAuth providers, session restore, CORS, account deletion and authenticated browser IDE access.");

@@ -11,6 +11,9 @@ const KERNO_PENDING_CONSENT_KEY = "kerno.pendingAuthConsent";
 const KERNO_AUTH_CANONICAL_URL = "https://kernomus.vercel.app/";
 let kernoAuthHydrations = new Map();
 let kernoAuthSubscription = null;
+let kernoAuthEventVersion = 0;
+let kernoCoreAuthEventsBound = false;
+let kernoSettingsBaseline = null;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -23,6 +26,8 @@ const DEFAULTS = {
   autosave:true, confirmDestructive:true, startScreen:"welcome",
   editorFontSize:15, editorFontFamily:"DM Mono", tabSize:4, wordWrap:"off", lineNumbers:true, minimap:false,
   cursorStyle:"line", smoothScrolling:true, bracketPairColorization:true, renderWhitespace:"selection",
+  stickyScroll:true, renderLineHighlight:"line", autoClosingBrackets:true, formatOnPaste:true,
+  explorerVisible:true, sidebarWidth:236, dockWidth:360, dockDefaultPanel:"closed",
   autoSaveDelayMs:800, defaultTemplate:"kernel-text", uiScale:100, reduceMotion:false, motionLevel:"standard", quickDiagnostics:true, codeAssist:true, highContrastFocus:false,
   debugSymbols:true, warningsAsErrors:false, kernelLogLevel:"info", retainBuildLogs:true,
   grubTimeout:3, grubDefault:0, kernelCommandLine:"", qemuCpuModel:"max", qemuNetwork:"none", serialBackend:"file",
@@ -811,7 +816,7 @@ function notify(title,detail,type){
 let modalResolver=null;
 let modalEscapeHandler=null;
 function showInAppDialog(options){
-  const opts=Object.assign({title:"Kerno",message:"",confirmLabel:"Continue",cancelLabel:"Cancel",input:false,initialValue:"",placeholder:"",danger:false,eyebrow:"KERNO WORKSPACE"},options||{});
+  const opts=Object.assign({title:"Kerno",message:"",confirmLabel:"Continue",cancelLabel:"Cancel",cancelValue:null,dismissValue:null,input:false,initialValue:"",placeholder:"",danger:false,eyebrow:"KERNO WORKSPACE"},options||{});
   const modal=$("#kernoModal"),input=$("#modalInput"),confirmButton=$("#modalConfirmButton");
   if(modalResolver){modalResolver(null);modalResolver=null;}
   $("#modalEyebrow").textContent=opts.eyebrow;
@@ -842,9 +847,9 @@ function showInAppDialog(options){
     };
     modalResolver=finish;
     confirmButton.onclick=()=>finish(opts.input?input.value.trim():true);
-    $("#modalCancelButton").onclick=()=>finish(null);
-    $("#modalDismissButton").onclick=()=>finish(null);
-    modal.onclick=e=>{if(e.target===modal)finish(null);};
+    $("#modalCancelButton").onclick=()=>finish(opts.cancelValue);
+    $("#modalDismissButton").onclick=()=>finish(opts.dismissValue);
+    modal.onclick=e=>{if(e.target===modal)finish(opts.dismissValue);};
     modalEscapeHandler=e=>{if(e.key==="Escape"){e.preventDefault();finish(null);}else if(e.key==="Enter"&&opts.input&&document.activeElement===input){e.preventDefault();finish(input.value.trim());}};
     document.addEventListener("keydown",modalEscapeHandler);
     window.requestAnimationFrame(()=>opts.input?input.focus():confirmButton.focus());
@@ -863,7 +868,7 @@ function cycleTheme(){
   applyTheme();
   const select=$('[data-setting="theme"]');
   if(select)select.value=state.settings.theme;
-  saveSettings();
+  if(state.screen==="settings")updateSettingsDirtyUI();else saveSettings();
   const label=state.settings.theme==="mono"?"Black & white":state.settings.theme==="light"?"Light":"Dark";
   notify("Theme changed",label+" appearance applied across Kerno.");
 }
@@ -895,7 +900,11 @@ async function claimLegacyProjectsForUser(ownerId){
   return legacy.length;
 }
 async function loadSettings(){try{const x=await get("meta","settings");if(x&&x.value)state.settings=Object.assign({},DEFAULTS,x.value);}catch(_){try{state.settings=Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem("kerno-settings")||"{}"));}catch(__){}}}
-async function saveSettings(){try{await put("meta",{key:"settings",value:state.settings});}catch(_){try{localStorage.setItem("kerno-settings",JSON.stringify(state.settings));}catch(__){notify("Settings could not be saved","Browser storage is unavailable.");}}}
+async function saveSettings(){
+  try{await put("meta",{key:"settings",value:state.settings});return true;}
+  catch(error){try{localStorage.setItem("kerno-settings",JSON.stringify(state.settings));return true;}
+    catch(_){notify("Settings could not be saved","Browser storage is unavailable.","error");return false;}}
+}
 function normalizePath(p){const raw=String(p||"").split(String.fromCharCode(92)).join("/").replace(/^\/+/,"");const parts=[];for(const x of raw.split("/")){if(!x||x===".")continue;if(x===".."||/[\x00-\x1f]/.test(x))return "";parts.push(x);}return parts.join("/");}
 function safeName(n){return String(n||"kerno-project").trim().replace(/[^a-z0-9_-]+/gi,"-").replace(/^-+|-+$/g,"")||"kerno-project";}
 function fileSize(p){return Object.values(p.files||{}).reduce((n,x)=>n+new Blob([x]).size,0);}
@@ -917,7 +926,7 @@ function langOf(path){
 }
 function langLabel(p){return ({"kerno-asm":"Assembly / NASM","kerno-gas":"Assembly / GNU AS",cpp:"C++",c:"C",python:"Python","kerno-linker":"Linker Script",json:"JSON",markdown:"Markdown",ini:"GRUB Config",plaintext:"Text"})[langOf(p)]||"Text";}
 function fileBadge(p){const x=langOf(p);return x==="kerno-asm"?["A","mark-asm"]:x==="kerno-gas"?["ASM","mark-asm"]:x==="python"?["Py","mark-python"]:x==="cpp"||x==="c"?["C","mark-cpp"]:x==="json"?["{}","mark-json"]:x==="ini"?["≡","mark-config"]:x==="kerno-linker"?["L","mark-linker"]:["·","mark-doc"];}
-function show(name){if(["hub","newProject","settings","app"].includes(name)&&!state.authenticated){state.authMode="login";name="auth";}state.screen=name;["welcome","auth","hub","newProject","settings","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();updateLandingChrome();}if(name==="auth"){const signup=state.authMode==="signup";$("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);}if(name==="hub"){setHubView(state.hubView);renderProjectHub();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
+function show(name){if(["hub","newProject","settings","account","app"].includes(name)&&!state.authenticated){state.authMode="login";name="auth";}state.screen=name;["welcome","auth","hub","newProject","settings","account","app","tutorial"].forEach(x=>{const screen=$("#"+x+"Screen");if(screen)screen.classList.toggle("hidden",x!==name);});const active=$("#"+name+"Screen");if(active){active.scrollTop=0;active.classList.remove("screen-enter");requestAnimationFrame(()=>active.classList.add("screen-enter"));}if(name==="welcome"){refreshRecent();setupLandingReveal();updateLandingChrome();}if(name==="auth"){const signup=state.authMode==="signup";$("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);}if(name==="hub"){setHubView(state.hubView);renderProjectHub();}if(name==="tutorial"){renderTutorialProgress();setupTutorialObserver();}}
 
 const TUTORIAL_STAGES=[
   "Understand Kerno","Prepare your PC","Create a kernel project","Understand the boot chain",
@@ -1485,7 +1494,33 @@ async function createProject(){
   await saveProject(true);await openProject();notify(wizardText("Workspace OS berhasil dibuat","OS workspace created"),Object.keys(state.project.files).length+" "+wizardText("berkas awal berhasil dibuat","editable starter files generated")+".");
 }
 function renderTree(){const host=$("#sourceTree");if(!host||!state.project)return;host.innerHTML="";const root={dirs:{},files:[]};Object.keys(state.project.files).sort().forEach(path=>{let n=root;const parts=path.split("/");parts.slice(0,-1).forEach(dir=>{if(!n.dirs[dir])n.dirs[dir]={dirs:{},files:[]};n=n.dirs[dir];});n.files.push({path,name:parts[parts.length-1]});});function draw(parent,node){Object.keys(node.dirs).sort().forEach(name=>{const wrap=document.createElement("div");wrap.className="tree-folder";const head=document.createElement("button");head.className="tree-folder-head";head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';$("span:last-child",head).textContent=name;const content=document.createElement("div");content.className="folder-contents";head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};wrap.append(head,content);draw(content,node.dirs[name]);parent.append(wrap);});node.files.forEach(file=>{const b=document.createElement("button");b.className="tree-file"+(file.path===state.activeFile?" active":"");const ic=fileBadge(file.path);b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);});}draw(host,root);$("#sourceCount").textContent=Object.keys(state.project.files).length+" files";$("#projectStorageSize").textContent=formatBytes(fileSize(state.project));}
-function renderTabs(){const host=$("#sourceTabs");host.innerHTML="";state.tabs.forEach(path=>{if(!(path in state.project.files))return;const b=document.createElement("button");b.className="source-tab"+(path===state.activeFile?" active":"");const ic=fileBadge(path);b.innerHTML='<span class="file-type-mark"></span><span></span><span class="tab-close">×</span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$("span:nth-child(2)",b).textContent=path.split("/").pop();b.onclick=e=>{if(e.target.classList.contains("tab-close"))closeTab(path);else openFile(path);};host.append(b);});}
+function renderTabs(){
+  const host=$("#sourceTabs");if(!host||!state.project)return;
+  host.replaceChildren();
+  state.tabs=state.tabs.filter(path=>Object.prototype.hasOwnProperty.call(state.project.files,path));
+  state.tabs.forEach(path=>{
+    const b=document.createElement("div");b.className="source-tab"+(path===state.activeFile?" active":"");
+    b.dataset.tabPath=path;b.draggable=true;b.tabIndex=0;b.setAttribute("role","tab");b.setAttribute("aria-selected",String(path===state.activeFile));b.setAttribute("aria-label","Open "+path);
+    const ic=fileBadge(path);b.innerHTML='<span class="file-type-mark"></span><span class="source-tab-label"></span><button class="tab-close" type="button" aria-label="Close file" title="Close file">×</button>';
+    $(".file-type-mark",b).classList.add(ic[1]);$(".file-type-mark",b).textContent=ic[0];$(".source-tab-label",b).textContent=path.split("/").pop();
+    b.addEventListener("click",event=>{if(event.target.closest(".tab-close")){event.stopPropagation();closeTab(path);}else openFile(path);});
+    b.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){if(event.target.closest(".tab-close"))return;event.preventDefault();openFile(path);}});
+    b.addEventListener("dragstart",event=>{state.draggingTabPath=path;b.classList.add("is-dragging");event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",path);});
+    b.addEventListener("dragover",event=>{if(state.draggingTabPath&&state.draggingTabPath!==path){event.preventDefault();event.dataTransfer.dropEffect="move";b.classList.add("drop-target");}});
+    b.addEventListener("dragleave",()=>b.classList.remove("drop-target"));
+    b.addEventListener("drop",event=>{
+      event.preventDefault();b.classList.remove("drop-target");
+      const dragged=state.draggingTabPath||event.dataTransfer.getData("text/plain");
+      const from=state.tabs.indexOf(dragged),to=state.tabs.indexOf(path);
+      if(from>=0&&to>=0&&from!==to){state.tabs.splice(from,1);state.tabs.splice(to,0,dragged);renderTabs();}
+    });
+    b.addEventListener("dragend",()=>{state.draggingTabPath=null;b.classList.remove("is-dragging");$$(".source-tab.drop-target",host).forEach(tab=>tab.classList.remove("drop-target"));});
+    host.append(b);
+  });
+  const active=host.querySelector(".source-tab.active");
+  if(active){const left=active.offsetLeft,right=left+active.offsetWidth;if(left<host.scrollLeft)host.scrollLeft=left;else if(right>host.scrollLeft+host.clientWidth)host.scrollLeft=right-host.clientWidth;}
+  updateSourceTabScrollButtons();
+}
 function ensureModel(path){
   if(!window.monaco||!state.project||!(path in state.project.files))return null;
   if(state.models[path])return state.models[path];
@@ -1802,7 +1837,12 @@ function applyEditorSettings(){
     bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
     quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
     suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
-    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
+    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",
+    formatOnPaste:!!state.settings.formatOnPaste,formatOnType:true,
+    autoClosingBrackets:state.settings.autoClosingBrackets?"always":"never",autoClosingQuotes:state.settings.autoClosingBrackets?"always":"never",
+    autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",
+    stickyScroll:{enabled:!!state.settings.stickyScroll},renderLineHighlight:state.settings.renderLineHighlight||"line",
+    unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
   };
   [state.editor,state.splitEditor].forEach(e=>{if(e)e.updateOptions(options);});
   if(window.monaco)window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");
@@ -1841,17 +1881,23 @@ async function loadProject(id){
     await openProject();
   }catch(error){notify("Could not load project",error.message);}
 }
-async function createSourceFile(){
+function createSourceFile(){
   if(!state.project)return;
-  const entered=await promptInApp("Enter a relative path for the new source file.","src/new_module.cpp","Create source file");
-  if(!entered)return;
-  const path=normalizePath(entered);
-  if(!path||! /^[A-Za-z0-9_.\/-]+$/.test(path)||path.endsWith("/")||state.project.files[path]!==undefined){
-    notify("Invalid source path","Use a new relative path such as src/interrupts.cpp.","error");return;
+  const form=$("#sourceNewFileForm"),input=$("#sourceNewFilePath");
+  if(!form||!input)return;
+  form.classList.remove("hidden");input.value="src/new_module.cpp";
+  requestAnimationFrame(()=>{input.focus({preventScroll:true});input.select();});
+}
+async function commitNewSourceFile(event){
+  event.preventDefault();if(!state.project)return;
+  const input=$("#sourceNewFilePath"),form=$("#sourceNewFileForm");
+  const path=normalizePath(input.value.trim());
+  if(!path||path.length>180||! /^[A-Za-z0-9_.\/-]+$/.test(path)||path.endsWith("/")||state.project.files[path]!==undefined){
+    notify("Path file tidak valid","Gunakan path relatif baru, misalnya src/interrupts.cpp.","error");input.focus();return;
   }
   const ext=path.split(".").pop().toLowerCase();
   state.project.files[path]=["asm","s","inc"].includes(ext)?"; New NASM source\nBITS 32\nSECTION .text\n":["c","cpp","h","hpp"].includes(ext)?"#include <stdint.h>\n\n// New kernel module\n":"";
-  state.tabs.push(path);openFile(path);await saveProject(true);notify("Source file created",path);
+  form.classList.add("hidden");renderTree();openFile(path);await saveProject(true);notify("Source file created",path);
 }
 function binaryPath(p){return /\.(iso|elf|bin|o|a|so|dll|exe|png|jpe?g|gif|webp|ico|pdf|mp3|mp4|woff2?|ttf)$/i.test(p);}
 async function importZip(file){const Zip=await loadJSZip();const zip=await Zip.loadAsync(file);let n=0,skip=0,total=fileSize(state.project);const entries=[];zip.forEach((p,e)=>{if(!e.dir)entries.push([p,e]);});for(const [raw,e] of entries){const p=normalizePath(raw);if(!p||binaryPath(p)||p==="KernoProject.json"){skip++;continue;}const content=await e.async("string"),size=new Blob([content]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skip++;continue;}total+=size;state.project.files[p]=content;n++;}const m=zip.file("KernoProject.json");if(m){try{const data=JSON.parse(await m.async("string"));if(data.config)state.project.config=Object.assign(state.project.config,data.config);if(Array.isArray(data.machines))state.project.machines=data.machines;if(data.activeMachineId)state.project.activeMachineId=data.activeMachineId;if(data.name)state.project.name=data.name;}catch(_){}}return {n,skip};}
@@ -2094,10 +2140,19 @@ async function renderSettings(category){
     try{await refreshKernoAccountProfile();}
     catch(error){state.accountProfile=state.accountProfile||{};notify("Profil belum dapat dimuat",error.message||"Periksa koneksi Supabase.","warning");}
   }
-  $$(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
-  const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
-  $("#settingsTitle").textContent=tr(titleKeys[category]||category);
-  $("#settingsEyebrow").textContent=(category==="osArchitecture"?(activeLocale()==="id"?"OS & ARSITEKTUR":"OS & ARCHITECTURE"):category).replace(/-/g," ").toUpperCase();
+  const isAccount=category==="account";
+  if(!isAccount){
+    $$(".settings-nav-item").forEach(button=>{
+      const active=button.dataset.category===category;button.classList.toggle("active",active);
+      if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+    });
+    const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
+    $("#settingsTitle").textContent=tr(titleKeys[category]||category);
+    $("#settingsEyebrow").textContent=(category==="osArchitecture"?(activeLocale()==="id"?"OS & ARSITEKTUR":"OS & ARCHITECTURE"):category).replace(/-/g," ").toUpperCase();
+  }else{
+    $("#accountPageTitle").textContent="Account settings";
+    $("#accountPageDescription").textContent="Identitas dan keamanan akun Kerno.";
+  }
   const descriptions={
     general:"Workspace lifecycle, project defaults and save behavior.",
     appearance:"Typography, theme, accent, density and interface scaling.",
@@ -2115,8 +2170,9 @@ async function renderSettings(category){
     shortcuts:"Keyboard commands available throughout Kernel Studio."
   };
   const descriptionsId={general:"Atur siklus workspace, default proyek, dan perilaku penyimpanan.",appearance:"Atur tipografi, tema, warna aksen, kepadatan, dan skala antarmuka.",language:"Pilih bahasa yang digunakan pada antarmuka Kerno.",editor:"Atur perilaku Monaco, tampilan kode, dan kenyamanan penyuntingan.",architecture:"Tentukan target default proyek OS baru dan target workspace aktif.",memory:"Rencanakan RAM guest, reservasi kernel, ukuran halaman, dan penempatan linker.",emulator:"Atur mesin QEMU, tampilan, prosesor, jaringan, dan perilaku runtime.",toolchain:"Pilih compiler, assembler, linker, dan executable pengemasan image native.",storage:"Periksa penyimpanan lokal browser dan kelola cadangan proyek.",advanced:"Pasangkan layanan eksekusi lokal dan tinjau batas keamanannya.",boot:"Atur firmware, perilaku menu GRUB, dan argumen command-line kernel.",diagnostics:"Atur diagnostik compiler, log kernel, dan keluaran serial.",accessibility:"Tingkatkan keterbacaan antarmuka dan kurangi gerakan visual.",shortcuts:"Pintasan keyboard yang tersedia di Kernel Studio."};
-  $("#settingsDescription").textContent=activeLocale()==="id"?(descriptionsId[category]||"Konfigurasikan lingkungan pengembangan Kerno."):descriptions[category]||"Configure the Kerno development environment.";
-  const host=$("#settingsFields");
+  if(!isAccount)$("#settingsDescription").textContent=activeLocale()==="id"?(descriptionsId[category]||"Konfigurasikan lingkungan pengembangan Kerno."):descriptions[category]||"Configure the Kerno development environment.";
+  const host=isAccount?$("#accountFields"):$("#settingsFields");
+  if(!host)return;
   const s=state.settings;
   const esc=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   const option=(key,value,label)=>'<option value="'+esc(value)+'" '+(String(s[key])===String(value)?"selected":"")+'>'+esc(label)+'</option>';
@@ -2197,17 +2253,27 @@ async function renderSettings(category){
 
   if(category==="editor"){
     html=group("Typography and layout",
-      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
-      row("Editor font size","Changes the source editor and split editor.",input("editorFontSize","number",10,24,1))+
-      row("Tab width","Spaces inserted by the Tab key.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
-      row("Word wrap","Wrap long source lines without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
-      row("Line numbers","Show line numbers in the source editor.",check("lineNumbers"))+
-      row("Minimap","Show a compact overview of the open source file.",check("minimap"))
+      row("Editor font family","Choose an installed monospaced font for source code.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
+      row("Editor font size","Changes the source editor and split editor immediately.",input("editorFontSize","number",10,24,1))+
+      row("Tab width","Spaces inserted for one indentation level.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
+      row("Word wrap","Wrap long lines visually without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
+      row("Line numbers","Show or hide source line numbers.",check("lineNumbers"))+
+      row("Minimap","Show a compact overview of the open file.",check("minimap"))+
+      row("Current line highlight","Choose how the active cursor line is highlighted.",select("renderLineHighlight",[["none","None"],["gutter","Gutter"],["line","Full line"],["all","Line and gutter"]]))
+    );
+    html+=group("Explorer and tool windows",
+      row("Show file explorer","Keep the project tree visible beside the source editor.",check("explorerVisible"))+
+      row("Explorer width","Default width in pixels. You can also drag the divider.",input("sidebarWidth","number",180,420,10))+
+      row("Runtime panel width","Default width of the QEMU, console and build side panel.",input("dockWidth","number",280,620,10))+
+      row("Panel shown when opening Source","Choose whether a runtime tool opens automatically.",select("dockDefaultPanel",[["closed","Keep all tool windows closed"],["emulator","QEMU / Virtual machine"],["console","Serial console"],["build","Build output"],["terminal","Terminal diagnostics"]]))
     );
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
-      row("Smooth scrolling","Interpolate scrolling in the source editor.",check("smoothScrolling"))+
-      row("Bracket pair colors","Colorize matching bracket pairs.",check("bracketPairColorization"))+
+      row("Smooth scrolling","Interpolate scrolling through source code.",check("smoothScrolling"))+
+      row("Sticky scroll","Keep enclosing code context visible while scrolling.",check("stickyScroll"))+
+      row("Bracket pair colors","Colorize matching brackets.",check("bracketPairColorization"))+
+      row("Auto-closing brackets and quotes","Insert the matching bracket or quote while typing.",check("autoClosingBrackets"))+
+      row("Format on paste","Run the editor's language-aware paste formatting.",check("formatOnPaste"))+
       row("Whitespace marks","Control when spaces and tabs are visible.",select("renderWhitespace",[["none","Hidden"],["selection","On selection"],["boundary","At boundaries"],["all","Always"]]))
     );
     html+=group("Code intelligence and feedback",
@@ -2598,6 +2664,7 @@ async function renderSettings(category){
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
   if(category==="storage")renderStorageSettings();
+  updateSettingsDirtyUI();
   $("#estimateHostMemoryButton")&&$("#estimateHostMemoryButton").addEventListener("click",refreshHostMemoryEstimate);
   $("#testLocalServiceButton")&&$("#testLocalServiceButton").addEventListener("click",testService);
   $("#checkToolchainButton")&&$("#checkToolchainButton").addEventListener("click",checkToolchain);
@@ -2606,10 +2673,23 @@ async function renderSettings(category){
   $("#exportAllProjectsButton")&&$("#exportAllProjectsButton").addEventListener("click",exportAll);
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
-function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
-  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
-  if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
-  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
+function settingChanged(event){
+  const el=event.target,key=el&&el.dataset&&el.dataset.setting;if(!key)return;
+  let value;
+  if(el.type==="checkbox")value=el.checked;
+  else if(el.type==="number"){if(el.value===""){el.setAttribute("aria-invalid","true");updateSettingsDirtyUI();return;}value=Number(el.value);if(!Number.isFinite(value)){el.setAttribute("aria-invalid","true");updateSettingsDirtyUI();return;}}
+  else value=el.value;
+  el.removeAttribute("aria-invalid");state.settings[key]=value;
+  if(key==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));updateSettingsDirtyUI();return;}
+  if(key==="theme")applyTheme();
+  if(key==="accent")applyAccent();
+  if(["density","uiScale","motionLevel","reduceMotion","highContrastFocus"].includes(key))applyDensity();
+  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist","stickyScroll","renderLineHighlight","autoClosingBrackets","formatOnPaste"].includes(key))applyEditorSettings();
+  if(["explorerVisible","sidebarWidth","dockWidth","dockDefaultPanel"].includes(key))applyWorkspaceLayoutSettings();
+  if(key==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
+  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB","projectGuestMemoryMiB","projectHeapReserveMiB","projectStackReserveKiB"].includes(key))renderMemory();
+  updateSettingsDirtyUI();
+}
 function validateSettings(){
   const s=state.settings;
   const requireInteger=(key,min,max,step=1)=>{
@@ -2638,6 +2718,8 @@ function validateSettings(){
   };
 
   requireInteger("editorFontSize",10,24);
+  requireInteger("sidebarWidth",180,420,10);
+  requireInteger("dockWidth",280,620,10);
   requireInteger("autoSaveDelayMs",250,5000,50);
   requireInteger("guestMemoryMiB",64,32768,64);
   requireInteger("heapReserveMiB",1,8192);
@@ -2664,6 +2746,8 @@ function validateSettings(){
   requireEnum("kernelLogLevel",["quiet","error","warn","info","debug"]);
   requireEnum("defaultTemplate",["kernel-text","kernel-framebuffer","kernel-minimal"]);
   requireEnum("theme",["dark","light","mono"]);
+  requireEnum("dockDefaultPanel",["closed","emulator","console","build","terminal"]);
+  requireEnum("renderLineHighlight",["none","gutter","line","all"]);
   requireEnum("motionLevel",["enhanced","standard","minimal","off"]);
   requireEnum("accent",["sage","cyan","blue","amber"]);
   requireEnum("density",["compact","balanced","comfortable"]);
@@ -2698,9 +2782,9 @@ function validateSettings(){
   KernoLocalService.configure(s.localServiceUrl,s.localServiceToken);
 }
 async function applySettings(){
-  try{validateSettings();}catch(error){notify("Settings need attention",error.message);return;}
-  await saveSettings();
-  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();
+  try{validateSettings();}catch(error){notify("Settings need attention",error.message,"error");return false;}
+  const persisted=await saveSettings();if(!persisted)return false;
+  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
   if(state.project){
     const config=state.project.config;
     config.architecture=state.settings.projectArchitecture;
@@ -2777,21 +2861,32 @@ async function applySettings(){
     await saveProject(true);
     updateProjectHeader();renderMachine();renderBuild();renderMemory();renderTree();
   }
+  kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
+  updateSettingsDirtyUI();
   notify("Settings applied","IDE preferences saved. Current-project OS settings remain separate from defaults for new projects.");
-  show(state.settingsReturn);
+  const destination=state.settingsReturn||"hub";
+  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+  kernoSettingsBaseline=null;return true;
 }
 
 function applyTheme(){
-  const theme=state.settings.theme||"dark";
+  const theme=["dark","light","mono"].includes(state.settings.theme)?state.settings.theme:"dark";
+  document.body.classList.toggle("dark-theme",theme==="dark");
   document.body.classList.toggle("light-theme",theme==="light");
   document.body.classList.toggle("monochrome-theme",theme==="mono");
+  document.documentElement.dataset.theme=theme;
   document.documentElement.style.colorScheme=theme==="light"?"light":"dark";
+  const colorMeta=$('meta[name="theme-color"]');
+  if(colorMeta)colorMeta.setAttribute("content",theme==="light"?"#f3f7f4":theme==="mono"?"#080808":"#10151c");
   const editorTheme=theme==="light"?"kerno-light":theme==="mono"?"kerno-mono":"kerno-dark";
   if(window.monaco)window.monaco.editor.setTheme(editorTheme);
-  ["#themeToggleWelcome","#themeToggleApp"].forEach(selector=>{
-    const button=$(selector);if(!button)return;
-    button.textContent=theme==="mono"?"◑ B/W":theme==="light"?"☼ Light":"◐ Dark";
-    button.title="Current theme: "+(theme==="mono"?"Black & white":theme==="light"?"Light":"Dark")+". Click to cycle.";
+  const labels={dark:"Dark",light:"Light",mono:"B/W"};
+  const symbols={dark:"◐",light:"☼",mono:"◑"};
+  $$("[data-theme-toggle]").forEach(button=>{
+    button.textContent=symbols[theme]+" "+labels[theme];
+    button.title="Current theme: "+(theme==="mono"?"Black & white":labels[theme])+". Click to cycle.";
+    button.setAttribute("aria-label","Change appearance theme. Current theme: "+(theme==="mono"?"Black and white":labels[theme]));
+    button.setAttribute("aria-pressed","true");
   });
 }
 function applyAccent(){const map={sage:"#79b8a3",cyan:"#63c9ca",blue:"#80aee8",amber:"#d7b16e"};document.documentElement.style.setProperty("--accent",map[state.settings.accent]||map.sage);}
@@ -2801,6 +2896,65 @@ function applyDensity(){
   document.documentElement.dataset.motionLevel=state.settings.motionLevel||"standard";
   document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);
   document.body.classList.toggle("high-contrast-focus",!!state.settings.highContrastFocus);
+}
+function applyWorkspaceLayoutSettings(){
+  const sidebarWidth=Math.max(180,Math.min(420,Number(state.settings.sidebarWidth)||236));
+  const dockWidth=Math.max(280,Math.min(620,Number(state.settings.dockWidth)||360));
+  document.documentElement.style.setProperty("--kerno-sidebar-width",sidebarWidth+"px");
+  document.documentElement.style.setProperty("--kerno-dock-width",dockWidth+"px");
+  const source=$("#sourceWorkspace");if(source)source.classList.toggle("explorer-collapsed",state.settings.explorerVisible===false);
+  const toggle=$("#toggleSourceSidebarButton");
+  if(toggle){
+    const visible=state.settings.explorerVisible!==false;
+    toggle.setAttribute("aria-pressed",String(visible));toggle.title=visible?"Sembunyikan file explorer":"Tampilkan file explorer";
+    toggle.setAttribute("aria-label",toggle.title);toggle.classList.toggle("is-active",visible);
+  }
+  const preferences={dockWidth,dockDefaultPanel:state.settings.dockDefaultPanel||"closed",explorerVisible:state.settings.explorerVisible!==false};
+  window.kernoWorkbenchSettings=preferences;
+  if(typeof window.KernoWorkbenchSettingsChanged==="function")window.KernoWorkbenchSettingsChanged(preferences);
+  window.requestAnimationFrame(()=>{if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();});
+}
+function settingsHasChanges(){
+  if(!kernoSettingsBaseline)return false;
+  if(JSON.stringify(state.settings)!==JSON.stringify(kernoSettingsBaseline))return true;
+  return $("[data-setting]").some(el=>{
+    const key=el.dataset.setting;if(!key)return false;
+    if(el.getAttribute("aria-invalid")==="true")return true;
+    const expected=state.settings[key];
+    const current=el.type==="checkbox"?el.checked:el.type==="number"?(el.value===""?null:Number(el.value)):(typeof expected==="number"?Number(el.value):el.value);
+    return current!==expected;
+  });
+}
+function updateSettingsDirtyUI(){
+  const dirty=settingsHasChanges(),button=$("#saveSettingsButton"),status=$("#settingsDraftStatus");
+  if(button){button.disabled=!dirty;button.dataset.dirty=String(dirty);button.textContent=dirty?(state.settings.locale==="id"?"Simpan perubahan":"Save changes"):(state.settings.locale==="id"?"Tersimpan":"Saved");}
+  if(status){status.textContent=dirty?(state.settings.locale==="id"?"Ada perubahan belum disimpan":"Unsaved changes"):(state.settings.locale==="id"?"Semua perubahan tersimpan":"All changes saved");status.classList.toggle("is-dirty",dirty);}
+}
+window.KernoWorkbenchDockWidthChanged=function(value){
+  const width=Math.max(280,Math.min(620,Math.round(Number(value)/10)*10||360));
+  state.settings.dockWidth=width;
+  if(state.screen==="settings")updateSettingsDirtyUI();else saveSettings();
+};
+function restoreSettingsBaseline(){
+  if(kernoSettingsBaseline)state.settings=JSON.parse(JSON.stringify(kernoSettingsBaseline));
+  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
+}
+function returnFromSettings(){
+  const destination=state.settingsReturn||"hub";kernoSettingsBaseline=null;
+  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+}
+async function requestSettingsExit(){
+  if(!settingsHasChanges()){returnFromSettings();return true;}
+  const choice=await showInAppDialog({
+    title:state.settings.locale==="id"?"Perubahan belum disimpan":"Unsaved settings",
+    message:state.settings.locale==="id"?"Simpan perubahan sebelum keluar? Pilih Buang untuk memulihkan semua nilai seperti saat halaman dibuka.":"Save your settings before leaving? Discard restores the values from when this page was opened.",
+    confirmLabel:state.settings.locale==="id"?"Simpan perubahan":"Save changes",
+    cancelLabel:state.settings.locale==="id"?"Buang perubahan":"Discard changes",
+    cancelValue:"discard",dismissValue:null
+  });
+  if(choice===true)return await applySettings();
+  if(choice==="discard"){restoreSettingsBaseline();returnFromSettings();return true;}
+  return false;
 }
 function renderMemory(){
   const fill=$("#memoryMeterFill");
@@ -3635,6 +3789,7 @@ function cycleEditorTab(direction){
 async function loadArchive(file){const p={id:makeId(),name:file.name.replace(/\.(zip|kerno|json)$/i,""),config:configFor("Imported OS"),files:{},createdAt:Date.now(),updatedAt:Date.now()};state.project=p;if(file.name.toLowerCase().endsWith(".json")){const m=JSON.parse(await file.text());if(m.format!=="kerno-project"||!m.files)throw Error("Not a Kerno project manifest.");p.name=m.name||p.name;p.config=Object.assign(p.config,m.config||{});p.machines=Array.isArray(m.machines)?m.machines:[];p.activeMachineId=m.activeMachineId||null;p.files=m.files;}else{const r=await importZip(file);if(!r.n)throw Error("No supported text source files found.");}p.files=cleanFiles(p.files);if(!Object.keys(p.files).length)throw Error("Project archive contains no supported source files.");await saveProject(true);await openProject();notify("Project loaded",p.name);}
 function cleanFiles(files){const out={};let total=0;Object.entries(files).forEach(([raw,text])=>{const path=normalizePath(raw);if(!path||binaryPath(path)||typeof text!=="string")return;const size=new Blob([text]).size;if(size>FILE_LIMIT||total+size>PROJECT_LIMIT)return;total+=size;out[path]=text;});return out;}
 function openSettings(from){
+  if(state.category==="account")state.category="general";
   state.settingsReturn=from||state.screen;
   if(from==="app"&&state.project){
     const c=state.project.config||{},memory=c.memory||{},qemu=c.qemu||{},boot=c.boot||{};
@@ -3660,11 +3815,87 @@ function openSettings(from){
     state.settings.projectGrubDefault=Number(boot.grubDefault??state.settings.grubDefault);
     state.settings.projectKernelCommandLine=boot.kernelCommandLine||"";
   }
-  show("settings");
-  renderSettings(state.category);
+  kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
+  applyWorkspaceLayoutSettings();applyTheme();applyAccent();applyDensity();applyEditorSettings();
+  show("settings");renderSettings(state.category);updateSettingsDirtyUI();
 }
-function applyStartup(){applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
+function openAccountSettings(from){
+  if(!state.authenticated){showAuthScreen("login");return;}
+  state.accountReturnScreen=from||state.screen||"hub";show("account");renderSettings("account");
+}
+function openTutorialAtStage(index){
+  openTutorial();
+  requestAnimationFrame(()=>{const target=$("#tutorial-stage-"+Math.max(0,Math.min(8,Number(index)||0)));if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});});
+}
+function updateSourceTabScrollButtons(){
+  const tabs=$("#sourceTabs"),left=$("#sourceTabsScrollLeft"),right=$("#sourceTabsScrollRight");
+  if(!tabs||!left||!right)return;
+  const overflow=tabs.scrollWidth>tabs.clientWidth+2;
+  // Keep the two grid slots in place even when arrows are not needed;
+  // visibility:hidden preserves the full-width tab strip.
+  left.hidden=false;right.hidden=false;
+  left.style.visibility=overflow?"visible":"hidden";
+  right.style.visibility=overflow?"visible":"hidden";
+  left.disabled=!overflow||tabs.scrollLeft<=2;
+  right.disabled=!overflow||tabs.scrollLeft+tabs.clientWidth>=tabs.scrollWidth-2;
+}
+function bindSourceSidebarResizer(){
+  const handle=$("#sourceSidebarResizer"),sidebar=$("#sourceSidebar");
+  if(!handle||!sidebar||handle.dataset.bound==="true")return;
+  handle.dataset.bound="true";let dragging=false,startX=0,startWidth=0;
+  const resize=width=>{
+    const max=Math.min(420,Math.floor(window.innerWidth*.42)),next=Math.max(180,Math.min(max,width));
+    sidebar.style.width=next+"px";sidebar.style.flexBasis=next+"px";state.settings.sidebarWidth=next;
+    document.documentElement.style.setProperty("--kerno-sidebar-width",next+"px");
+    if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();
+    if(state.screen==="settings")updateSettingsDirtyUI();
+  };
+  handle.addEventListener("pointerdown",event=>{if(event.button!==0)return;dragging=true;startX=event.clientX;startWidth=sidebar.getBoundingClientRect().width;handle.classList.add("is-dragging");handle.setPointerCapture(event.pointerId);event.preventDefault();});
+  handle.addEventListener("pointermove",event=>{if(dragging)resize(startWidth+event.clientX-startX);});
+  const stop=()=>{if(!dragging)return;dragging=false;handle.classList.remove("is-dragging");if(state.screen!=="settings")saveSettings();};
+  handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
+  handle.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();resize(sidebar.getBoundingClientRect().width+(event.key==="ArrowRight"?20:-20));if(state.screen!=="settings")saveSettings();}});
+}
+{applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
+function bindCoreAuthEvents(){
+  if(kernoCoreAuthEventsBound)return;
+  const required=id=>{
+    const node=document.getElementById(id);
+    if(!node)throw new Error("Auth control is missing: #"+id);
+    return node;
+  };
+  // Bind critical account and theme controls before optional workspace widgets.
+  $$("[data-theme-toggle]").forEach(button=>{
+    if(button.dataset.themeBound==="true")return;
+    button.dataset.themeBound="true";
+    button.addEventListener("click",cycleTheme);
+  });
+  required("authLoginTab").addEventListener("click",()=>showAuthScreen("login"));
+  required("authSignupTab").addEventListener("click",()=>showAuthScreen("signup"));
+  required("authSwitchToSignup").addEventListener("click",()=>showAuthScreen("signup"));
+  required("authSwitchToLogin").addEventListener("click",()=>showAuthScreen("login"));
+  const guardedSubmit=(formId,handler)=>{
+    const form=required(formId);
+    form.addEventListener("submit",async event=>{
+      const button=form.querySelector('button[type="submit"]');
+      if(button&&button.disabled){event.preventDefault();return;}
+      if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
+      try{await handler(event);}
+      finally{if(button){button.disabled=false;button.removeAttribute("aria-busy");}}
+    });
+  };
+  guardedSubmit("authLoginForm",handleDemoLogin);
+  guardedSubmit("authSignupForm",handleDemoSignup);
+  guardedSubmit("authRecoveryForm",handlePasswordRecovery);
+  required("authForgotPasswordButton").addEventListener("click",requestKernoPasswordReset);
+  required("authRecoveryBackLogin").addEventListener("click",()=>showAuthScreen("login"));
+  required("authGithubButton").addEventListener("click",handleQuickAuth);
+  required("authGoogleButton").addEventListener("click",handleQuickAuth);
+  kernoCoreAuthEventsBound=true;
+}
+
 function bindEvents(){
+ bindCoreAuthEvents();
  $("#retryEditorButton").onclick=()=>{initMonaco();};
  $("#quickOpenEditorButton").onclick=quickOpenFile;
 $("#welcomeNewProject").onclick=()=>showAuthScreen("signup");$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
@@ -3691,19 +3922,34 @@ $("#tutorialContents").addEventListener("click",event=>{
   const target=$(link.getAttribute("href"));
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
-$("#themeToggleWelcome").onclick=cycleTheme;$("#themeToggleApp").onclick=cycleTheme;$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
+$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
 $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
 $("#createProjectButton").onclick=createProject;
-$("#backFromSettings").onclick=()=>show(state.settingsReturn);$("#saveSettingsButton").onclick=applySettings;
+$("#backFromSettings").onclick=requestSettingsExit;$("#saveSettingsButton").onclick=applySettings;
+$("#backFromAccount").onclick=()=>show(state.accountReturnScreen||"hub");
+$("#accountGeneralSettingsButton").onclick=()=>{state.category="general";openSettings("account");};
 $("#clearRecentButton").onclick=clearRecentHistory;
 $("#loadProjectInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{await loadArchive(f);}catch(err){state.project=null;show("welcome");notify("Project load failed",err.message);}};
 $("#projectFolderInput").onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value="";if(!files.length)return;disposeEditors();state.activeFile=null;state.tabs=[];$("#plainEditor").style.display="none";const name=files[0].webkitRelativePath.split("/")[0]||"Imported OS";state.project={id:makeId(),name,config:configFor(name),files:{},createdAt:Date.now(),updatedAt:Date.now()};await importMany(files,true);if(Object.keys(state.project.files).length){await saveProject(true);await openProject();}else{state.project=null;notify("No supported source files found");}};
 $("#importProjectFilesButton").onclick=()=>$("#sourceImportInput").click();$("#sourceImportInput").onchange=e=>{importMany(e.target.files,false);e.target.value="";};$("#sourceFolderInput").onchange=e=>{importMany(e.target.files,true);e.target.value="";};
-$("#addSourceFileButton").onclick=createSourceFile;$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();$("#emptyNewFileButton").onclick=createSourceFile;
+$("#addSourceFileButton").onclick=createSourceFile;$("#emptyNewFileButton").onclick=createSourceFile;
+$("#sourceNewFileForm").addEventListener("submit",commitNewSourceFile);
+$("#cancelNewSourceFileButton").onclick=()=>$("#sourceNewFileForm").classList.add("hidden");
+$("#sourceNewFilePath").addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();$("#sourceNewFileForm").classList.add("hidden");$("#addSourceFileButton").focus();}});
+$("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();
+$("#sourceTabsScrollLeft").onclick=()=>$("#sourceTabs").scrollBy({left:-280,behavior:state.settings.reduceMotion?"auto":"smooth"});
+$("#sourceTabsScrollRight").onclick=()=>$("#sourceTabs").scrollBy({left:280,behavior:state.settings.reduceMotion?"auto":"smooth"});
+$("#sourceTabs").addEventListener("scroll",updateSourceTabScrollButtons,{passive:true});
+window.addEventListener("resize",updateSourceTabScrollButtons,{passive:true});
+$("#toggleSourceSidebarButton").onclick=()=>{
+  state.settings.explorerVisible=state.settings.explorerVisible===false;
+  applyWorkspaceLayoutSettings();if(state.screen!=="settings")saveSettings();else updateSettingsDirtyUI();
+};
+bindSourceSidebarResizer();
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
-$("#appSettingsButton").onclick=()=>openSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("hub");};
+$("#appSettingsButton").onclick=()=>openSettings("app");$("#appAccountButton").onclick=()=>openAccountSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("hub");};
 $("#splitEditorButton").onclick=toggleSplit;$("#closeSplitButton").onclick=()=>$("#splitPane").classList.add("hidden");$("#splitFileSelect").onchange=e=>{state.splitFile=e.target.value;if(state.splitEditor)state.splitEditor.setModel(ensureModel(state.splitFile));};
 $("#plainEditor").oninput=()=>{if(state.activeFile){state.project.files[state.activeFile]=$("#plainEditor").value;if(state.settings.autosave){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveProject(true),Math.max(250,Math.min(5000,Number(state.settings.autoSaveDelayMs)||800)));}}};
 $("#plainEditor").onkeyup=plainCursor;$("#plainEditor").onclick=plainCursor;
@@ -3758,6 +4004,9 @@ document.addEventListener("keydown",e=>{
     if(state.screen==="app"&&["1","2","3","4"].includes(e.key)){e.preventDefault();switchWorkspace(({1:"source",2:"machine",3:"tools",4:"build"})[e.key]);}
   });
   bindHybridEvents();
+  window.addEventListener("beforeunload",event=>{
+    if(state.screen==="settings"&&settingsHasChanges()){event.preventDefault();event.returnValue="";}
+  });
 }
 
 const KERNO_DEMO_USERS_KEY="kerno-demo-users-v1";
@@ -3902,12 +4151,16 @@ function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard
 function showAuthScreen(mode="login"){
   state.authMode=mode==="signup"?"signup":"login";$(".auth-card").classList.remove("is-recovery");show("auth");
   const signup=state.authMode==="signup";
+  $(".auth-card").classList.toggle("is-signup",signup);
+  $(".auth-card").classList.toggle("is-login",!signup);
   $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);$("#authRecoveryForm").classList.add("hidden");
   $("#authLoginTab").parentElement.classList.remove("hidden");
   $("#authLoginTab").classList.toggle("active",!signup);$("#authSignupTab").classList.toggle("active",signup);
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
+  $(".auth-card").classList.toggle("is-signup",signup);
+  $(".auth-card").classList.toggle("is-login",!signup);
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
-  $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
+  $("#authSubheading").textContent=signup?"Buat akun untuk mulai membangun sistem operasi.":"Masuk untuk membuka workspace Kerno.";
   const localCallbackNote=$("#authLocalCallbackNote");
   if(localCallbackNote)localCallbackNote.classList.toggle("hidden",!["localhost","127.0.0.1"].includes(window.location.hostname));
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
@@ -4299,7 +4552,9 @@ async function handleDemoLogin(event){
   event.preventDefault();
   const email=$("#authLoginEmail").value.trim().toLowerCase(),password=$("#authLoginPassword").value;
   if(!email||!password){setAuthFeedback("Email dan kata sandi harus diisi.",true);return;}
-  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"email_login"}))return;
+  // Email/password sign-in does not use an OAuth callback. Keep it on the current
+  // origin so a Vercel preview does not bounce the user to the production login
+  // screen and appear to discard the sign-in attempt.
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
@@ -4393,8 +4648,26 @@ async function initSupabaseAuth(){
       try{kernoAuthSubscription.unsubscribe();}catch(_){}
     }
     const registration=client.auth.onAuthStateChange((event,session)=>{
+      const eventVersion=++kernoAuthEventVersion;
       if(event==="SIGNED_OUT"){
-        clearKernoAuthenticatedState({showWelcome:true});
+        // Supabase may emit SIGNED_OUT while replacing an old session with a
+        // new login. Defer the clear and verify the current session; a newer
+        // SIGNED_IN/TOKEN_REFRESHED event invalidates this stale callback.
+        window.setTimeout(async()=>{
+          if(eventVersion!==kernoAuthEventVersion)return;
+          try{
+            const {data,error}=await client.auth.getSession();
+            if(error)throw error;
+            if(eventVersion!==kernoAuthEventVersion)return;
+            if(data&&data.session&&data.session.user){
+              await finishSupabaseAuth(data.session.user,{silent:true});
+              return;
+            }
+          }catch(error){
+            console.warn("Kerno sign-out event verification failed:",{code:error&&error.code,status:error&&error.status});
+          }
+          if(eventVersion===kernoAuthEventVersion)clearKernoAuthenticatedState({showWelcome:true});
+        },0);
         return;
       }
       if(event==="INITIAL_SESSION"){
@@ -4500,7 +4773,8 @@ function renderHubProjectCards(){
     const open=document.createElement("button");open.type="button";open.className="hub-project-open";open.dataset.projectId=String(project.id||"");
     open.setAttribute("aria-label","Buka proyek "+(project.name||"Tanpa nama")+" di Kerno");
     const top=document.createElement("div");top.className="hub-card-top";
-    const glyph=document.createElement("span");glyph.className="hub-card-glyph";glyph.textContent="K";top.append(glyph);
+    const glyph=document.createElement("span");glyph.className="hub-card-glyph";
+    const brandImage=document.createElement("img");brandImage.src="./assets/kerno-mark.webp";brandImage.alt="";brandImage.width=128;brandImage.height=128;brandImage.loading="lazy";glyph.append(brandImage);top.append(glyph);
     const name=document.createElement("strong");name.className="hub-card-name";name.textContent=project.name||"Untitled project";
     const target=document.createElement("span");target.className="hub-card-target";target.textContent=String(architecture)+" · "+String(bootloader);
     const footer=document.createElement("div");footer.className="hub-card-footer";
@@ -4593,16 +4867,15 @@ function setHubView(mode){
   $("#hubProjectGrid").classList.toggle("is-list",state.hubView==="list");
 }
 function bindHybridEvents(){
-  $("#authBackIntroButton").onclick=()=>show("welcome");
-  $("#authLoginTab").onclick=()=>showAuthScreen("login");$("#authSignupTab").onclick=()=>showAuthScreen("signup");
-  $("#authSwitchToSignup").onclick=()=>showAuthScreen("signup");$("#authSwitchToLogin").onclick=()=>showAuthScreen("login");
-  $("#authLoginForm").addEventListener("submit",handleDemoLogin);$("#authSignupForm").addEventListener("submit",handleDemoSignup);
-  $("#authForgotPasswordButton").onclick=requestKernoPasswordReset;
-  $("#authRecoveryForm").addEventListener("submit",handlePasswordRecovery);
-  $("#authRecoveryBackLogin").onclick=()=>showAuthScreen("login");
   $("#hubIntroButton").onclick=()=>show("welcome");
   $("#hubProjectsButton").onclick=()=>$("#hubScreen").scrollTo({top:0,behavior:"smooth"});
-  $("#hubAcademyButton").onclick=openTutorial;$("#hubSettingsButton").onclick=()=>openSettings("hub");
+  $("#hubAcademyButton").onclick=()=>openTutorialAtStage(0);
+  $("#hubToolchainButton").onclick=()=>openTutorialAtStage(6);
+  $("#hubSettingsButton").onclick=()=>{state.category="general";openSettings("hub");};
+  $("#hubAccountButton").onclick=()=>openAccountSettings("hub");
+  $("#hubRailAccountButton").onclick=()=>openAccountSettings("hub");
+  $("#hubContinueAcademyButton").onclick=()=>openTutorialAtStage(0);
+  $$(".hub-workflow-step").forEach(button=>button.addEventListener("click",()=>openTutorialAtStage(button.dataset.guideStage)));
   $("#hubLogoutButton").onclick=logoutDemoUser;$("#hubTopLogoutButton").onclick=logoutDemoUser;
   $("#hubRefreshButton").onclick=renderProjectHub;$("#hubNewProjectButton").onclick=()=>openNewProjectWizard("hub");
   $("#hubEmptyCreateButton").onclick=()=>openNewProjectWizard("hub");
@@ -4618,7 +4891,6 @@ function bindHybridEvents(){
     const open=event.target.closest("[data-project-id]");
     if(open&&open.dataset.projectId)loadProject(open.dataset.projectId);
   });
-  $("#authGithubButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
   $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
@@ -4633,6 +4905,19 @@ function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.sele
 async function exportAllProjects(){const projects=await listOwnedProjects();if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files||{}).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files||{}},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(!currentOwnerId()){notify("Masuk ke akun untuk menghapus proyek.");return;}if(state.settings.confirmDestructive&&!await confirmInApp("Ini menghapus permanen proyek milik akun aktif dari browser ini. Akun lain tidak terpengaruh.","Hapus semua proyek lokal akun ini?"))return;const count=await deleteOwnedProjects();state.project=null;state.hubProjects=[];state.recent=[];renderRecent();if(state.authenticated){show("hub");await renderProjectHub();}notify("Local project storage cleared",count+" project(s) deleted from this device.");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await listOwnedProjects()).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();const supabaseConfigured=await initSupabaseAuth();if(!supabaseConfigured)await restoreDemoSession();applyStartup();consumeHostedOAuthHandoff();refreshRecent();setupLandingReveal();}
+async function boot(){
+  // Auth must remain usable even if an optional workspace widget has a bug.
+  try{bindCoreAuthEvents();}catch(error){console.error("Kerno core Auth binding failed:",error);setAuthFeedback("Kontrol akun belum siap. Muat ulang halaman atau periksa koneksi frontend.",true);}
+  try{bindEvents();}catch(error){console.error("Kerno workspace event binding failed:",error);notify("Sebagian kontrol workspace belum siap",error&&error.message||"Periksa ulang halaman.","error");}
+  setupLandingNavigation();
+  try{database=await dbOpen();}catch(error){notify("IndexedDB unavailable",error.message);}
+  await loadSettings();await loadTutorialProgress();
+  let supabaseConfigured=false;
+  try{supabaseConfigured=await initSupabaseAuth();}catch(error){console.error("Kerno Supabase startup failed:",error);setAuthFeedback(kernoAuthErrorMessage(error),true);}
+  if(!supabaseConfigured)await restoreDemoSession();
+  try{applyStartup();}catch(error){console.error("Kerno appearance startup failed:",error);}
+  try{consumeHostedOAuthHandoff();}catch(error){console.error("Kerno Auth handoff failed:",error);}
+  refreshRecent();setupLandingReveal();
+}
 boot();
 })();

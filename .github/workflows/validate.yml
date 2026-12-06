@@ -63,6 +63,11 @@ jobs:
 
       - name: Audit integrated IDE workbench
         run: node tests/audit-workbench.cjs
+      - name: Audit dock, Explorer navigation and Settings drafts
+        run: node tests/audit-dock-settings.cjs
+
+      - name: Audit refreshed workspace UX
+        run: node tests/audit-workspace-ux.cjs
 
       - name: Audit landing interactions and runtime guards
         run: node tests/audit-landing-runtime.cjs
@@ -72,6 +77,12 @@ jobs:
 
       - name: Audit real Auth lifecycle and browser IDE access
         run: node tests/audit-auth-lifecycle.cjs
+
+      - name: Audit Auth bootstrap, Signup and editor stability
+        run: node tests/audit-auth-ui-bootstrap.cjs
+
+      - name: Audit brand, auth stability and global themes
+        run: node tests/audit-brand-theme-auth.cjs
 
       - name: Audit recent-history clearing semantics
         run: node tests/audit-clear-recent.cjs

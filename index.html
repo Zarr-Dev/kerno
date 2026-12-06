@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#11161d">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/kerno-favicon.png">
+  <link rel="icon" type="image/webp" sizes="128x128" href="./assets/kerno-mark.webp">
+  <link rel="apple-touch-icon" href="./assets/kerno-favicon.png">
   <meta name="description" content="Kerno adalah lingkungan pengembangan sistem operasi untuk proyek kernel, build native, dan pengujian melalui QEMU.">
   <title>Kerno — Lingkungan Pengembangan Sistem Operasi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +19,7 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-relevant="additions"></div>
   <div class="modal-overlay hidden" id="kernoModal" aria-hidden="true">
     <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage">
-      <div class="modal-topline"><span class="modal-mark">K</span><button class="modal-dismiss" id="modalDismissButton" type="button" aria-label="Close dialog">×</button></div>
+      <div class="modal-topline"><span class="modal-mark"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><button class="modal-dismiss" id="modalDismissButton" type="button" aria-label="Close dialog">×</button></div>
       <span class="section-kicker" id="modalEyebrow">KERNO WORKSPACE</span>
       <h2 id="modalTitle">Confirm action</h2>
       <p id="modalMessage">Review this action before continuing.</p>
@@ -34,7 +37,7 @@
       <span class="section-kicker">KERNO DESKTOP CLIENT</span>
       <h2 id="desktopInstallTitle">Buka proyek melalui Kerno Desktop</h2>
       <p id="desktopInstallDescription">Kerno Desktop dirancang untuk editor kernel, toolchain native, build ISO, dan QEMU. Aplikasi Desktop belum tersedia untuk diunduh pada versi prototipe ini.</p>
-      <div class="desktop-install-project"><span class="desktop-project-glyph">K</span><div><small>PROJECT SELECTED</small><strong id="desktopInstallProjectName">Kernel project</strong></div><span class="desktop-install-status">WEB READY</span></div>
+      <div class="desktop-install-project"><span class="desktop-project-glyph"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><div><small>PROJECT SELECTED</small><strong id="desktopInstallProjectName">Kernel project</strong></div><span class="desktop-install-status">WEB READY</span></div>
       <div class="desktop-install-meta"><div><span>Arsitektur</span><strong id="desktopInstallTarget">x86_64</strong></div><div><span>Bootloader</span><strong id="desktopInstallBoot">GRUB</strong></div></div>
       <div class="desktop-install-steps"><div><b>01</b><span>Kelola metadata dan konfigurasi proyek di Kerno Web</span></div><div><b>02</b><span>Pasang Kerno Desktop ketika installer resmi dirilis</span></div><div><b>03</b><span>Buka proyek dengan identitas Kerno yang sama untuk mengedit source dan menjalankan toolchain native</span></div></div>
       <div class="desktop-install-prototype"><span>i</span><p><strong>Kerno Desktop belum dirilis</strong>Editor source mendalam, build ISO native, terminal, dan QEMU tidak dijalankan di browser. Tombol editor web sengaja dinonaktifkan sampai aplikasi Desktop tersedia. Proyek dan konfigurasi tetap dapat dikelola melalui Project Hub.</p></div>
@@ -44,7 +47,7 @@
 
   <main class="screen welcome-screen" id="welcomeScreen">
     <header class="welcome-top">
-      <div class="brand-lockup" data-i18n-aria="landing.brand.aria" aria-label="Kerno — Lingkungan Pengembangan Sistem Operasi"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small data-i18n="landing.brand.tagline">LINGKUNGAN PENGEMBANGAN OS</small></span></div>
+      <div class="brand-lockup" data-i18n-aria="landing.brand.aria" aria-label="Kerno — Lingkungan Pengembangan Sistem Operasi"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO<small data-i18n="landing.brand.tagline">LINGKUNGAN PENGEMBANGAN OS</small></span></div>
       <nav class="landing-nav" aria-label="Jelajahi Kerno" data-i18n-aria="landing.nav.aria">
         <button class="landing-nav-link active" id="landingFeaturesButton" type="button" data-landing-tab="features" aria-current="location" data-i18n="landing.nav.platform">Fitur</button>
         <button class="landing-nav-link" id="landingWorkflowButton" type="button" data-landing-tab="workflow" data-i18n="landing.nav.workflow">Alur kerja</button>
@@ -52,7 +55,7 @@
       </nav>
       <div class="welcome-top-actions">
         <button class="quiet-button header-open-button" id="welcomeLoadFolder" type="button">Masuk</button>
-        <button class="quiet-button" id="themeToggleWelcome" title="Ganti tema warna" aria-label="Ganti tema warna" data-i18n-title="landing.nav.themeTitle" data-i18n-aria="landing.nav.themeTitle">◐ <span data-i18n="landing.nav.theme">Tema</span></button>
+        <button class="quiet-button global-theme-toggle" id="themeToggleWelcome" data-theme-toggle title="Ganti tema warna" aria-label="Ganti tema warna" data-i18n-title="landing.nav.themeTitle" data-i18n-aria="landing.nav.themeTitle">◐ <span data-i18n="landing.nav.theme">Tema</span></button>
         <button class="quiet-button header-settings-button" id="welcomeSettingsButton" type="button">Daftar</button>
       </div>
     </header>
@@ -170,43 +173,48 @@
 
   <main class="screen auth-screen hidden" id="authScreen">
     <header class="auth-topbar">
-      <button class="brand-lockup auth-brand-button" id="authBackIntroButton" type="button" aria-label="Kembali ke pengenalan Kerno"><span class="brand-symbol">K</span><span class="brand-word">KERNO<small>OS DEVELOPMENT</small></span></button>
-      <span class="auth-top-note">SECURE ACCOUNT <i></i> KERNO IDENTITY</span>
+      <div class="auth-top-actions">
+        <button class="quiet-button global-theme-toggle" id="authThemeToggle" data-theme-toggle type="button">◐ Dark</button>
+      </div>
     </header>
     <section class="auth-layout">
-      <div class="auth-story">
-        <div class="auth-identity-mark" aria-hidden="true">K</div>
-        <span class="section-kicker">KERNO · OS DEVELOPMENT ENVIRONMENT</span>
-        <h1>Rancang. Bangun. <em>Boot.</em></h1>
-        <p>Satu identitas untuk mengelola proyek sistem operasi, konfigurasi, dan aktivitas pengembanganmu di Kerno.</p>
-        <div class="auth-identity-line" aria-label="Kerno platform"><span>PROJECT HUB</span><span>DESKTOP IDE</span><span>LOCAL RUNTIME</span></div>
-      </div>
-      <section class="auth-card" aria-labelledby="authHeading">
-        <div class="auth-card-heading"><span class="section-kicker">KERNO ACCOUNT</span><h2 id="authHeading">Selamat datang kembali</h2><p id="authSubheading">Masuk untuk membuka Project Hub.</p></div>
+      <section class="auth-card is-login" aria-labelledby="authHeading">
+        <div class="auth-card-heading">
+          <span class="section-kicker">ACCOUNT ACCESS</span>
+          <h2 id="authHeading">Selamat datang kembali</h2>
+          <p id="authSubheading">Masuk untuk membuka workspace Kerno.</p>
+        </div>
         <div class="auth-tabs" role="tablist" aria-label="Jenis autentikasi">
           <button id="authLoginTab" class="auth-tab active" type="button" role="tab" aria-selected="true">Masuk</button>
-          <button id="authSignupTab" class="auth-tab" type="button" role="tab" aria-selected="false">Buat akun</button>
+          <button id="authSignupTab" class="auth-tab" type="button" role="tab" aria-selected="false">Daftar</button>
         </div>
         <form id="authLoginForm" class="auth-form">
-          <label for="authLoginEmail">Alamat email</label><input id="authLoginEmail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com" aria-describedby="authLoginEmailHint"><small class="auth-input-hint" id="authLoginEmailHint">Gunakan email yang terdaftar pada akun Kerno.</small>
-          <label for="authLoginPassword">Kata sandi</label><input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimal 8 karakter">
+          <label for="authLoginEmail">Alamat email</label>
+          <input id="authLoginEmail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com">
+          <label for="authLoginPassword">Kata sandi</label>
+          <input id="authLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Masukkan kata sandi">
           <button class="auth-forgot-button" id="authForgotPasswordButton" type="button">Lupa kata sandi?</button>
           <button class="primary-button auth-submit auth-submit-login" type="submit"><span>Masuk ke Kerno</span><span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Belum punya akun? <button type="button" id="authSwitchToSignup">Daftar sekarang</button></p>
-          <p class="auth-oauth-password-note">Akun Google/GitHub tidak otomatis memiliki password email. Gunakan tombol provider yang sama, lalu tambahkan password email melalui Account Settings setelah masuk.</p>
         </form>
         <form id="authSignupForm" class="auth-form hidden">
-          <label for="authSignupName">Nama tampilan</label><input id="authSignupName" type="text" autocomplete="name" maxlength="48" required placeholder="Nama kamu">
-          <label for="authSignupEmail">Alamat email</label><input id="authSignupEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com" aria-describedby="authSignupEmailHint"><small class="auth-input-hint" id="authSignupEmailHint">Email digunakan untuk identitas akun dan pemulihan akses.</small>
-          <label for="authSignupPassword">Kata sandi</label><input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
-          <label for="authSignupConfirm">Ulangi kata sandi</label><input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi (12+ karakter)">
-          <button class="primary-button auth-submit auth-submit-signup" type="submit"><span id="authSignupButtonLabel">Buat akun lokal</span><span aria-hidden="true">→</span></button>
+          <label for="authSignupName">Nama tampilan</label>
+          <input id="authSignupName" type="text" autocomplete="name" maxlength="48" required placeholder="Nama kamu">
+          <label for="authSignupEmail">Alamat email</label>
+          <input id="authSignupEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com">
+          <label for="authSignupPassword">Kata sandi</label>
+          <input id="authSignupPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
+          <label for="authSignupConfirm">Ulangi kata sandi</label>
+          <input id="authSignupConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi">
+          <button class="primary-button auth-submit auth-submit-signup" type="submit"><span id="authSignupButtonLabel">Buat akun Kerno</span><span aria-hidden="true">→</span></button>
           <p class="auth-form-foot">Sudah punya akun? <button type="button" id="authSwitchToLogin">Masuk</button></p>
         </form>
         <form id="authRecoveryForm" class="auth-form hidden">
-          <p class="auth-recovery-copy">Buat kata sandi baru untuk melanjutkan ke Project Hub.</p>
-          <label for="authRecoveryPassword">Kata sandi baru</label><input id="authRecoveryPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
-          <label for="authRecoveryConfirm">Ulangi kata sandi baru</label><input id="authRecoveryConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi (12+ karakter)">
+          <p class="auth-recovery-copy">Buat kata sandi baru untuk melanjutkan ke workspace Kerno.</p>
+          <label for="authRecoveryPassword">Kata sandi baru</label>
+          <input id="authRecoveryPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="Minimal 12 karakter">
+          <label for="authRecoveryConfirm">Ulangi kata sandi baru</label>
+          <input id="authRecoveryConfirm" type="password" autocomplete="new-password" required minlength="12" placeholder="Ulangi kata sandi">
           <button class="primary-button auth-submit" type="submit">Simpan kata sandi baru <span>→</span></button>
           <p class="auth-form-foot"><button type="button" id="authRecoveryBackLogin">Kembali ke login</button></p>
         </form>
@@ -214,20 +222,20 @@
           <div class="auth-consent-required">
             <div class="auth-consent-check">
               <input id="authLegalConsent" type="checkbox" aria-describedby="authLegalDescription">
-              <label for="authLegalConsent">Saya telah membaca dan menyetujui aturan penggunaan serta Pemberitahuan Privasi Kerno.</label>
+              <label for="authLegalConsent">Saya menyetujui Syarat Penggunaan dan Pemberitahuan Privasi Kerno.</label>
             </div>
             <div class="auth-consent-documents">
-              <a href="./terms.html" target="_blank" rel="noopener noreferrer">Baca Syarat &amp; Ketentuan Kerno <span aria-hidden="true">↗</span></a>
-              <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Baca Pemberitahuan Privasi <span aria-hidden="true">↗</span></a>
+              <a href="./terms.html" target="_blank" rel="noopener noreferrer">Syarat Penggunaan ↗</a>
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privasi ↗</a>
             </div>
-            <p class="auth-consent-note" id="authLegalDescription">Persetujuan wajib untuk membuat akun atau menggunakan Google/GitHub. Login email ke akun yang sudah ada tidak memerlukannya.</p>
+            <p class="auth-consent-note" id="authLegalDescription">Diperlukan untuk pendaftaran dan login Google/GitHub. Tidak diperlukan untuk login email yang sudah terdaftar.</p>
           </div>
           <label class="auth-consent-row auth-consent-optional" for="authAnalyticsOptIn">
             <input id="authAnalyticsOptIn" type="checkbox">
-            <span><strong>Izinkan analitik penggunaan dasar (opsional).</strong><small>Preferensi ini dapat diubah. Pengiriman analitik belum aktif; source code, kata sandi, token, dan file proyek tidak termasuk.</small></span>
+            <span><strong>Izinkan analitik dasar (opsional)</strong><small>Tidak mengumpulkan source code, kata sandi, token, atau file proyek.</small></span>
           </label>
         </section>
-        <div class="auth-social-divider"><span>ATAU LANJUTKAN DENGAN</span></div>
+        <div class="auth-social-divider"><span>ATAU MASUK DENGAN</span></div>
         <div class="auth-social-stack" aria-label="Login cepat dengan penyedia akun">
           <button class="auth-social-button auth-social-github" id="authGithubButton" type="button" data-oauth-provider="github">
             <img src="https://cdn.simpleicons.org/github/FFFFFF" width="22" height="22" alt="" loading="eager" decoding="async" onerror="this.hidden=true">
@@ -237,11 +245,11 @@
             <img src="./assets/google-logo.webp" width="22" height="22" alt="" loading="eager" decoding="async" onerror="this.hidden=true"><span>Lanjutkan dengan Google</span>
           </button>
         </div>
-        <p class="auth-provider-hint" id="authProviderHint">Login sosial siap dihubungkan melalui Supabase Auth setelah konfigurasi project tersedia.</p>
+        <p class="auth-oauth-password-note" id="authOAuthPasswordNote">Akun Google/GitHub masuk dengan provider yang sama. Tambahkan password email melalui Account Settings setelah masuk.</p>
+        <p class="auth-provider-hint" id="authProviderHint">Pilih metode login untuk melanjutkan.</p>
         <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
-        <p class="auth-security-note" id="authSecurityNote">Identitas dan sesi ditangani Supabase. Proyek dan source code disimpan lokal di perangkat. Kerno tidak menerima kata sandi penyedia OAuth.</p>
-        
-        <p class="auth-local-callback-note hidden" id="authLocalCallbackNote" role="note">Login, pendaftaran, OAuth, dan pemulihan akun dari localhost atau preview akan diselesaikan di <a href="https://kernomus.vercel.app/" rel="noopener noreferrer">Kerno Web utama</a>. Ini menjaga sesi PKCE tetap pada domain yang sama dan mencegah callback kembali ke localhost.</p>
+        <p class="auth-security-note" id="authSecurityNote">Autentikasi ditangani Supabase. Proyek dan source code tetap tersimpan di perangkat ini.</p>
+        <p class="auth-local-callback-note hidden" id="authLocalCallbackNote" role="note"></p>
       </section>
     </section>
   </main>
@@ -249,21 +257,31 @@
   <main class="screen project-hub-screen hidden" id="hubScreen">
     <div class="hub-shell">
       <aside class="hub-rail" aria-label="Navigasi utama Kerno">
-        <button class="hub-rail-brand" id="hubIntroButton" type="button" title="Pengenalan Kerno" aria-label="Pengenalan Kerno"><span class="brand-symbol">K</span></button>
+        <button class="hub-rail-brand" id="hubIntroButton" type="button" title="Pengenalan Kerno" aria-label="Pengenalan Kerno"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span></button>
         <div class="hub-rail-group">
           <button class="hub-rail-button active" id="hubProjectsButton" type="button" title="Projects" aria-label="Projects"><span>▦</span></button>
-          <button class="hub-rail-button" id="hubAcademyButton" type="button" title="Kerno Academy" aria-label="Kerno Academy"><span>⌘</span></button>
-          <button class="hub-rail-button" id="hubSettingsButton" type="button" title="Pengaturan" aria-label="Pengaturan"><span>⚙</span></button>
+          <button class="hub-rail-button" id="hubAcademyButton" type="button" title="Kerno Academy" aria-label="Kerno Academy" data-tooltip="Kerno Academy"><span>⌘</span></button>
+          <button class="hub-rail-button" id="hubToolchainButton" type="button" title="Toolchain &amp; konsep OS" aria-label="Toolchain &amp; konsep OS" data-tooltip="Toolchain &amp; konsep OS"><span>⚒</span></button>
+          <button class="hub-rail-button" id="hubSettingsButton" type="button" title="Pengaturan" aria-label="Pengaturan" data-tooltip="Pengaturan"><span>⚙</span></button>
         </div>
-        <div class="hub-rail-bottom"><span class="hub-rail-avatar" id="hubAvatarInitial">K</span><button class="hub-rail-button" id="hubLogoutButton" type="button" title="Keluar" aria-label="Keluar">↪</button></div>
+        <div class="hub-rail-bottom"><button class="hub-rail-account" id="hubRailAccountButton" type="button" data-tooltip="Account" title="Account" aria-label="Account"><span class="hub-rail-avatar" id="hubAvatarInitial">K</span></button><button class="hub-rail-button" id="hubLogoutButton" type="button" title="Keluar" aria-label="Keluar" data-tooltip="Keluar">↪</button></div>
       </aside>
       <div class="hub-main-shell">
         <header class="hub-topbar">
-          <div class="hub-top-brand"><span class="hub-mini-mark">◆</span><strong>Kerno</strong><span class="hub-plan-chip">WEB WORKSPACE</span><span class="hub-breadcrumb">/ Projects</span></div>
-          <div class="hub-top-actions"><span class="hub-top-user" id="hubUserEmail">Account</span><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
+          <div class="hub-top-brand"><span class="hub-mini-mark"><img src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><strong>Kerno</strong><span class="hub-plan-chip">WEB WORKSPACE</span><span class="hub-breadcrumb">/ Projects</span></div>
+          <div class="hub-top-actions"><button class="hub-top-account" id="hubAccountButton" type="button" title="Kelola akun" aria-label="Kelola akun"><span class="hub-top-user" id="hubUserEmail">Account</span><span aria-hidden="true">⌄</span></button><button class="quiet-button global-theme-toggle" id="hubThemeToggle" data-theme-toggle type="button">◐ Dark</button><button class="hub-top-icon" id="hubRefreshButton" type="button" title="Refresh projects" aria-label="Refresh projects">↻</button><button class="hub-top-icon" id="hubTopLogoutButton" type="button" title="Keluar" aria-label="Keluar">⇥</button></div>
         </header>
         <section class="hub-content">
           <div class="hub-heading-row"><div><span class="section-kicker">WORKSPACE / PROJECTS</span><h1>Projects</h1><p>Kelola workspace sistem operasi dari satu tempat.</p></div><div class="hub-heading-account"><span class="hub-online-dot"></span><span id="hubGreeting">Workspace aktif</span></div></div>
+          <section class="hub-workflow" aria-labelledby="hubWorkflowTitle">
+            <div class="hub-workflow-heading"><div><span class="section-kicker">YOUR FIRST KERNEL</span><h2 id="hubWorkflowTitle">Dari proyek kosong hingga OS berjalan</h2><p>Ikuti urutan ini untuk memahami apa yang dikerjakan setiap bagian Kerno.</p></div><button class="quiet-button" id="hubContinueAcademyButton" type="button">Buka Academy <span aria-hidden="true">↗</span></button></div>
+            <div class="hub-workflow-steps">
+              <button class="hub-workflow-step" type="button" data-guide-stage="2"><span class="hub-step-number">01</span><span class="hub-step-copy"><strong>Project</strong><small>Buat struktur dan target OS</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="4"><span class="hub-step-number">02</span><span class="hub-step-copy"><strong>Source</strong><small>Tulis kernel C/C++ dan Assembly</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="6"><span class="hub-step-number">03</span><span class="hub-step-copy"><strong>Toolchain &amp; Build</strong><small>Compiler, linker, dan ISO</small></span><span class="hub-step-arrow">↗</span></button>
+              <button class="hub-workflow-step" type="button" data-guide-stage="8"><span class="hub-step-number">04</span><span class="hub-step-copy"><strong>QEMU</strong><small>Boot dan validasi OS virtual</small></span><span class="hub-step-arrow">↗</span></button>
+            </div>
+          </section>
           <div class="hub-body-grid">
             <section class="hub-project-area" aria-label="Daftar proyek">
               <div class="hub-toolbar">
@@ -296,7 +314,7 @@
   </main>
 
   <main class="screen tutorial-screen hidden" id="tutorialScreen">
-    <header class="tutorial-header"><button class="back-button" id="backFromTutorial" type="button" data-i18n="academy.header.back">← Beranda proyek</button><div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO <small data-i18n="academy.header.label">JALUR PEMBELAJARAN</small></span></div><div class="tutorial-header-right"><span class="tutorial-level-chip" data-i18n="academy.header.level">PEMULA → PEMBANGUN</span><button class="quiet-button" id="resetTutorialButton" type="button" data-i18n="academy.header.reset">Atur ulang progres</button></div></header>
+    <header class="tutorial-header"><button class="back-button" id="backFromTutorial" type="button" data-i18n="academy.header.back">← Beranda proyek</button><div class="brand-lockup compact"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO <small data-i18n="academy.header.label">JALUR PEMBELAJARAN</small></span></div><div class="tutorial-header-right"><span class="tutorial-level-chip" data-i18n="academy.header.level">PEMULA → PEMBANGUN</span><button class="quiet-button global-theme-toggle" id="tutorialThemeToggle" data-theme-toggle type="button">◐ Dark</button><button class="quiet-button" id="resetTutorialButton" type="button" data-i18n="academy.header.reset">Atur ulang progres</button></div></header>
     <section class="tutorial-hero"><span class="section-kicker" data-i18n="academy.hero.kicker">KERNO ACADEMY / REKAYASA SISTEM OPERASI</span><h1><span data-i18n="academy.hero.title">Dari dasar hingga</span> <em data-i18n="academy.hero.title.accent">kernel pertama berhasil boot.</em></h1><p data-i18n="academy.hero.body">Kursus bertahap mulai dari memahami workspace hingga membangun dan memeriksa ISO bootable x86_64. Pelajari setiap tahap sesuai ritmemu.</p>
       <div class="tutorial-progress-card"><div class="tutorial-progress-copy"><div><strong data-i18n="academy.progress.title">Progres belajar</strong><small id="tutorialProgressText" data-i18n="academy.progress.count">0 dari 9 tahap selesai</small></div><strong id="tutorialProgressPercent">0%</strong></div><div class="tutorial-progress-track"><span id="tutorialProgressFill"></span></div><div class="tutorial-progress-foot"><span data-i18n="academy.progress.start">MULAI DI SINI</span><span id="tutorialProgressNext" data-i18n="academy.progress.next">Berikutnya: Mengenal Kerno</span></div></div>
     </section>
@@ -333,7 +351,7 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   </main>
 
   <main class="screen setup-screen hidden" id="newProjectScreen">
-    <header class="setup-header"><button class="back-button" id="backFromNewProject">← <span data-i18n="back">Back</span></button><div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div><span class="setup-step" data-i18n="wizard.step">WORKSPACE BARU / 01</span></header>
+    <header class="setup-header"><button class="back-button" id="backFromNewProject">← <span data-i18n="back">Back</span></button><div class="brand-lockup compact"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO</span></div><span class="setup-step" data-i18n="wizard.step">WORKSPACE BARU / 01</span><button class="quiet-button global-theme-toggle" id="setupThemeToggle" data-theme-toggle type="button">◐ Dark</button></header>
     <section class="setup-content">
       <span class="section-kicker" data-i18n="wizard.kicker">PENYUSUNAN PROYEK</span>
       <h1 data-i18n="newOsWorkspace">New operating system workspace</h1>
@@ -431,10 +449,9 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
   </main>
 
   <main class="screen settings-screen hidden" id="settingsScreen">
-    <header class="settings-header"><button class="back-button" id="backFromSettings">← <span data-i18n="back">Kembali</span></button><div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div><div class="settings-heading"><span class="section-kicker" data-i18n="settings.kicker">KONTROL LINGKUNGAN</span><strong data-i18n="settings">Pengaturan</strong></div><button class="primary-button" id="saveSettingsButton" data-i18n="applySettings">Terapkan pengaturan</button></header>
+    <header class="settings-header"><button class="back-button" id="backFromSettings">← <span data-i18n="back">Kembali</span></button><div class="brand-lockup compact"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO</span></div><div class="settings-heading"><span class="section-kicker" data-i18n="settings.kicker">KONTROL LINGKUNGAN</span><strong data-i18n="settings">Pengaturan</strong></div><span class="settings-draft-status" id="settingsDraftStatus" aria-live="polite">Semua perubahan tersimpan</span><button class="quiet-button global-theme-toggle" id="settingsThemeToggle" data-theme-toggle type="button">◐ Dark</button><button class="primary-button" id="saveSettingsButton" data-i18n="applySettings" disabled>Tersimpan</button></header>
     <div class="settings-layout">
       <nav class="settings-nav" id="settingsNav">
-        <button class="settings-nav-item" data-category="account"><span>◎</span><b>Akun</b></button>
         <button class="settings-nav-item active" data-category="general"><span>◈</span><b data-i18n="general">General</b></button>
         <button class="settings-nav-item" data-category="appearance"><span>◐</span><b data-i18n="appearance">Appearance</b></button>
         <button class="settings-nav-item" data-category="language"><span>文</span><b data-i18n="language">Language</b></button>
@@ -454,23 +471,41 @@ kerno.project.json</div><div class="tutorial-tip"><strong data-i18n="academy.sta
     </div>
   </main>
 
+  <main class="screen account-screen hidden" id="accountScreen">
+    <header class="settings-header account-header">
+      <button class="back-button" id="backFromAccount" type="button">← Kembali</button>
+      <div class="brand-lockup compact"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO</span></div>
+      <div class="settings-heading"><span class="section-kicker">KERNO IDENTITY</span><strong>Account</strong></div>
+      <button class="quiet-button global-theme-toggle" id="accountThemeToggle" data-theme-toggle type="button">◐ Dark</button><button class="quiet-button account-general-settings" id="accountGeneralSettingsButton" type="button">General settings</button>
+    </header>
+    <section class="account-page-content">
+      <div class="account-page-intro"><span class="section-kicker">PERSONAL WORKSPACE</span><h1 id="accountPageTitle">Account settings</h1><p id="accountPageDescription">Kelola identitas, email, keamanan akun, foto profil, dan sesi. Preferensi editor dan lingkungan tetap berada di Settings.</p></div>
+      <div id="accountFields"></div>
+    </section>
+  </main>
+
   <main class="screen app-screen hidden" id="appScreen">
     <header class="app-topbar">
-      <div class="brand-lockup compact"><span class="brand-symbol">K</span><span class="brand-word">KERNO</span></div>
+      <div class="brand-lockup compact"><span class="brand-symbol"><img class="brand-mark" src="./assets/kerno-mark.webp" alt="" width="128" height="128"></span><span class="brand-word">KERNO</span></div>
       <div class="app-project"><span class="project-dot"></span><strong id="activeProjectName">My OS</strong><span class="chip" id="activeTargetChip">x86_64 · GRUB</span></div>
       <nav class="workspace-nav" aria-label="Workspace"><button class="workspace-nav-item active" data-workspace="source" data-i18n="source">Source</button><button class="workspace-nav-item" data-workspace="machine" data-i18n="machine">Machine</button><button class="workspace-nav-item" data-workspace="tools" data-i18n="tools">Tools</button><button class="workspace-nav-item" data-workspace="build" data-i18n="build">Build</button></nav>
-      <div class="app-actions"><button class="icon-button" id="themeToggleApp" title="Cycle color theme" aria-label="Cycle color theme">◐</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
+      <div class="app-actions"><button class="icon-button global-theme-toggle" id="themeToggleApp" data-theme-toggle type="button" title="Cycle color theme" aria-label="Cycle color theme">◐ Dark</button><button class="icon-button" id="appSettingsButton" title="Settings">⚙</button><button class="icon-button app-account-button" id="appAccountButton" type="button" title="Account">◎</button><button class="tool-button" id="saveProjectButton" data-i18n="workspace.save">Simpan</button><button class="tool-button" id="importProjectFilesButton" data-i18n="importFiles">Import files</button><button class="tool-button" id="exportProjectButton" data-i18n="exportProject">Export project</button><button class="primary-button small-button" id="buildProjectButton" data-i18n="buildBoot">Build & Boot</button><button class="icon-button" id="backToWelcomeButton" title="Home">⌂</button></div>
     </header>
 
     <section class="workspace-view" id="sourceWorkspace">
-      <aside class="source-sidebar">
+      <aside class="source-sidebar" id="sourceSidebar">
         <div class="sidebar-top"><div><span class="section-kicker">PROJECT</span><strong data-i18n="projectFiles">Project files</strong></div><div><button class="mini-button" id="addSourceFileButton" title="Berkas baru" aria-label="Berkas baru">＋</button><button class="mini-button" id="importSourceFolderButton" title="Impor folder" aria-label="Impor folder">↥</button></div></div>
+        <form class="source-new-file-form hidden" id="sourceNewFileForm" autocomplete="off">
+          <span aria-hidden="true">＋</span><input id="sourceNewFilePath" type="text" maxlength="180" spellcheck="false" placeholder="src/new_module.cpp" aria-label="Path file baru">
+          <button type="submit" title="Create file" aria-label="Create file">↵</button><button type="button" id="cancelNewSourceFileButton" title="Cancel" aria-label="Cancel">×</button>
+        </form>
         <div class="source-tree" id="sourceTree"></div>
         <div class="sidebar-bottom"><span id="sourceCount">0 files</span><span id="projectStorageSize">0 KB</span></div>
       </aside>
+      <div class="source-sidebar-resizer" id="sourceSidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize file explorer" tabindex="0"></div>
       <section class="source-editor-area">
-        <div class="editor-toolbar"><div class="editor-breadcrumb-group"><div class="editor-breadcrumb" id="editorBreadcrumb" data-i18n="workspace.selectFile">Pilih berkas source</div><span class="editor-context-note">SOURCE EDITOR</span></div><div class="editor-toolbar-actions"><button class="editor-tool" id="quickOpenEditorButton" type="button" title="Buka file dengan Ctrl+P">Cari file <kbd>Ctrl P</kbd></button><button class="editor-tool" id="splitEditorButton" type="button" data-i18n="workspace.split">Editor terpisah</button><button class="editor-tool" id="saveFileButton" type="button" data-i18n="workspace.saveFile">Simpan berkas</button><button class="editor-tool" id="exportFileButton" type="button" data-i18n="workspace.exportFile">Ekspor berkas</button></div></div>
-        <div class="source-tabs" id="sourceTabs"></div>
+        <div class="editor-toolbar"><div class="editor-breadcrumb-group"><div class="editor-breadcrumb" id="editorBreadcrumb" data-i18n="workspace.selectFile">Pilih berkas source</div><span class="editor-context-note">SOURCE EDITOR</span></div><div class="editor-toolbar-actions"><button class="editor-tool editor-explorer-toggle is-active" id="toggleSourceSidebarButton" type="button" title="Sembunyikan file explorer" aria-label="Sembunyikan file explorer" aria-pressed="true">◧ Explorer</button><button class="editor-tool" id="quickOpenEditorButton" type="button" title="Buka file dengan Ctrl+P">Cari file <kbd>Ctrl P</kbd></button><button class="editor-tool" id="splitEditorButton" type="button" data-i18n="workspace.split">Editor terpisah</button><button class="editor-tool" id="saveFileButton" type="button" data-i18n="workspace.saveFile">Simpan berkas</button><button class="editor-tool" id="exportFileButton" type="button" data-i18n="workspace.exportFile">Ekspor berkas</button></div></div>
+        <div class="source-tabs-shell"><button class="source-tabs-scroll" id="sourceTabsScrollLeft" type="button" title="Scroll tabs left" aria-label="Scroll tabs left">‹</button><div class="source-tabs" id="sourceTabs" role="tablist" aria-label="Open source files"></div><button class="source-tabs-scroll" id="sourceTabsScrollRight" type="button" title="Scroll tabs right" aria-label="Scroll tabs right">›</button></div>
         <div class="editor-container" id="editorContainer"><div class="monaco-pane" id="monacoPane"></div><div class="editor-loading hidden" id="editorLoading" role="status" aria-live="polite"><span class="editor-loading-spinner" aria-hidden="true"></span><span class="editor-loading-copy"><strong id="editorLoadingTitle">Loading Monaco Editor</strong><small id="editorLoadingDetail">Preparing syntax highlighting and language tools…</small></span></div><div class="editor-engine-fallback hidden" id="editorEngineFallback" role="alert"><span><strong id="editorFallbackTitle">Advanced editor unavailable</strong><small id="editorFallbackMessage">Basic text editing is active. Syntax highlighting and live diagnostics are unavailable until Monaco loads.</small></span><button class="quiet-button" id="retryEditorButton" type="button">Retry editor</button></div><textarea id="plainEditor" spellcheck="false" aria-label="Kernel source code editor"></textarea><div class="editor-empty hidden" id="editorEmpty"><span>⌘</span><strong data-i18n="workspace.empty.title">Belum ada berkas source dipilih</strong><p data-i18n="workspace.empty.body">Pilih berkas dari penjelajah proyek atau buat modul source baru.</p><button class="quiet-button" id="emptyNewFileButton" data-i18n="workspace.empty.action">Buat berkas source</button></div><div class="split-editor-pane hidden" id="splitPane"><div class="split-pane-heading"><span data-i18n="workspace.secondSource">SOURCE KEDUA</span><select id="splitFileSelect"></select><button class="mini-button" id="closeSplitButton">×</button></div><div id="splitMonacoPane"></div></div></div>
         <footer class="editor-status"><span id="editorStatus" data-i18n="workspace.ready">Workspace siap</span><span id="diagnosticSummary" class="diagnostic-summary" data-i18n="workspace.quickCheck">Pemeriksaan cepat siap</span><span id="cursorPosition">Ln 1, Col 1</span><span id="languageMode">Plain Text</span><span id="encodingStatus">UTF-8 · LF</span></footer>
       </section>
