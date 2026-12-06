@@ -2127,7 +2127,7 @@ async function renderSettings(category){
   }
   const isAccount=category==="account";
   if(!isAccount){
-    $(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
+    $$(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
     const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
     $("#settingsTitle").textContent=tr(titleKeys[category]||category);
     $("#settingsEyebrow").textContent=(category==="osArchitecture"?(activeLocale()==="id"?"OS & ARSITEKTUR":"OS & ARCHITECTURE"):category).replace(/-/g," ").toUpperCase();
@@ -3781,7 +3781,7 @@ $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true)
  $("#detectLocalServiceButton").onclick=detectLocalService;$("#openLocalPairingSettingsButton").onclick=()=>{state.category="advanced";openSettings("app");};$("#runCmdDiagnosticsButton").onclick=runCommandPromptDiagnostics;$("#openNativeCmdButton").onclick=openNativeCommandPrompt;$("#copyCmdChecksToolsButton").onclick=copyCommandPromptChecks;
  $("#toolAssetSearch").oninput=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#toolAssetCategory").onchange=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#runBuildPreflightButton").onclick=()=>runBuildPreflight(false,false);
  $("#openBuildTargetSettings").onclick=()=>{state.category="architecture";openSettings("app");};$("#openBuildBootSettings").onclick=()=>{state.category="boot";openSettings("app");};$("#openBuildMachineSettings").onclick=()=>{state.category="emulator";openSettings("app");};$("#openBuildToolchainSettings").onclick=()=>{state.category="toolchain";openSettings("app");};
-$$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
+$$$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
 $("#architectureSelect").onchange=()=>{
   const arch=$("#architectureSelect").value;
   if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";$("#wizardMachineType").value="virt";}
@@ -4674,7 +4674,7 @@ function bindHybridEvents(){
   $("#hubAccountButton").onclick=()=>openAccountSettings("hub");
   $("#hubRailAccountButton").onclick=()=>openAccountSettings("hub");
   $("#hubContinueAcademyButton").onclick=()=>openTutorialAtStage(0);
-  $(".hub-workflow-step").forEach(button=>button.addEventListener("click",()=>openTutorialAtStage(button.dataset.guideStage)));
+  $$(".hub-workflow-step").forEach(button=>button.addEventListener("click",()=>openTutorialAtStage(button.dataset.guideStage)));
   $("#hubLogoutButton").onclick=logoutDemoUser;$("#hubTopLogoutButton").onclick=logoutDemoUser;
   $("#hubRefreshButton").onclick=renderProjectHub;$("#hubNewProjectButton").onclick=()=>openNewProjectWizard("hub");
   $("#hubEmptyCreateButton").onclick=()=>openNewProjectWizard("hub");
