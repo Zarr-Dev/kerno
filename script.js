@@ -4304,7 +4304,8 @@ async function handleDemoLogin(event){
     try{
       const {data,error}=await client.auth.signInWithPassword({email,password});
       if(error)throw error;
-      if(data&&data.user)await finishSupabaseAuth(data.user);
+      if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
+      else setAuthFeedback("Supabase belum mengembalikan sesi aktif. Periksa konfirmasi email atau mulai login kembali.",true);
     }catch(error){
       console.warn("Kerno email/password sign-in failed:",{code:error&&error.code,status:error&&error.status});
       setAuthFeedback(kernoAuthErrorMessage(error),true);
@@ -4427,10 +4428,12 @@ async function initSupabaseAuth(){
   // Wait for Supabase's INITIAL_SESSION event so an existing account is routed
   // to Home before the landing screen is painted. The timeout keeps a broken
   // network from trapping the app on a loading state.
+  let bootstrapTimeout=0;
   await Promise.race([
     initialSessionReady,
-    new Promise(resolve=>window.setTimeout(resolve,6500))
+    new Promise(resolve=>{bootstrapTimeout=window.setTimeout(resolve,6500);})
   ]);
+  if(bootstrapTimeout)window.clearTimeout(bootstrapTimeout);
   return true;
 }
 async function restoreDemoSession(){
