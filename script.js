@@ -4120,7 +4120,7 @@ function inspectKernoOAuthCallback(client){
       const {data,error:sessionError}=await client.auth.getSession();
       if(sessionError)throw sessionError;
       if(data&&data.session&&data.session.user)await finishSupabaseAuth(data.session.user,{silent:false});
-      else setAuthFeedback("Kode OAuth sudah kembali, tetapi sesi belum terbentuk. Pastikan login dimulai dan callback dibuka pada origin yang sama. Untuk localhost, server pengembangan harus tetap berjalan selama proses login.",true);
+      else setAuthFeedback("Kode OAuth sudah kembali, tetapi sesi belum terbentuk. Pastikan callback menggunakan origin yang sama dan server lokal masih aktif. Jika localhost menolak koneksi, jalankan ulang server lalu mulai login baru; atau buka kernomus.vercel.app dan autentikasi dari sana.",true);
     }catch(error){setAuthFeedback(error.message||"Sesi OAuth tidak dapat dipulihkan. Mulai login kembali dari halaman Kerno.",true);}
   },1800);
 }
