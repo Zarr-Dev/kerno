@@ -29,7 +29,6 @@ assert((html.match(/onerror="this.hidden=true"/g) || []).length === 2,
 assert(html.includes('href="https://github.com/Zarr-Dev/kerno/releases"') && html.includes("Kerno Desktop belum dirilis"),
   "Desktop release state must be explicit and link to the official release page.");
 assert(!html.includes("Unduh .exe (simulasi)"), "Do not advertise a simulated Desktop installer.");
-  "Do not advertise a simulated installer or route users into the browser editor.");
 
 for (const token of [
   "signUp({email,password", "signInWithPassword({email,password", "signInWithOAuth({provider,options})",
