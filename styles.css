@@ -3623,3 +3623,117 @@ body.monochrome-theme .settings-nav-item.active{background:#303030;box-shadow:in
  .setting-row{grid-template-columns:1fr;gap:7px;padding:11px 0}
  .setting-control{max-width:none}.setting-control>*{width:100%}
 }
+
+
+/* Source tree drag-and-drop feedback. */
+.tree-file[draggable="true"]{cursor:grab;user-select:none}
+.tree-file.is-dragging{opacity:.4;cursor:grabbing}
+.tree-folder.is-drop-target>.tree-folder-head{background:color-mix(in srgb,var(--accent) 25%,var(--surface-2));color:var(--text);outline:1px dashed var(--accent)}
+.tree-folder.is-drop-target>.folder-contents{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.source-tree.is-root-drop-target{outline:2px dashed var(--accent);outline-offset:-5px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.tree-folder-head,.tree-file{transition:background .12s,color .12s,outline-color .12s}
+.tree-file:focus-visible,.tree-folder-head:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tree-file-dirty[hidden]{display:none}
+
+/* Compact, consistent contextual help across Settings and Machine. */
+.kerno-help{width:19px;height:19px;min-width:19px;flex:0 0 19px;border-radius:50%;font-size:10px;line-height:1;z-index:2}
+.kerno-help::after{width:min(290px,78vw);max-width:calc(100vw - 28px);padding:9px 11px;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.kerno-help:focus{outline:2px solid var(--accent);outline-offset:2px}
+.setting-title-row{display:flex;align-items:center;gap:6px}
+.setting-title-row .kerno-help{margin:0}
+.settings-group-heading h3{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.settings-group-heading h3 .kerno-help{margin:0}
+.setting-note-inline{display:inline-flex;align-items:center;min-height:22px;margin:8px 0}
+.setting-note-inline .kerno-help{margin:0}
+.settings-category-title{display:flex;align-items:center;gap:9px}
+.settings-category-title h1{margin:7px 0}
+.settings-description-help{margin:0;width:20px;height:20px}
+.settings-category-heading p#settingsDescription{display:none!important}
+.setting-copy small{display:none!important}
+
+/* Machine workspace: give the guest display room and separate hardware controls. */
+.machine-layout{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) minmax(330px,370px)}
+.machine-main{min-width:0;min-height:0;padding:clamp(14px,1.7vw,25px);gap:12px}
+.machine-heading{align-items:center;gap:12px;min-height:48px}
+.machine-heading-title{display:flex;align-items:center;gap:8px}
+.machine-heading h1{margin:4px 0;font-size:clamp(22px,2vw,28px);letter-spacing:-.6px}
+.machine-heading p{display:none}
+.machine-profile-manager{margin:0;padding:12px 14px}
+.machine-profile-heading{margin-bottom:9px}
+.machine-profile-heading strong{font-size:13px}
+.machine-profile-heading .kerno-help{margin-left:2px}
+.machine-profiles-list{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
+.machine-profile-card{min-height:74px;padding:9px 11px;gap:6px}
+.machine-profile-card-specs{font-size:10px}
+.machine-profile-card-sub{display:none}
+.machine-profile-toolbar{margin-top:7px;justify-content:flex-end;gap:8px}
+.machine-profile-summary{display:none!important}
+.machine-profile-toolbar .kerno-help{margin:0 auto 0 0}
+.machine-profile-toolbar .quiet-button{min-height:28px;padding-inline:10px}
+.machine-viewport{flex:1 1 320px;min-height:clamp(260px,42vh,560px);margin:0;border-radius:11px;background-size:32px 32px}
+.viewport-empty{padding:18px}
+.viewport-empty .kerno-help{margin-top:2px}
+.machine-console{height:104px;min-height:104px;flex:0 0 104px;display:flex;flex-direction:column}
+.machine-console pre{flex:1;min-height:0;overflow:auto;font-size:10px}
+.machine-controls{min-width:0;width:auto;padding:18px 17px;border-left:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+.machine-controls-title,.machine-profile-name-field{display:flex;align-items:center;gap:7px}
+.machine-controls h2{margin:5px 0 13px;font-size:16px}
+.machine-controls-title .kerno-help,.machine-profile-name-field .kerno-help{margin:0}
+.machine-controls .field-label{display:inline-block;margin:8px 0 5px;font-size:11px;line-height:1.4}
+.machine-controls .text-field{min-height:38px;height:38px;padding-inline:10px;font-size:12px;border-radius:7px}
+.machine-config-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+.machine-config-grid>div{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;column-gap:3px}
+.machine-config-grid>div .field-label{min-width:0;overflow-wrap:anywhere}
+.machine-config-grid>div .kerno-help{margin:0}
+.machine-config-grid>div .text-field{grid-column:1/-1;width:100%}
+.machine-profile-name-field .field-label{margin-right:0}
+.machine-profile-name{margin-bottom:7px}
+.machine-controls>label[for="machineNetworkSelect"]{display:inline-block;margin-top:9px}
+.machine-controls>label[for="machineNetworkSelect"]+.kerno-help{margin:0 0 0 4px}
+.machine-controls>#machineNetworkSelect{margin-top:4px}
+.machine-readout-grid{gap:10px;margin-top:12px}
+.machine-readout-grid .machine-spec{padding:8px 0}
+.machine-spec>span{display:flex;align-items:center;gap:5px}
+.machine-spec>span .kerno-help{margin:0}
+.machine-controls .control-divider{margin:12px 0}
+.machine-controls .full-button{min-height:38px;margin:4px 0;border-radius:8px;font-size:12px}
+.machine-control-help{margin:5px 0 0;align-self:flex-start}
+.machine-controls .kerno-help::after{left:auto;right:0;transform:translateY(4px)}
+.machine-controls .kerno-help:hover::after,.machine-controls .kerno-help:focus-visible::after{transform:translateY(0)}
+.machine-profile-manager .kerno-help::after{left:0;transform:translateY(4px)}
+.machine-profile-manager .kerno-help:hover::after,.machine-profile-manager .kerno-help:focus-visible::after{transform:translateY(0)}
+body.light-theme .tree-folder.is-drop-target>.tree-folder-head{background:#d8eadf;color:#244b34}
+body.light-theme .source-tree.is-root-drop-target{background:#e8f3ec}
+body.light-theme .machine-controls{background:#edf3ef;border-color:#d6e2d9}
+body.light-theme .machine-profile-manager{background:#f7faf8}
+body.light-theme .machine-viewport{background-color:#fff}
+body.light-theme .machine-profile-card.active{border-color:#5b9c70}
+body.monochrome-theme .tree-folder.is-drop-target>.tree-folder-head{background:#333;color:#fff}
+body.monochrome-theme .source-tree.is-root-drop-target{background:#202020}
+body.monochrome-theme .machine-controls{background:#111;border-color:#555}
+body.monochrome-theme .machine-profile-card.active{background:#252525}
+@media(max-width:1180px) and (min-width:821px){
+  .machine-layout{grid-template-columns:minmax(0,1fr) minmax(315px,340px)}
+  .machine-main{padding:14px;gap:9px}
+  .machine-profile-manager{padding:10px}
+  .machine-viewport{min-height:245px}
+  .machine-controls{padding:14px 13px}
+}
+@media(max-width:820px){
+  .machine-layout{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  .machine-main{min-height:0;padding:14px;overflow:visible}
+  .machine-viewport{min-height:clamp(240px,45vh,420px);flex:0 0 auto}
+  .machine-controls{display:flex;flex-direction:column;padding:16px;border-left:0;border-top:1px solid var(--line)}
+  .machine-profiles-list{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .machine-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .machine-console{height:100px;flex-basis:100px}
+}
+@media(max-width:520px){
+  .machine-heading{align-items:flex-start;flex-direction:column}
+  .machine-profile-heading{align-items:flex-start}
+  .machine-profile-toolbar{flex-wrap:wrap}
+  .machine-profile-toolbar>div{margin-left:auto}
+  .machine-profiles-list{grid-template-columns:1fr}
+  .machine-controls{padding:13px}
+  .machine-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
