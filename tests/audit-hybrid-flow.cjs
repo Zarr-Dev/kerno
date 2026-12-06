@@ -37,4 +37,11 @@ assert(css.includes(".account-settings")&&css.includes(".account-danger-group"),
 assert(html.includes("authLegalConsent")&&html.includes("authAnalyticsOptIn"),"Legal consent controls are missing.");
 assert(fs.existsSync("terms.html")&&fs.existsSync("privacy.html"),"Legal documents are missing.");
 assert(html.includes('href="./terms.html"')&&html.includes('href="./privacy.html"'),"Legal links are missing from auth.");
+
+assert(script.includes("async function finishSupabaseAuth(user") && script.includes("show(\"hub\")") &&
+       script.includes("async function renderProjectHub()") && script.includes("const ownerId=currentOwnerId()"),
+  "Every authenticated provider must enter the authenticated Project Hub.");
+assert(script.includes("clearKernoAuthenticatedState") && script.includes("resetKernoAccountContext"),
+  "Logout and account switching must clear account-scoped in-memory state and editor models.");
+
 console.log("Hybrid flow audit passed: IDs, auth gate, consent, local account isolation, Project Hub, Desktop configuration gate and preserved Desktop editor source.");
