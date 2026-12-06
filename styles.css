@@ -3087,7 +3087,7 @@ body.dark-theme{
 body.light-theme{
   --bg:#f3f7f4;--surface:#fff;--surface-2:#f7faf8;--surface-3:#e9f0ec;
   --line:#d4e1da;--text:#243a31;--muted:#586e63;--subtle:#778a80;
-  --accent:#397d5b;--accent-2:#2e694c;--accent-wash:#e1f0e7;
+  --accent-wash:#e1f0e7;
 }
 body.monochrome-theme{
   --bg:#080808;--surface:#111;--surface-2:#191919;--surface-3:#292929;
@@ -3445,3 +3445,11 @@ body.monochrome-theme .desktop-install-steps span{color:#ddd}
 body.monochrome-theme .toast{background:#111!important;color:#fff;border-color:#777!important}
 body.monochrome-theme .desktop-install-project{background:#1b1b1b;border-color:#666}
 body.monochrome-theme .desktop-install-project strong{color:#fff}
+
+
+/* Keep right-side header actions grouped instead of competing auto margins. */
+.settings-header .settings-heading,.account-header .settings-heading{margin-right:auto}
+.settings-header .global-theme-toggle,.account-header .global-theme-toggle,
+.setup-header .global-theme-toggle{margin-left:0}
+.settings-header .primary-button,.account-header .account-general-settings{margin-left:0}
+.setup-header .setup-step{margin-left:auto}
