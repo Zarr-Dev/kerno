@@ -3560,3 +3560,7 @@ body.monochrome-theme .global-theme-toggle{background:#191919;border-color:#777;
   .auth-consent-panel{padding:10px 12px;gap:7px}
   .auth-social-button{min-height:40px}
 }
+
+.auth-oauth-password-note{margin:-5px 0 0;color:var(--muted);font-size:10.5px;line-height:1.45}
+body.light-theme .auth-oauth-password-note{color:#617668}
+body.monochrome-theme .auth-oauth-password-note{color:#bbb}
