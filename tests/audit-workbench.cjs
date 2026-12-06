@@ -8,7 +8,7 @@ assert(html.includes('href="./ide-workbench.css"'), "Workbench stylesheet must b
 assert(html.includes('src="./ide-workbench.js"'), "Workbench module must be loaded after the app.");
 assert(workbench.includes('data-dock-tab="emulator"') && workbench.includes('data-dock-tab="console"') && workbench.includes('data-dock-tab="build"') && workbench.includes('data-dock-tab="terminal"'), "All integrated tool tabs must exist.");
 for (const id of ["machineViewport","serialOutput","buildLog","cmdDiagnosticsOutput","startQemuButton","runCmdDiagnosticsButton","openNativeCmdButton"]) assert(workbench.includes('"'+id+'"'), "Missing real existing runtime surface: "+id);
-assert(script.includes('showDesktopInstallPrompt(state.project)'), "Keep desktop handoff available as an explicit path.");
+assert(script.includes('show("app")'), "Opening a project must enter the usable browser IDE.");
 assert(script.includes('function openProject()') || script.includes('async function openProject()'), "Project opening function must remain present.");
 assert(css.includes("resize:horizontal") && css.includes("overflow-x:auto"), "Dock and tab strip must be resizable/scrollable.");
 assert(workbench.includes("arbitrary shell commands are not executed"), "Do not imply unsafe browser-side shell execution.");
