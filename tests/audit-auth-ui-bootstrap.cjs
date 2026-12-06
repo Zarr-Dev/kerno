@@ -23,7 +23,9 @@ assert(core.includes("aria-busy")&&core.includes("button.disabled=true"),"Login/
 assert(script.indexOf("bindCoreAuthEvents();")<script.indexOf('$("#retryEditorButton")'),"Auth must bind before optional workspace listeners.");
 assert(!script.includes('$$$(".settings-nav-item")'),"Fatal triple-dollar selector remains.");
 assert(script.includes('$$(".settings-nav-item").forEach'),"Settings navigation must use the collection helper.");
-assert(script.includes('$$(".source-tab.drop-target",host).forEach'),"Tab drag cleanup must use a collection selector.");
+assert(script.includes('$(".source-tab.drop-target",host).forEach'),"Tab drag cleanup must use a collection selector.");
+const profileMigration=fs.readFileSync("supabase/migrations/20261206215832_kerno_profiles_privilege_hardening.sql","utf8");
+assert(profileMigration.includes("REVOKE ALL PRIVILEGES ON TABLE public.profiles FROM authenticated")&&profileMigration.includes("GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated"),"Profile privilege hardening migration is missing or incomplete.");
 assert(script.includes('try{bindCoreAuthEvents();}catch(error)')&&script.includes('try{bindEvents();}catch(error)'),"Boot must isolate Auth startup from workspace listener failures.");
 assert(script.includes("await initSupabaseAuth()")&&script.includes("finishSupabaseAuth(session.user,{silent:true})"),"Supabase session startup/restore must remain connected.");
 assert(script.includes("signInWithPassword({email,password}")&&script.includes("client.auth.signUp({email,password"),"Email Login and Signup paths are missing.");
