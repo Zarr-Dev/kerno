@@ -1758,11 +1758,12 @@ async function loadMonacoEngine(){
 }
 async function initMonaco(){
   if(!state.project||!state.activeFile)return;
+  const projectId=String(state.project.id||"");
   $("#editorLoading").classList.remove("hidden");$("#editorEngineFallback").classList.add("hidden");$("#editorStatus").textContent=editorText("loadingStatus");
   try{
     if(!monacoLoad)monacoLoad=loadMonacoEngine().catch(error=>{monacoLoad=null;throw error;});
     const m=await monacoLoad;
-    if(!state.project||!state.activeFile)return;
+    if(!state.project||String(state.project.id||"")!==projectId||!state.activeFile)return;
     defineLanguages(m);defineThemes(m);registerEditorEnhancements(m);
     if(m.languages.json&&m.languages.json.jsonDefaults)m.languages.json.jsonDefaults.setDiagnosticsOptions({validate:true,allowComments:false,enableSchemaRequest:false,schemas:[]});
     const activeModel=ensureModel(state.activeFile);
@@ -1775,11 +1776,14 @@ async function initMonaco(){
     if(!$("#splitPane").classList.contains("hidden"))openSplit();
     applyEditorSettings();$("#editorStatus").textContent=editorText("ready");
   }catch(error){
+    if(!state.project||String(state.project.id||"")!==projectId)return;
     $("#plainEditor").style.display=state.activeFile?"block":"none";
     if(state.activeFile)$("#plainEditor").value=state.project.files[state.activeFile];
     $("#editorEngineFallback").classList.toggle("hidden",!state.activeFile);$("#editorFallbackMessage").textContent=editorText("fallbackBody");
     $("#editorStatus").textContent=editorText("basicReady");
-  }finally{$("#editorLoading").classList.add("hidden");}
+  }finally{
+    if(state.project&&String(state.project.id||"")===projectId)$("#editorLoading").classList.add("hidden");
+  }
 }
 function applyEditorSettings(){
   const options={
