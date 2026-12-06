@@ -3828,7 +3828,7 @@ $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true)
  $("#detectLocalServiceButton").onclick=detectLocalService;$("#openLocalPairingSettingsButton").onclick=()=>{state.category="advanced";openSettings("app");};$("#runCmdDiagnosticsButton").onclick=runCommandPromptDiagnostics;$("#openNativeCmdButton").onclick=openNativeCommandPrompt;$("#copyCmdChecksToolsButton").onclick=copyCommandPromptChecks;
  $("#toolAssetSearch").oninput=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#toolAssetCategory").onchange=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#runBuildPreflightButton").onclick=()=>runBuildPreflight(false,false);
  $("#openBuildTargetSettings").onclick=()=>{state.category="architecture";openSettings("app");};$("#openBuildBootSettings").onclick=()=>{state.category="boot";openSettings("app");};$("#openBuildMachineSettings").onclick=()=>{state.category="emulator";openSettings("app");};$("#openBuildToolchainSettings").onclick=()=>{state.category="toolchain";openSettings("app");};
-$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
+$$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
 $("#architectureSelect").onchange=()=>{
   const arch=$("#architectureSelect").value;
   if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";$("#wizardMachineType").value="virt";}
