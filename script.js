@@ -1507,7 +1507,7 @@ function renderTabs(){
       const from=state.tabs.indexOf(dragged),to=state.tabs.indexOf(path);
       if(from>=0&&to>=0&&from!==to){state.tabs.splice(from,1);state.tabs.splice(to,0,dragged);renderTabs();}
     });
-    b.addEventListener("dragend",()=>{state.draggingTabPath=null;b.classList.remove("is-dragging");$(".source-tab.drop-target",host).forEach(tab=>tab.classList.remove("drop-target"));});
+    b.addEventListener("dragend",()=>{state.draggingTabPath=null;b.classList.remove("is-dragging");$$(".source-tab.drop-target",host).forEach(tab=>tab.classList.remove("drop-target"));});
     host.append(b);
   });
   const active=host.querySelector(".source-tab.active");
