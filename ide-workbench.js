@@ -3,13 +3,11 @@
 function mountKernoWorkbench(){
  const source=document.getElementById("sourceWorkspace");
  if(!source||source.dataset.workbenchMounted==="true")return;
- const editor=source.querySelector(".source-editor-area");
- if(!editor)return;
+ if(!source.querySelector(".source-editor-area"))return;
  source.dataset.workbenchMounted="true";
  source.classList.add("kerno-workbench");
  const dock=document.createElement("aside");
- dock.className="kerno-ide-dock";
- dock.id="kernoIdeDock";
+ dock.className="kerno-ide-dock";dock.id="kernoIdeDock";
  dock.setAttribute("aria-label","Integrated runtime tools");
  dock.innerHTML=
  '<div class="kerno-ide-dock-head"><span class="kerno-ide-dock-title">KERNO TOOL WINDOWS</span><span class="kerno-ide-dock-status" id="kernoDockStatus">Runtime not connected</span></div>'+
@@ -30,19 +28,44 @@ function mountKernoWorkbench(){
  '<p class="kerno-dock-note">Kerno exposes fixed, permission-checked host diagnostics. Open the native Windows CMD for interactive shell work; arbitrary shell commands are not executed by the website.</p>'+
  '<div class="kerno-ide-dock-actions" id="kernoDockTerminalActions"></div><div id="kernoDockTerminal"></div></section>';
  source.appendChild(dock);
- function move(id,target){const node=document.getElementById(id);const host=document.getElementById(target);if(node&&host)host.appendChild(node);return node;}
+ const origins=new Map();
+ function relocate(node,target){
+  if(!node||!target)return;
+  if(!origins.has(node))origins.set(node,{parent:node.parentElement,next:node.nextSibling});
+  target.appendChild(node);
+ }
+ function restore(node){
+  const origin=origins.get(node);if(!origin||!origin.parent)return;
+  if(origin.next&&origin.next.parentNode===origin.parent)origin.parent.insertBefore(node,origin.next);
+  else origin.parent.appendChild(node);
+ }
  const machine=document.getElementById("machineWorkspace");
  const status=machine&&machine.querySelector(".machine-status");
- if(status)move("qemuStatusText","kernoDockMachineStatus"),document.getElementById("kernoDockMachineStatus").appendChild(document.getElementById("qemuStatusDot"));
- move("machineViewport","kernoDockMachineViewport");
- ["connectLocalServiceButton","startQemuButton","stopQemuButton","machineControlNote"].forEach(id=>move(id,"kernoDockMachineActions"));
+ const viewport=document.getElementById("machineViewport");
  const serial=document.getElementById("serialOutput");
- if(serial){const box=serial.closest(".machine-console");if(box)document.getElementById("kernoDockSerial").appendChild(box);}
- const build=document.getElementById("buildLog");
- if(build){const box=build.closest(".build-log-panel");if(box)document.getElementById("kernoDockBuild").appendChild(box);}
- ["runCmdDiagnosticsButton","openNativeCmdButton","copyCmdChecksToolsButton"].forEach(id=>move(id,"kernoDockTerminalActions"));
- const report=document.getElementById("cmdDiagnosticsOutput");
- if(report){const box=report.closest(".cmd-report-panel");if(box)document.getElementById("kernoDockTerminal").appendChild(box);}
+ const serialBox=serial&&serial.closest(".machine-console");
+ const buildLog=document.getElementById("buildLog");
+ const buildBox=buildLog&&buildLog.closest(".build-log-panel");
+ const cmdOutput=document.getElementById("cmdDiagnosticsOutput");
+ const cmdBox=cmdOutput&&cmdOutput.closest(".cmd-report-panel");
+ const machineNodes=[status,viewport,serialBox,...["connectLocalServiceButton","startQemuButton","stopQemuButton","machineControlNote"].map(id=>document.getElementById(id))].filter(Boolean);
+ const buildNodes=[buildBox].filter(Boolean);
+ const terminalNodes=[cmdBox,...["runCmdDiagnosticsButton","openNativeCmdButton","copyCmdChecksToolsButton"].map(id=>document.getElementById(id))].filter(Boolean);
+ function mountDock(){
+  relocate(status,document.getElementById("kernoDockMachineStatus"));
+  relocate(viewport,document.getElementById("kernoDockMachineViewport"));
+  [ "connectLocalServiceButton","startQemuButton","stopQemuButton","machineControlNote" ].forEach(id=>relocate(document.getElementById(id),document.getElementById("kernoDockMachineActions")));
+  relocate(serialBox,document.getElementById("kernoDockSerial"));
+  relocate(buildBox,document.getElementById("kernoDockBuild"));
+  relocate(cmdBox,document.getElementById("kernoDockTerminal"));
+  ["runCmdDiagnosticsButton","openNativeCmdButton","copyCmdChecksToolsButton"].forEach(id=>relocate(document.getElementById(id),document.getElementById("kernoDockTerminalActions")));
+ }
+ function restoreLegacy(){
+  [...terminalNodes,...buildNodes,...machineNodes].reverse().forEach(restore);
+  window.dispatchEvent(new Event("resize"));
+ }
+ window.KernoWorkbenchMove=function(name){if(name==="source")mountDock();else restoreLegacy();};
+ mountDock();
  const statusText=document.getElementById("qemuStatusText");
  function refreshStatus(){const el=document.getElementById("kernoDockStatus");if(el&&statusText)el.textContent=statusText.textContent||"Runtime status";}
  if(statusText&&window.MutationObserver)new MutationObserver(refreshStatus).observe(statusText,{childList:true,characterData:true,subtree:true});
@@ -50,7 +73,7 @@ function mountKernoWorkbench(){
  function activate(name){
   dock.querySelectorAll("[data-dock-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.dockTab===name)));
   dock.querySelectorAll("[data-dock-panel]").forEach(p=>p.classList.toggle("is-active",p.dataset.dockPanel===name));
-  if(name==="emulator"&&window.dispatchEvent)window.dispatchEvent(new Event("resize"));
+  if(name==="emulator")window.dispatchEvent(new Event("resize"));
  }
  dock.querySelectorAll("[data-dock-tab]").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.dockTab)));
  const appActions=document.querySelector("#appScreen .app-actions");
@@ -78,7 +101,6 @@ function mountKernoWorkbench(){
    event.preventDefault();activate(({1:"emulator",2:"console",3:"build",4:"terminal"})[event.key]);
   }
  });
- // Keep Monaco's measurements correct after the dock is mounted and when its size changes.
  if("ResizeObserver" in window)new ResizeObserver(()=>window.dispatchEvent(new Event("resize"))).observe(dock);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountKernoWorkbench,{once:true});
