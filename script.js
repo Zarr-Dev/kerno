@@ -12,6 +12,7 @@ const KERNO_AUTH_CANONICAL_URL = "https://kernomus.vercel.app/";
 let kernoAuthHydrations = new Map();
 let kernoAuthSubscription = null;
 let kernoAuthEventVersion = 0;
+let kernoCoreAuthEventsBound = false;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -3729,7 +3730,45 @@ function bindSourceSidebarResizer(){
   handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
   handle.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();resize(sidebar.getBoundingClientRect().width+(event.key==="ArrowRight"?20:-20));}});
 }{applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
+function bindCoreAuthEvents(){
+  if(kernoCoreAuthEventsBound)return;
+  const required=id=>{
+    const node=document.getElementById(id);
+    if(!node)throw new Error("Auth control is missing: #"+id);
+    return node;
+  };
+  // Bind critical account and theme controls before optional workspace widgets.
+  $$("[data-theme-toggle]").forEach(button=>{
+    if(button.dataset.themeBound==="true")return;
+    button.dataset.themeBound="true";
+    button.addEventListener("click",cycleTheme);
+  });
+  required("authLoginTab").addEventListener("click",()=>showAuthScreen("login"));
+  required("authSignupTab").addEventListener("click",()=>showAuthScreen("signup"));
+  required("authSwitchToSignup").addEventListener("click",()=>showAuthScreen("signup"));
+  required("authSwitchToLogin").addEventListener("click",()=>showAuthScreen("login"));
+  const guardedSubmit=(formId,handler)=>{
+    const form=required(formId);
+    form.addEventListener("submit",async event=>{
+      const button=form.querySelector('button[type="submit"]');
+      if(button&&button.disabled){event.preventDefault();return;}
+      if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
+      try{await handler(event);}
+      finally{if(button){button.disabled=false;button.removeAttribute("aria-busy");}}
+    });
+  };
+  guardedSubmit("authLoginForm",handleDemoLogin);
+  guardedSubmit("authSignupForm",handleDemoSignup);
+  guardedSubmit("authRecoveryForm",handlePasswordRecovery);
+  required("authForgotPasswordButton").addEventListener("click",requestKernoPasswordReset);
+  required("authRecoveryBackLogin").addEventListener("click",()=>showAuthScreen("login"));
+  required("authGithubButton").addEventListener("click",handleQuickAuth);
+  required("authGoogleButton").addEventListener("click",handleQuickAuth);
+  kernoCoreAuthEventsBound=true;
+}
+
 function bindEvents(){
+ bindCoreAuthEvents();
  $("#retryEditorButton").onclick=()=>{initMonaco();};
  $("#quickOpenEditorButton").onclick=quickOpenFile;
 $("#welcomeNewProject").onclick=()=>showAuthScreen("signup");$("#landingFeaturesButton").onclick=()=>scrollLandingTo("platformSection");
@@ -3756,7 +3795,7 @@ $("#tutorialContents").addEventListener("click",event=>{
   const target=$(link.getAttribute("href"));
   if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});
 });
-$$("[data-theme-toggle]").forEach(button=>button.addEventListener("click",cycleTheme));$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
+$("#welcomeLoadProject").onclick=()=>showAuthScreen("login");$("#welcomeLoadFolder").onclick=()=>showAuthScreen("login");$("#welcomeConfigure").onclick=()=>showAuthScreen("signup");$("#welcomeSettingsButton").onclick=()=>showAuthScreen("signup");
 $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("#cancelNewProject").onclick=()=>show(state.newProjectReturn||"welcome");
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
@@ -3789,7 +3828,7 @@ $("#buildProjectButton").onclick=()=>{switchWorkspace("build");nativeBuild(true)
  $("#detectLocalServiceButton").onclick=detectLocalService;$("#openLocalPairingSettingsButton").onclick=()=>{state.category="advanced";openSettings("app");};$("#runCmdDiagnosticsButton").onclick=runCommandPromptDiagnostics;$("#openNativeCmdButton").onclick=openNativeCommandPrompt;$("#copyCmdChecksToolsButton").onclick=copyCommandPromptChecks;
  $("#toolAssetSearch").oninput=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#toolAssetCategory").onchange=()=>{toolAssetPage=0;renderToolsWorkspace();};$("#runBuildPreflightButton").onclick=()=>runBuildPreflight(false,false);
  $("#openBuildTargetSettings").onclick=()=>{state.category="architecture";openSettings("app");};$("#openBuildBootSettings").onclick=()=>{state.category="boot";openSettings("app");};$("#openBuildMachineSettings").onclick=()=>{state.category="emulator";openSettings("app");};$("#openBuildToolchainSettings").onclick=()=>{state.category="toolchain";openSettings("app");};
-$$$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
+$(".settings-nav-item").forEach(b=>b.onclick=()=>renderSettings(b.dataset.category));
 $("#architectureSelect").onchange=()=>{
   const arch=$("#architectureSelect").value;
   if(arch==="aarch64"||arch==="riscv64"){$("#firmwareSelect").value="uefi";$("#bootloaderSelect").value="uefi-app";$("#wizardMachineType").value="virt";}
@@ -3976,12 +4015,16 @@ function startNewProjectFromIntro(){if(state.authenticated){openNewProjectWizard
 function showAuthScreen(mode="login"){
   state.authMode=mode==="signup"?"signup":"login";$(".auth-card").classList.remove("is-recovery");show("auth");
   const signup=state.authMode==="signup";
+  $(".auth-card").classList.toggle("is-signup",signup);
+  $(".auth-card").classList.toggle("is-login",!signup);
   $("#authLoginForm").classList.toggle("hidden",signup);$("#authSignupForm").classList.toggle("hidden",!signup);$("#authRecoveryForm").classList.add("hidden");
   $("#authLoginTab").parentElement.classList.remove("hidden");
   $("#authLoginTab").classList.toggle("active",!signup);$("#authSignupTab").classList.toggle("active",signup);
   $("#authLoginTab").setAttribute("aria-selected",String(!signup));$("#authSignupTab").setAttribute("aria-selected",String(signup));
+  $(".auth-card").classList.toggle("is-signup",signup);
+  $(".auth-card").classList.toggle("is-login",!signup);
   $("#authHeading").textContent=signup?"Buat akun Kerno":"Selamat datang kembali";
-  $("#authSubheading").textContent=signup?"Buat akun untuk mengakses Project Hub.":"Masuk untuk membuka Project Hub.";
+  $("#authSubheading").textContent=signup?"Buat akun untuk mulai membangun sistem operasi.":"Masuk untuk membuka workspace Kerno.";
   const localCallbackNote=$("#authLocalCallbackNote");
   if(localCallbackNote)localCallbackNote.classList.toggle("hidden",!["localhost","127.0.0.1"].includes(window.location.hostname));
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
@@ -4688,13 +4731,6 @@ function setHubView(mode){
   $("#hubProjectGrid").classList.toggle("is-list",state.hubView==="list");
 }
 function bindHybridEvents(){
-  $("#authBackIntroButton").onclick=()=>show("welcome");
-  $("#authLoginTab").onclick=()=>showAuthScreen("login");$("#authSignupTab").onclick=()=>showAuthScreen("signup");
-  $("#authSwitchToSignup").onclick=()=>showAuthScreen("signup");$("#authSwitchToLogin").onclick=()=>showAuthScreen("login");
-  $("#authLoginForm").addEventListener("submit",handleDemoLogin);$("#authSignupForm").addEventListener("submit",handleDemoSignup);
-  $("#authForgotPasswordButton").onclick=requestKernoPasswordReset;
-  $("#authRecoveryForm").addEventListener("submit",handlePasswordRecovery);
-  $("#authRecoveryBackLogin").onclick=()=>showAuthScreen("login");
   $("#hubIntroButton").onclick=()=>show("welcome");
   $("#hubProjectsButton").onclick=()=>$("#hubScreen").scrollTo({top:0,behavior:"smooth"});
   $("#hubAcademyButton").onclick=()=>openTutorialAtStage(0);
@@ -4719,7 +4755,6 @@ function bindHybridEvents(){
     const open=event.target.closest("[data-project-id]");
     if(open&&open.dataset.projectId)loadProject(open.dataset.projectId);
   });
-  $("#authGithubButton").onclick=handleQuickAuth;$("#authGoogleButton").onclick=handleQuickAuth;
   $("#desktopInstallCloseButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallLaterButton").onclick=()=>{closeDesktopInstallPrompt();show("hub");};
   $("#desktopInstallOverlay").addEventListener("click",event=>{if(event.target.id==="desktopInstallOverlay"){closeDesktopInstallPrompt();show("hub");}});
@@ -4734,6 +4769,19 @@ function plainCursor(){const el=$("#plainEditor"),lines=el.value.slice(0,el.sele
 async function exportAllProjects(){const projects=await listOwnedProjects();if(!projects.length){notify("No projects to export");return;}if(!window.JSZip){notify("ZIP library unavailable");return;}const z=new JSZip();projects.forEach(p=>{const d=z.folder(safeName(p.name)+"-"+p.id.slice(0,6));Object.entries(p.files||{}).forEach(([path,text])=>d.file(path,text));d.file("KernoProject.json",JSON.stringify({format:"kerno-project",version:2,name:p.name,config:p.config,machines:p.machines||[],activeMachineId:p.activeMachineId||null,files:p.files||{}},null,2));});download(await z.generateAsync({type:"blob"}),"kerno-workspaces-backup.zip");}
 async function clearProjects(){if(!currentOwnerId()){notify("Masuk ke akun untuk menghapus proyek.");return;}if(state.settings.confirmDestructive&&!await confirmInApp("Ini menghapus permanen proyek milik akun aktif dari browser ini. Akun lain tidak terpengaruh.","Hapus semua proyek lokal akun ini?"))return;const count=await deleteOwnedProjects();state.project=null;state.hubProjects=[];state.recent=[];renderRecent();if(state.authenticated){show("hub");await renderProjectHub();}notify("Local project storage cleared",count+" project(s) deleted from this device.");}
 async function renderStorage(){if($("#storedProjectCount"))$("#storedProjectCount").textContent=(await listOwnedProjects()).length;if($("#browserStorageEstimate")){if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#browserStorageEstimate").textContent=formatBytes(e.usage||0)+" / "+formatBytes(e.quota||0);}else $("#browserStorageEstimate").textContent="Unavailable";}}
-async function boot(){bindEvents();setupLandingNavigation();try{database=await dbOpen();}catch(e){notify("IndexedDB unavailable",e.message);}await loadSettings();await loadTutorialProgress();const supabaseConfigured=await initSupabaseAuth();if(!supabaseConfigured)await restoreDemoSession();applyStartup();consumeHostedOAuthHandoff();refreshRecent();setupLandingReveal();}
+async function boot(){
+  // Auth must remain usable even if an optional workspace widget has a bug.
+  try{bindCoreAuthEvents();}catch(error){console.error("Kerno core Auth binding failed:",error);setAuthFeedback("Kontrol akun belum siap. Muat ulang halaman atau periksa koneksi frontend.",true);}
+  try{bindEvents();}catch(error){console.error("Kerno workspace event binding failed:",error);notify("Sebagian kontrol workspace belum siap",error&&error.message||"Periksa ulang halaman.","error");}
+  setupLandingNavigation();
+  try{database=await dbOpen();}catch(error){notify("IndexedDB unavailable",error.message);}
+  await loadSettings();await loadTutorialProgress();
+  let supabaseConfigured=false;
+  try{supabaseConfigured=await initSupabaseAuth();}catch(error){console.error("Kerno Supabase startup failed:",error);setAuthFeedback(kernoAuthErrorMessage(error),true);}
+  if(!supabaseConfigured)await restoreDemoSession();
+  try{applyStartup();}catch(error){console.error("Kerno appearance startup failed:",error);}
+  try{consumeHostedOAuthHandoff();}catch(error){console.error("Kerno Auth handoff failed:",error);}
+  refreshRecent();setupLandingReveal();
+}
 boot();
 })();
