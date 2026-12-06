@@ -3867,6 +3867,39 @@ function showAuthScreen(mode="login"){
   updateAuthProviderPresentation();void refreshKernoOAuthProviderStatus();setAuthFeedback("");
   requestAnimationFrame(()=>$(signup?"#authSignupName":"#authLoginEmail").focus({preventScroll:true}));
 }
+function redirectLocalAuthToHosted({mode="login",provider="",action=""}={}){
+  if(!["localhost","127.0.0.1"].includes(window.location.hostname))return false;
+  const hostedUrl=new URL("https://kernomus.vercel.app/");
+  hostedUrl.searchParams.set("kerno_auth_mode",mode==="signup"?"signup":"login");
+  if(provider)hostedUrl.searchParams.set("kerno_auth_provider",provider);
+  if(action)hostedUrl.searchParams.set("kerno_auth_action",action);
+  window.location.assign(hostedUrl.toString());
+  return true;
+}
+function showPasswordRecoveryForm(){
+  state.authMode="recovery";$(".auth-card").classList.add("is-recovery");show("auth");
+  $("#authLoginForm").classList.add("hidden");$("#authSignupForm").classList.add("hidden");$("#authRecoveryForm").classList.remove("hidden");
+  $("#authLoginTab").parentElement.classList.add("hidden");
+  $("#authHeading").textContent="Atur kata sandi baru";
+  $("#authSubheading").textContent="Tautan pemulihan terverifikasi. Buat kata sandi baru untuk akun Kerno.";
+  setAuthFeedback("");
+  requestAnimationFrame(()=>$("#authRecoveryPassword").focus({preventScroll:true}));
+}
+async function requestKernoPasswordReset(){
+  const email=$("#authLoginEmail").value.trim().toLowerCase();
+  const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+  if(!validEmail){setAuthFeedback("Masukkan email akun terlebih dahulu.",true);$("#authLoginEmail").focus();return;}
+  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"login",action:"password_recovery"}))return;
+  const client=getSupabaseClient();
+  if(!client){setAuthFeedback("Layanan pemulihan tidak tersedia. Periksa koneksi dan konfigurasi Supabase.",true);return;}
+  const button=$("#authForgotPasswordButton");button.disabled=true;
+  try{
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+    if(error)throw error;
+    setAuthFeedback("Permintaan pemulihan dikirim. Periksa kotak masuk dan folder spam email tersebut.");
+  }catch(error){setAuthFeedback(error.message||"Email pemulihan gagal dikirim.",true);}
+  finally{button.disabled=false;}
+}
 function consumeHostedOAuthHandoff(){
   if(state.authenticated)return false;
   const url=new URL(window.location.href);
