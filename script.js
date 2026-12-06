@@ -13,6 +13,7 @@ let kernoAuthHydrations = new Map();
 let kernoAuthSubscription = null;
 let kernoAuthEventVersion = 0;
 let kernoCoreAuthEventsBound = false;
+let kernoSettingsBaseline = null;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -25,6 +26,8 @@ const DEFAULTS = {
   autosave:true, confirmDestructive:true, startScreen:"welcome",
   editorFontSize:15, editorFontFamily:"DM Mono", tabSize:4, wordWrap:"off", lineNumbers:true, minimap:false,
   cursorStyle:"line", smoothScrolling:true, bracketPairColorization:true, renderWhitespace:"selection",
+  stickyScroll:true, renderLineHighlight:"line", autoClosingBrackets:true, formatOnPaste:true,
+  explorerVisible:true, sidebarWidth:236, dockWidth:360, dockDefaultPanel:"closed",
   autoSaveDelayMs:800, defaultTemplate:"kernel-text", uiScale:100, reduceMotion:false, motionLevel:"standard", quickDiagnostics:true, codeAssist:true, highContrastFocus:false,
   debugSymbols:true, warningsAsErrors:false, kernelLogLevel:"info", retainBuildLogs:true,
   grubTimeout:3, grubDefault:0, kernelCommandLine:"", qemuCpuModel:"max", qemuNetwork:"none", serialBackend:"file",
@@ -813,7 +816,7 @@ function notify(title,detail,type){
 let modalResolver=null;
 let modalEscapeHandler=null;
 function showInAppDialog(options){
-  const opts=Object.assign({title:"Kerno",message:"",confirmLabel:"Continue",cancelLabel:"Cancel",input:false,initialValue:"",placeholder:"",danger:false,eyebrow:"KERNO WORKSPACE"},options||{});
+  const opts=Object.assign({title:"Kerno",message:"",confirmLabel:"Continue",cancelLabel:"Cancel",cancelValue:null,dismissValue:null,input:false,initialValue:"",placeholder:"",danger:false,eyebrow:"KERNO WORKSPACE"},options||{});
   const modal=$("#kernoModal"),input=$("#modalInput"),confirmButton=$("#modalConfirmButton");
   if(modalResolver){modalResolver(null);modalResolver=null;}
   $("#modalEyebrow").textContent=opts.eyebrow;
@@ -844,9 +847,9 @@ function showInAppDialog(options){
     };
     modalResolver=finish;
     confirmButton.onclick=()=>finish(opts.input?input.value.trim():true);
-    $("#modalCancelButton").onclick=()=>finish(null);
-    $("#modalDismissButton").onclick=()=>finish(null);
-    modal.onclick=e=>{if(e.target===modal)finish(null);};
+    $("#modalCancelButton").onclick=()=>finish(opts.cancelValue);
+    $("#modalDismissButton").onclick=()=>finish(opts.dismissValue);
+    modal.onclick=e=>{if(e.target===modal)finish(opts.dismissValue);};
     modalEscapeHandler=e=>{if(e.key==="Escape"){e.preventDefault();finish(null);}else if(e.key==="Enter"&&opts.input&&document.activeElement===input){e.preventDefault();finish(input.value.trim());}};
     document.addEventListener("keydown",modalEscapeHandler);
     window.requestAnimationFrame(()=>opts.input?input.focus():confirmButton.focus());
@@ -865,7 +868,7 @@ function cycleTheme(){
   applyTheme();
   const select=$('[data-setting="theme"]');
   if(select)select.value=state.settings.theme;
-  saveSettings();
+  if(state.screen==="settings")updateSettingsDirtyUI();else saveSettings();
   const label=state.settings.theme==="mono"?"Black & white":state.settings.theme==="light"?"Light":"Dark";
   notify("Theme changed",label+" appearance applied across Kerno.");
 }
@@ -897,7 +900,11 @@ async function claimLegacyProjectsForUser(ownerId){
   return legacy.length;
 }
 async function loadSettings(){try{const x=await get("meta","settings");if(x&&x.value)state.settings=Object.assign({},DEFAULTS,x.value);}catch(_){try{state.settings=Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem("kerno-settings")||"{}"));}catch(__){}}}
-async function saveSettings(){try{await put("meta",{key:"settings",value:state.settings});}catch(_){try{localStorage.setItem("kerno-settings",JSON.stringify(state.settings));}catch(__){notify("Settings could not be saved","Browser storage is unavailable.");}}}
+async function saveSettings(){
+  try{await put("meta",{key:"settings",value:state.settings});return true;}
+  catch(error){try{localStorage.setItem("kerno-settings",JSON.stringify(state.settings));return true;}
+    catch(_){notify("Settings could not be saved","Browser storage is unavailable.","error");return false;}}
+}
 function normalizePath(p){const raw=String(p||"").split(String.fromCharCode(92)).join("/").replace(/^\/+/,"");const parts=[];for(const x of raw.split("/")){if(!x||x===".")continue;if(x===".."||/[\x00-\x1f]/.test(x))return "";parts.push(x);}return parts.join("/");}
 function safeName(n){return String(n||"kerno-project").trim().replace(/[^a-z0-9_-]+/gi,"-").replace(/^-+|-+$/g,"")||"kerno-project";}
 function fileSize(p){return Object.values(p.files||{}).reduce((n,x)=>n+new Blob([x]).size,0);}
@@ -1829,7 +1836,12 @@ function applyEditorSettings(){
     bracketPairColorization:{enabled:!!state.settings.bracketPairColorization},
     quickSuggestions:state.settings.codeAssist?{other:true,comments:false,strings:false}:false,
     suggestOnTriggerCharacters:!!state.settings.codeAssist,acceptSuggestionOnEnter:"on",snippetSuggestions:"inline",
-    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",formatOnPaste:true,formatOnType:true,autoClosingBrackets:"always",autoClosingQuotes:"always",autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",stickyScroll:{enabled:true},unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
+    parameterHints:{enabled:!!state.settings.codeAssist},hover:{enabled:true},matchBrackets:"always",autoIndent:"full",
+    formatOnPaste:!!state.settings.formatOnPaste,formatOnType:true,
+    autoClosingBrackets:state.settings.autoClosingBrackets?"always":"never",autoClosingQuotes:state.settings.autoClosingBrackets?"always":"never",
+    autoSurround:"languageDefined",wordBasedSuggestions:"currentDocument",suggestSelection:"first",tabCompletion:"on",
+    stickyScroll:{enabled:!!state.settings.stickyScroll},renderLineHighlight:state.settings.renderLineHighlight||"line",
+    unicodeHighlight:{invisibleCharacters:true,ambiguousCharacters:false}
   };
   [state.editor,state.splitEditor].forEach(e=>{if(e)e.updateOptions(options);});
   if(window.monaco)window.monaco.editor.setTheme(state.settings.theme==="light"?"kerno-light":state.settings.theme==="mono"?"kerno-mono":"kerno-dark");
@@ -2129,7 +2141,10 @@ async function renderSettings(category){
   }
   const isAccount=category==="account";
   if(!isAccount){
-    $$(".settings-nav-item").forEach(button=>button.classList.toggle("active",button.dataset.category===category));
+    $(".settings-nav-item").forEach(button=>{
+      const active=button.dataset.category===category;button.classList.toggle("active",active);
+      if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+    });
     const titleKeys={architecture:"osArchitecture",boot:"bootSettings",diagnostics:"diagnostics",accessibility:"accessibility",shortcuts:"shortcuts"};
     $("#settingsTitle").textContent=tr(titleKeys[category]||category);
     $("#settingsEyebrow").textContent=(category==="osArchitecture"?(activeLocale()==="id"?"OS & ARSITEKTUR":"OS & ARCHITECTURE"):category).replace(/-/g," ").toUpperCase();
@@ -2237,17 +2252,27 @@ async function renderSettings(category){
 
   if(category==="editor"){
     html=group("Typography and layout",
-      row("Editor font family","Choose an installed monospaced font.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
-      row("Editor font size","Changes the source editor and split editor.",input("editorFontSize","number",10,24,1))+
-      row("Tab width","Spaces inserted by the Tab key.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
-      row("Word wrap","Wrap long source lines without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
-      row("Line numbers","Show line numbers in the source editor.",check("lineNumbers"))+
-      row("Minimap","Show a compact overview of the open source file.",check("minimap"))
+      row("Editor font family","Choose an installed monospaced font for source code.",select("editorFontFamily",[["DM Mono","DM Mono"],["Cascadia Code","Cascadia Code"],["Consolas","Consolas"],["Courier New","Courier New"]]))+
+      row("Editor font size","Changes the source editor and split editor immediately.",input("editorFontSize","number",10,24,1))+
+      row("Tab width","Spaces inserted for one indentation level.",select("tabSize",[[2,"2 spaces"],[4,"4 spaces"],[8,"8 spaces"]]))+
+      row("Word wrap","Wrap long lines visually without changing file content.",select("wordWrap",[["off","Off"],["on","On"]]))+
+      row("Line numbers","Show or hide source line numbers.",check("lineNumbers"))+
+      row("Minimap","Show a compact overview of the open file.",check("minimap"))+
+      row("Current line highlight","Choose how the active cursor line is highlighted.",select("renderLineHighlight",[["none","None"],["gutter","Gutter"],["line","Full line"],["all","Line and gutter"]]))
+    );
+    html+=group("Explorer and tool windows",
+      row("Show file explorer","Keep the project tree visible beside the source editor.",check("explorerVisible"))+
+      row("Explorer width","Default width in pixels. You can also drag the divider.",input("sidebarWidth","number",180,420,10))+
+      row("Runtime panel width","Default width of the QEMU, console and build side panel.",input("dockWidth","number",280,620,10))+
+      row("Panel shown when opening Source","Choose whether a runtime tool opens automatically.",select("dockDefaultPanel",[["closed","Keep all tool windows closed"],["emulator","QEMU / Virtual machine"],["console","Serial console"],["build","Build output"],["terminal","Terminal diagnostics"]]))
     );
     html+=group("Editing behavior",
       row("Cursor style","Choose the insertion cursor shape.",select("cursorStyle",[["line","Line"],["block","Block"],["underline","Underline"]]))+
-      row("Smooth scrolling","Interpolate scrolling in the source editor.",check("smoothScrolling"))+
-      row("Bracket pair colors","Colorize matching bracket pairs.",check("bracketPairColorization"))+
+      row("Smooth scrolling","Interpolate scrolling through source code.",check("smoothScrolling"))+
+      row("Sticky scroll","Keep enclosing code context visible while scrolling.",check("stickyScroll"))+
+      row("Bracket pair colors","Colorize matching brackets.",check("bracketPairColorization"))+
+      row("Auto-closing brackets and quotes","Insert the matching bracket or quote while typing.",check("autoClosingBrackets"))+
+      row("Format on paste","Run the editor's language-aware paste formatting.",check("formatOnPaste"))+
       row("Whitespace marks","Control when spaces and tabs are visible.",select("renderWhitespace",[["none","Hidden"],["selection","On selection"],["boundary","At boundaries"],["all","Always"]]))
     );
     html+=group("Code intelligence and feedback",
@@ -2638,6 +2663,7 @@ async function renderSettings(category){
   host.oninput=settingChanged;
   if(category==="memory")renderMemory();
   if(category==="storage")renderStorageSettings();
+  updateSettingsDirtyUI();
   $("#estimateHostMemoryButton")&&$("#estimateHostMemoryButton").addEventListener("click",refreshHostMemoryEstimate);
   $("#testLocalServiceButton")&&$("#testLocalServiceButton").addEventListener("click",testService);
   $("#checkToolchainButton")&&$("#checkToolchainButton").addEventListener("click",checkToolchain);
@@ -2646,10 +2672,23 @@ async function renderSettings(category){
   $("#exportAllProjectsButton")&&$("#exportAllProjectsButton").addEventListener("click",exportAll);
   $("#clearProjectsButton")&&$("#clearProjectsButton").addEventListener("click",clearAllProjects);
 }
-function settingChanged(e){const el=e.target,k=el.dataset.setting;if(!k)return;state.settings[k]=el.type==="checkbox"?el.checked:el.type==="number"?Number(el.value):el.value;if(k==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));return;}if(k==="theme")applyTheme();if(k==="accent")applyAccent();if(k==="density"||k==="motionLevel"||k==="reduceMotion")applyDensity();
-  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist"].includes(k))applyEditorSettings();
-  if(k==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
-  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB"].includes(k))renderMemory();}
+function settingChanged(event){
+  const el=event.target,key=el&&el.dataset&&el.dataset.setting;if(!key)return;
+  let value;
+  if(el.type==="checkbox")value=el.checked;
+  else if(el.type==="number"){if(el.value===""){el.setAttribute("aria-invalid","true");updateSettingsDirtyUI();return;}value=Number(el.value);if(!Number.isFinite(value)){el.setAttribute("aria-invalid","true");updateSettingsDirtyUI();return;}}
+  else value=el.value;
+  el.removeAttribute("aria-invalid");state.settings[key]=value;
+  if(key==="locale"){translate();renderSettings(state.category);Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));updateSettingsDirtyUI();return;}
+  if(key==="theme")applyTheme();
+  if(key==="accent")applyAccent();
+  if(["density","uiScale","motionLevel","reduceMotion","highContrastFocus"].includes(key))applyDensity();
+  if(["editorFontSize","editorFontFamily","tabSize","wordWrap","lineNumbers","minimap","cursorStyle","smoothScrolling","bracketPairColorization","renderWhitespace","codeAssist","stickyScroll","renderLineHighlight","autoClosingBrackets","formatOnPaste"].includes(key))applyEditorSettings();
+  if(["explorerVisible","sidebarWidth","dockWidth","dockDefaultPanel"].includes(key))applyWorkspaceLayoutSettings();
+  if(key==="quickDiagnostics")Object.values(state.models).forEach(model=>scheduleQuickDiagnostics(model));
+  if(["guestMemoryMiB","heapReserveMiB","stackReserveKiB","projectGuestMemoryMiB","projectHeapReserveMiB","projectStackReserveKiB"].includes(key))renderMemory();
+  updateSettingsDirtyUI();
+}
 function validateSettings(){
   const s=state.settings;
   const requireInteger=(key,min,max,step=1)=>{
@@ -2678,6 +2717,8 @@ function validateSettings(){
   };
 
   requireInteger("editorFontSize",10,24);
+  requireInteger("sidebarWidth",180,420,10);
+  requireInteger("dockWidth",280,620,10);
   requireInteger("autoSaveDelayMs",250,5000,50);
   requireInteger("guestMemoryMiB",64,32768,64);
   requireInteger("heapReserveMiB",1,8192);
@@ -2704,6 +2745,8 @@ function validateSettings(){
   requireEnum("kernelLogLevel",["quiet","error","warn","info","debug"]);
   requireEnum("defaultTemplate",["kernel-text","kernel-framebuffer","kernel-minimal"]);
   requireEnum("theme",["dark","light","mono"]);
+  requireEnum("dockDefaultPanel",["closed","emulator","console","build","terminal"]);
+  requireEnum("renderLineHighlight",["none","gutter","line","all"]);
   requireEnum("motionLevel",["enhanced","standard","minimal","off"]);
   requireEnum("accent",["sage","cyan","blue","amber"]);
   requireEnum("density",["compact","balanced","comfortable"]);
@@ -2738,9 +2781,9 @@ function validateSettings(){
   KernoLocalService.configure(s.localServiceUrl,s.localServiceToken);
 }
 async function applySettings(){
-  try{validateSettings();}catch(error){notify("Settings need attention",error.message);return;}
-  await saveSettings();
-  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();
+  try{validateSettings();}catch(error){notify("Settings need attention",error.message,"error");return false;}
+  const persisted=await saveSettings();if(!persisted)return false;
+  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
   if(state.project){
     const config=state.project.config;
     config.architecture=state.settings.projectArchitecture;
@@ -2817,8 +2860,12 @@ async function applySettings(){
     await saveProject(true);
     updateProjectHeader();renderMachine();renderBuild();renderMemory();renderTree();
   }
+  kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
+  updateSettingsDirtyUI();
   notify("Settings applied","IDE preferences saved. Current-project OS settings remain separate from defaults for new projects.");
-  show(state.settingsReturn);
+  const destination=state.settingsReturn||"hub";
+  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+  kernoSettingsBaseline=null;return true;
 }
 
 function applyTheme(){
@@ -2848,6 +2895,60 @@ function applyDensity(){
   document.documentElement.dataset.motionLevel=state.settings.motionLevel||"standard";
   document.body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);
   document.body.classList.toggle("high-contrast-focus",!!state.settings.highContrastFocus);
+}
+function applyWorkspaceLayoutSettings(){
+  const sidebarWidth=Math.max(180,Math.min(420,Number(state.settings.sidebarWidth)||236));
+  const dockWidth=Math.max(280,Math.min(620,Number(state.settings.dockWidth)||360));
+  document.documentElement.style.setProperty("--kerno-sidebar-width",sidebarWidth+"px");
+  document.documentElement.style.setProperty("--kerno-dock-width",dockWidth+"px");
+  const source=$("#sourceWorkspace");if(source)source.classList.toggle("explorer-collapsed",state.settings.explorerVisible===false);
+  const toggle=$("#toggleSourceSidebarButton");
+  if(toggle){
+    const visible=state.settings.explorerVisible!==false;
+    toggle.setAttribute("aria-pressed",String(visible));toggle.title=visible?"Sembunyikan file explorer":"Tampilkan file explorer";
+    toggle.setAttribute("aria-label",toggle.title);toggle.classList.toggle("is-active",visible);
+  }
+  const preferences={dockWidth,dockDefaultPanel:state.settings.dockDefaultPanel||"closed",explorerVisible:state.settings.explorerVisible!==false};
+  window.kernoWorkbenchSettings=preferences;
+  if(typeof window.KernoWorkbenchSettingsChanged==="function")window.KernoWorkbenchSettingsChanged(preferences);
+  window.requestAnimationFrame(()=>{if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();});
+}
+function settingsHasChanges(){
+  if(!kernoSettingsBaseline)return false;
+  if(JSON.stringify(state.settings)!==JSON.stringify(kernoSettingsBaseline))return true;
+  return $("[data-setting]").some(el=>{
+    const key=el.dataset.setting;if(!key)return false;
+    if(el.getAttribute("aria-invalid")==="true")return true;
+    const expected=state.settings[key];
+    const current=el.type==="checkbox"?el.checked:el.type==="number"?(el.value===""?null:Number(el.value)):(typeof expected==="number"?Number(el.value):el.value);
+    return current!==expected;
+  });
+}
+function updateSettingsDirtyUI(){
+  const dirty=settingsHasChanges(),button=$("#saveSettingsButton"),status=$("#settingsDraftStatus");
+  if(button){button.disabled=!dirty;button.dataset.dirty=String(dirty);button.textContent=dirty?(state.settings.locale==="id"?"Simpan perubahan":"Save changes"):(state.settings.locale==="id"?"Tersimpan":"Saved");}
+  if(status){status.textContent=dirty?(state.settings.locale==="id"?"Ada perubahan belum disimpan":"Unsaved changes"):(state.settings.locale==="id"?"Semua perubahan tersimpan":"All changes saved");status.classList.toggle("is-dirty",dirty);}
+}
+function restoreSettingsBaseline(){
+  if(kernoSettingsBaseline)state.settings=JSON.parse(JSON.stringify(kernoSettingsBaseline));
+  applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
+}
+function returnFromSettings(){
+  const destination=state.settingsReturn||"hub";kernoSettingsBaseline=null;
+  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+}
+async function requestSettingsExit(){
+  if(!settingsHasChanges()){returnFromSettings();return true;}
+  const choice=await showInAppDialog({
+    title:state.settings.locale==="id"?"Perubahan belum disimpan":"Unsaved settings",
+    message:state.settings.locale==="id"?"Simpan perubahan sebelum keluar? Pilih Buang untuk memulihkan semua nilai seperti saat halaman dibuka.":"Save your settings before leaving? Discard restores the values from when this page was opened.",
+    confirmLabel:state.settings.locale==="id"?"Simpan perubahan":"Save changes",
+    cancelLabel:state.settings.locale==="id"?"Buang perubahan":"Discard changes",
+    cancelValue:"discard",dismissValue:null
+  });
+  if(choice===true)return await applySettings();
+  if(choice==="discard"){restoreSettingsBaseline();returnFromSettings();return true;}
+  return false;
 }
 function renderMemory(){
   const fill=$("#memoryMeterFill");
@@ -3708,8 +3809,9 @@ function openSettings(from){
     state.settings.projectGrubDefault=Number(boot.grubDefault??state.settings.grubDefault);
     state.settings.projectKernelCommandLine=boot.kernelCommandLine||"";
   }
-  show("settings");
-  renderSettings(state.category);
+  kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
+  applyWorkspaceLayoutSettings();applyTheme();applyAccent();applyDensity();applyEditorSettings();
+  show("settings");renderSettings(state.category);updateSettingsDirtyUI();
 }
 function openAccountSettings(from){
   if(!state.authenticated){showAuthScreen("login");return;}
@@ -3719,16 +3821,30 @@ function openTutorialAtStage(index){
   openTutorial();
   requestAnimationFrame(()=>{const target=$("#tutorial-stage-"+Math.max(0,Math.min(8,Number(index)||0)));if(target)target.scrollIntoView({behavior:state.settings.reduceMotion?"auto":"smooth",block:"start"});});
 }
+function updateSourceTabScrollButtons(){
+  const tabs=$("#sourceTabs"),left=$("#sourceTabsScrollLeft"),right=$("#sourceTabsScrollRight");
+  if(!tabs||!left||!right)return;
+  const overflow=tabs.scrollWidth>tabs.clientWidth+2;
+  left.hidden=!overflow;right.hidden=!overflow;left.disabled=!overflow||tabs.scrollLeft<=2;
+  right.disabled=!overflow||tabs.scrollLeft+tabs.clientWidth>=tabs.scrollWidth-2;
+}
 function bindSourceSidebarResizer(){
   const handle=$("#sourceSidebarResizer"),sidebar=$("#sourceSidebar");
-  if(!handle||!sidebar||handle.dataset.bound==="true")return;handle.dataset.bound="true";
-  let dragging=false,startX=0,startWidth=0;
-  const resize=width=>{const max=Math.min(520,Math.floor(window.innerWidth*.42));const next=Math.max(180,Math.min(max,width));sidebar.style.width=next+"px";sidebar.style.flexBasis=next+"px";if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();};
+  if(!handle||!sidebar||handle.dataset.bound==="true")return;
+  handle.dataset.bound="true";let dragging=false,startX=0,startWidth=0;
+  const resize=width=>{
+    const max=Math.min(420,Math.floor(window.innerWidth*.42)),next=Math.max(180,Math.min(max,width));
+    sidebar.style.width=next+"px";sidebar.style.flexBasis=next+"px";state.settings.sidebarWidth=next;
+    document.documentElement.style.setProperty("--kerno-sidebar-width",next+"px");
+    if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();
+    if(state.screen==="settings")updateSettingsDirtyUI();
+  };
   handle.addEventListener("pointerdown",event=>{if(event.button!==0)return;dragging=true;startX=event.clientX;startWidth=sidebar.getBoundingClientRect().width;handle.classList.add("is-dragging");handle.setPointerCapture(event.pointerId);event.preventDefault();});
   handle.addEventListener("pointermove",event=>{if(dragging)resize(startWidth+event.clientX-startX);});
-  const stop=()=>{dragging=false;handle.classList.remove("is-dragging");};
+  const stop=()=>{if(!dragging)return;dragging=false;handle.classList.remove("is-dragging");if(state.screen!=="settings")saveSettings();};
   handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
-  handle.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();resize(sidebar.getBoundingClientRect().width+(event.key==="ArrowRight"?20:-20));}});
+  handle.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();resize(sidebar.getBoundingClientRect().width+(event.key==="ArrowRight"?20:-20));if(state.screen!=="settings")saveSettings();}});
+}
 }{applyTheme();applyAccent();applyDensity();translate();if(state.authenticated)show("hub");else show("welcome");}
 function bindCoreAuthEvents(){
   if(kernoCoreAuthEventsBound)return;
@@ -3800,7 +3916,7 @@ $("#backFromNewProject").onclick=()=>show(state.newProjectReturn||"welcome");$("
 $("#wizardPrevButton").onclick=()=>setWizardStep(state.wizardStep-1,false);$("#wizardNextButton").onclick=()=>setWizardStep(state.wizardStep+1,true);
 $("#wizardStepper").addEventListener("click",event=>{const button=event.target.closest("[data-wizard-jump]");if(!button)return;const step=Number(button.dataset.wizardJump);if(step<=state.wizardStep)setWizardStep(step,false);});
 $("#createProjectButton").onclick=createProject;
-$("#backFromSettings").onclick=()=>{if(state.settingsReturn==="account"){show("account");renderSettings("account");}else show(state.settingsReturn);};$("#saveSettingsButton").onclick=applySettings;
+$("#backFromSettings").onclick=requestSettingsExit;$("#saveSettingsButton").onclick=applySettings;
 $("#backFromAccount").onclick=()=>show(state.accountReturnScreen||"hub");
 $("#accountGeneralSettingsButton").onclick=()=>{state.category="general";openSettings("account");};
 $("#clearRecentButton").onclick=clearRecentHistory;
@@ -3812,8 +3928,14 @@ $("#sourceNewFileForm").addEventListener("submit",commitNewSourceFile);
 $("#cancelNewSourceFileButton").onclick=()=>$("#sourceNewFileForm").classList.add("hidden");
 $("#sourceNewFilePath").addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();$("#sourceNewFileForm").classList.add("hidden");$("#addSourceFileButton").focus();}});
 $("#importSourceFolderButton").onclick=()=>$("#sourceFolderInput").click();
-$("#sourceTabsScrollLeft").onclick=()=>$("#sourceTabs").scrollBy({left:-280,behavior:"smooth"});
-$("#sourceTabsScrollRight").onclick=()=>$("#sourceTabs").scrollBy({left:280,behavior:"smooth"});
+$("#sourceTabsScrollLeft").onclick=()=>$("#sourceTabs").scrollBy({left:-280,behavior:state.settings.reduceMotion?"auto":"smooth"});
+$("#sourceTabsScrollRight").onclick=()=>$("#sourceTabs").scrollBy({left:280,behavior:state.settings.reduceMotion?"auto":"smooth"});
+$("#sourceTabs").addEventListener("scroll",updateSourceTabScrollButtons,{passive:true});
+window.addEventListener("resize",updateSourceTabScrollButtons,{passive:true});
+$("#toggleSourceSidebarButton").onclick=()=>{
+  state.settings.explorerVisible=state.settings.explorerVisible===false;
+  applyWorkspaceLayoutSettings();if(state.screen!=="settings")saveSettings();else updateSettingsDirtyUI();
+};
 bindSourceSidebarResizer();
 $("#saveProjectButton").onclick=()=>saveProject(false);$("#saveFileButton").onclick=()=>saveProject(false);$("#exportFileButton").onclick=exportFile;$("#exportProjectButton").onclick=exportProject;
 $("#appSettingsButton").onclick=()=>openSettings("app");$("#appAccountButton").onclick=()=>openAccountSettings("app");$("#backToWelcomeButton").onclick=async()=>{await saveProject(true);disposeEditors();state.project=null;state.activeFile=null;state.tabs=[];show("hub");};
@@ -3871,6 +3993,9 @@ document.addEventListener("keydown",e=>{
     if(state.screen==="app"&&["1","2","3","4"].includes(e.key)){e.preventDefault();switchWorkspace(({1:"source",2:"machine",3:"tools",4:"build"})[e.key]);}
   });
   bindHybridEvents();
+  window.addEventListener("beforeunload",event=>{
+    if(state.screen==="settings"&&settingsHasChanges()){event.preventDefault();event.returnValue="";}
+  });
 }
 
 const KERNO_DEMO_USERS_KEY="kerno-demo-users-v1";

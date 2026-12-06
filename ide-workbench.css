@@ -79,3 +79,80 @@ body.monochrome-theme .kerno-ide-dock #serialOutput,
 body.monochrome-theme .kerno-ide-dock #buildLog,
 body.monochrome-theme .kerno-ide-dock #cmdDiagnosticsOutput{background:#050505;color:#eee}
 body.monochrome-theme .kerno-ide-focus #sourceWorkspace.kerno-workbench{background:#050505}
+
+
+/* Icon-only tool rail and on-demand runtime window. */
+#sourceWorkspace.kerno-workbench{display:flex;position:relative;min-width:0;min-height:0;overflow:hidden;gap:0}
+#sourceWorkspace.kerno-workbench .source-sidebar{flex:0 0 var(--kerno-sidebar-width,236px);width:var(--kerno-sidebar-width,236px);min-width:180px;transition:width .16s ease,flex-basis .16s ease}
+#sourceWorkspace.kerno-workbench .source-editor-area{flex:1 1 0;min-width:260px}
+#sourceWorkspace.kerno-workbench .source-tabs-shell{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:stretch;min-width:0}
+#sourceWorkspace.kerno-workbench .source-tabs-shell .source-tabs{min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;scroll-behavior:smooth}
+#sourceWorkspace.kerno-workbench .source-tab{flex:0 0 auto;max-width:240px}
+#sourceWorkspace.kerno-workbench .source-tabs-scroll{width:28px;min-width:28px;height:34px;display:grid;place-items:center;border:0;border-right:1px solid var(--line);background:var(--surface-2);color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+#sourceWorkspace.kerno-workbench .source-tabs-scroll:last-child{border-right:0;border-left:1px solid var(--line)}
+#sourceWorkspace.kerno-workbench .source-tabs-scroll:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
+#sourceWorkspace.kerno-workbench .source-tabs-scroll:disabled{opacity:.28;cursor:default}
+#sourceWorkspace.kerno-workbench .source-tabs-scroll[hidden]{display:none!important}
+#sourceWorkspace.kerno-workbench.explorer-collapsed .source-sidebar,#sourceWorkspace.kerno-workbench.explorer-collapsed .source-sidebar-resizer{display:none!important}
+.kerno-ide-dock{display:none;position:relative;z-index:4;flex:0 0 var(--kerno-dock-width,360px);width:var(--kerno-dock-width,360px);min-width:280px;max-width:58vw;min-height:0;flex-direction:column;overflow:hidden;background:var(--surface);border-left:1px solid var(--line);color:var(--text)}
+.kerno-ide-dock.is-open{display:flex}
+.kerno-ide-dock-head{height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 13px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.kerno-ide-dock-heading{min-width:0;display:flex;flex-direction:column;gap:4px}
+.kerno-ide-dock-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font:750 11px var(--heading);letter-spacing:.07em}
+.kerno-ide-dock-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:10px var(--body)}
+.kerno-ide-dock-close{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);font-size:19px;cursor:pointer}
+.kerno-ide-dock-close:hover{background:var(--surface-3);border-color:var(--accent);color:var(--text)}
+.kerno-ide-dock-panel{display:none;flex:1 1 auto;min-height:0;overflow:auto;padding:12px;gap:10px;flex-direction:column}
+.kerno-ide-dock-panel.is-active{display:flex}
+.kerno-ide-dock-panel .machine-viewport{flex:1 1 220px;min-height:180px;max-height:none;border-radius:8px}
+.kerno-ide-dock-actions{display:flex;gap:7px;flex-wrap:wrap}
+.kerno-ide-dock-actions>*{flex:1 1 auto;min-width:95px}
+.kerno-ide-dock .machine-console,.kerno-ide-dock .build-log-panel,.kerno-ide-dock .cmd-report-panel{display:flex;flex:1 1 auto;min-height:120px;max-height:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.kerno-ide-dock #serialOutput,.kerno-ide-dock #buildLog,.kerno-ide-dock #cmdDiagnosticsOutput{flex:1 1 auto;min-height:140px;max-height:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;font:11px/1.6 var(--mono);color:var(--text)}
+.kerno-ide-dock .console-head,.kerno-ide-dock .log-heading,.kerno-ide-dock .cmd-report-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.04em;color:var(--muted)}
+.kerno-ide-dock .build-health-list,.kerno-ide-dock .artifact-downloads{max-height:170px;overflow:auto;padding:8px}
+.kerno-ide-dock .cmd-report-panel{min-height:180px}
+.kerno-ide-dock .kerno-dock-note{margin:0;color:var(--muted);font:11px/1.55 var(--body)}
+.kerno-ide-dock-resizer{display:none;position:relative;z-index:5;flex:0 0 5px;width:5px;cursor:col-resize;touch-action:none;background:transparent}
+.kerno-ide-dock-resizer.is-visible{display:block}
+.kerno-ide-dock-resizer:hover,.kerno-ide-dock-resizer.is-dragging{background:var(--accent)}
+.kerno-ide-toolrail{width:48px;min-width:48px;flex:0 0 48px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 5px;background:var(--surface-2);border-left:1px solid var(--line)}
+.kerno-toolrail-button{position:relative;width:36px;height:42px;flex:0 0 42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.kerno-toolrail-button>span{font:600 17px/1 var(--mono)}
+.kerno-toolrail-button small{font:700 7px/1 var(--mono);letter-spacing:.04em}
+.kerno-toolrail-button:hover{background:var(--surface-3);color:var(--text)}
+.kerno-toolrail-button.is-active,.kerno-toolrail-button[aria-pressed=true]{background:var(--accent-wash);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--text);box-shadow:inset 2px 0 var(--accent)}
+.kerno-toolrail-button:focus-visible,.kerno-ide-dock-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#sourceWorkspace.kerno-workbench .editor-explorer-toggle{height:26px;min-height:26px;padding:0 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+#sourceWorkspace.kerno-workbench .editor-explorer-toggle.is-active{background:var(--accent-wash);border-color:color-mix(in srgb,var(--accent) 50%,var(--line));color:var(--text)}
+.kerno-ide-focus #sourceWorkspace.kerno-workbench{position:fixed;inset:0;z-index:1000;background:var(--bg)}
+.kerno-ide-focus .app-topbar{display:none}
+.kerno-ide-focus .kerno-ide-toolrail{padding-top:48px}
+.kerno-ide-focus .kerno-ide-dock{max-height:100dvh}
+.kerno-ide-focus-exit{position:fixed;right:12px;top:8px;z-index:1002;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--text);padding:7px 10px;font-size:11px;cursor:pointer}
+body.light-theme .kerno-ide-dock{background:#fff;border-color:#d5e1d9;color:#263c30}
+body.light-theme .kerno-ide-dock-head,body.light-theme .kerno-ide-toolrail{background:#edf3ef;border-color:#d5e1d9}
+body.light-theme .kerno-ide-dock-close{background:#fff;border-color:#d3dfd7;color:#557060}
+body.light-theme .kerno-toolrail-button{color:#597063}
+body.light-theme .kerno-toolrail-button:hover{background:#e1ece4;color:#294735}
+body.light-theme .kerno-toolrail-button.is-active{background:#dcefe2;border-color:#b8d3bf;color:#244a35}
+body.light-theme .kerno-ide-dock-panel .machine-console,body.light-theme .kerno-ide-dock-panel .build-log-panel,body.light-theme .kerno-ide-dock-panel .cmd-report-panel{background:#fff;border-color:#d5e1d9}
+body.light-theme .kerno-ide-dock-panel #serialOutput,body.light-theme .kerno-ide-dock-panel #buildLog,body.light-theme .kerno-ide-dock-panel #cmdDiagnosticsOutput{background:#fff;color:#344e3d}
+body.monochrome-theme .kerno-ide-dock{background:#111;border-color:#666;color:#f2f2f2}
+body.monochrome-theme .kerno-ide-dock-head,body.monochrome-theme .kerno-ide-toolrail{background:#1b1b1b;border-color:#666}
+body.monochrome-theme .kerno-ide-dock-close{background:#222;border-color:#777;color:#fff}
+body.monochrome-theme .kerno-toolrail-button{color:#ddd}
+body.monochrome-theme .kerno-toolrail-button.is-active{background:#333;border-color:#888;color:#fff;box-shadow:inset 2px 0 #fff}
+body.monochrome-theme .kerno-ide-dock-panel .machine-console,body.monochrome-theme .kerno-ide-dock-panel .build-log-panel,body.monochrome-theme .kerno-ide-dock-panel .cmd-report-panel{background:#080808;border-color:#666}
+body.monochrome-theme .kerno-ide-dock-panel #serialOutput,body.monochrome-theme .kerno-ide-dock-panel #buildLog,body.monochrome-theme .kerno-ide-dock-panel #cmdDiagnosticsOutput{background:#050505;color:#eee}
+@media(max-width:820px){
+ #sourceWorkspace.kerno-workbench .source-sidebar{flex-basis:var(--kerno-sidebar-width,180px);width:var(--kerno-sidebar-width,180px)}
+ .kerno-ide-dock{position:absolute;top:0;bottom:0;right:48px;width:min(var(--kerno-dock-width,360px),calc(100vw - 210px));max-width:calc(100vw - 190px);min-width:min(280px,calc(100vw - 100px));box-shadow:-14px 0 35px #0004}
+ .kerno-ide-dock-resizer{display:none!important}.kerno-ide-toolrail{position:relative;z-index:6}
+}
+@media(max-width:560px){
+ #sourceWorkspace.kerno-workbench .source-editor-area{min-width:0}
+ .kerno-ide-toolrail{width:43px;min-width:43px;flex-basis:43px;padding:8px 3px}
+ .kerno-toolrail-button{width:34px;height:40px;flex-basis:40px}
+ .kerno-ide-dock{right:43px;width:calc(100vw - 190px);max-width:calc(100vw - 110px);min-width:220px}
+}
