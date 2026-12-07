@@ -83,6 +83,9 @@ jobs:
       - name: Audit Auth bootstrap, Signup and editor stability
         run: node tests/audit-auth-ui-bootstrap.cjs
 
+      - name: Audit Auth, Settings exit and navigation interaction fixes
+        run: node tests/audit-auth-settings-nav-ux.cjs
+
       - name: Audit brand, auth stability and global themes
         run: node tests/audit-brand-theme-auth.cjs
 
