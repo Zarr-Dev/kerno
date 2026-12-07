@@ -14,6 +14,7 @@ let kernoAuthSubscription = null;
 let kernoAuthEventVersion = 0;
 let kernoCoreAuthEventsBound = false;
 let kernoSettingsBaseline = null;
+let kernoSettingsSaveInFlight = false;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -2990,10 +2991,27 @@ function validateSettings(){
   KernoLocalService.configure(s.localServiceUrl,s.localServiceToken);
 }
 async function applySettings(){
+  if(kernoSettingsSaveInFlight)return false;
+  kernoSettingsSaveInFlight=true;
+  try{
+    return await commitSettingsDraft();
+  }catch(error){
+    console.error("Kerno settings commit failed:",error);
+    notify(
+      state.settings.locale==="id"?"Pengaturan belum diterapkan":"Settings were not applied",
+      error&&error.message||"Periksa nilai pengaturan dan koneksi penyimpanan, lalu coba lagi.",
+      "error"
+    );
+    return false;
+  }finally{
+    kernoSettingsSaveInFlight=false;
+  }
+}
+async function commitSettingsDraft(){
   try{validateSettings();}catch(error){notify("Settings need attention",error.message,"error");return false;}
   const persisted=await saveSettings();if(!persisted)return false;
   applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
-  if(state.project){
+  if(state.settingsReturn==="app"&&state.project){
     const config=state.project.config;
     config.architecture=state.settings.projectArchitecture;
     config.firmware=state.settings.projectFirmware;
@@ -3072,9 +3090,8 @@ async function applySettings(){
   kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
   updateSettingsDirtyUI();
   notify("Settings applied","IDE preferences saved. Current-project OS settings remain separate from defaults for new projects.");
-  const destination=state.settingsReturn||"hub";
-  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
-  kernoSettingsBaseline=null;return true;
+  returnFromSettings();
+  return true;
 }
 
 function applyTheme(){
@@ -3148,8 +3165,15 @@ function restoreSettingsBaseline(){
   applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
 }
 function returnFromSettings(){
-  const destination=state.settingsReturn||"hub";kernoSettingsBaseline=null;
-  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+  const destination=state.settingsReturn||"hub";
+  kernoSettingsBaseline=null;
+  state.settingsReturn=null;
+  if(destination==="account"){
+    show("account");
+    void renderSettings("account");
+  }else{
+    show(destination);
+  }
 }
 async function requestSettingsExit(){
   if(!settingsHasChanges()){returnFromSettings();return true;}
@@ -4742,7 +4766,6 @@ async function handleDemoSignup(event){
     $("#authLegalConsent")?.focus();
     return;
   }
-  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"signup",action:"email_signup"}))return;
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
@@ -4751,7 +4774,12 @@ async function handleDemoSignup(event){
       const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name,kerno_consent:consent},emailRedirectTo:authRedirectUrl()}});
       if(error)throw error;
       if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
-      else setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk ke Kerno.");
+      else {
+        const loginEmail=$("#authLoginEmail");
+        if(loginEmail)loginEmail.value=email;
+        showAuthScreen("login");
+        setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk menggunakan alamat email tersebut.");
+      }
     }catch(error){clearPendingKernoConsent();setAuthFeedback(error.message||"Akun Supabase gagal dibuat.",true);}
     return;
   }
