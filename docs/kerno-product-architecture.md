@@ -41,6 +41,12 @@ The terms **Control Plane** and **Execution Plane** describe the separation:
 
 The current browser editor should remain available during the transition. Do not remove or disable existing functionality until the desktop client has equivalent, tested capabilities and a safe project migration path.
 
+### Desktop implementation baseline
+
+The first native desktop shell is **Tauri 2 + Rust**, with a Vite-powered frontend in `apps/desktop`. This choice establishes a lightweight native host and a clear boundary for future filesystem, process, and toolchain capabilities. The P0 milestone is only a shell and local-development foundation; it is not yet the full IDE. Windows development starts with `scripts/start-desktop.ps1`. See [Kerno Desktop P0](kerno-desktop-p0.md) for prerequisites, commands, scope, and verification criteria.
+
+The Desktop workspace is isolated from the root Kerno Web application. Do not change the Vercel root directory, root entry point, Web authentication, or Supabase configuration as part of Desktop P0.
+
 ## 3. Authentication model
 
 ### 3.1 One identity across both clients
