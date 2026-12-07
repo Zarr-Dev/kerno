@@ -1,0 +1,51 @@
+name: Kerno Desktop P0
+
+on:
+  push:
+    branches: [main, "development/**"]
+    paths:
+      - "apps/desktop/**"
+      - "scripts/start-desktop.ps1"
+      - "docs/kerno-desktop-p0.md"
+      - ".github/workflows/desktop-p0.yml"
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "scripts/start-desktop.ps1"
+      - "docs/kerno-desktop-p0.md"
+      - ".github/workflows/desktop-p0.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Validate Windows Desktop foundation
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build Desktop frontend
+        run: npm run build
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+
+      - name: Check Tauri native project
+        run: cargo check --manifest-path src-tauri/Cargo.toml
