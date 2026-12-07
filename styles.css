@@ -3741,3 +3741,39 @@ body.monochrome-theme .machine-profile-card.active{background:#252525}
 
 /* Help affordances remain circular when relocated into the runtime action row. */
 .kerno-ide-dock-actions>.kerno-help{flex:0 0 19px;width:19px;min-width:19px;height:19px;min-height:19px;padding:0;align-self:center}
+
+
+/* Kerno visual system: a restrained stroke icon family and deliberate navigation states. */
+.kerno-icon{width:18px;height:18px;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.action-icon .kerno-icon,.platform-icon .kerno-icon,.direction-card-symbol .kerno-icon{width:21px;height:21px}
+.hub-shell{grid-template-columns:64px minmax(0,1fr)}
+.hub-rail{position:relative;z-index:40;isolation:isolate;gap:15px;padding:12px 0;overflow:visible}
+.hub-rail-group{gap:9px}
+.hub-rail-button{position:relative;width:38px;height:38px;border-radius:9px;cursor:pointer;transition:color .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.hub-rail-button:hover,.hub-rail-button:focus-visible{z-index:302;transform:translateY(-1px);border-color:#405b4b;background:#202e25;color:#e0f1e4;box-shadow:0 4px 12px #0002}
+.hub-rail-button:focus-visible,.hub-rail-account:focus-visible,.hub-rail-brand:focus-visible{outline:2px solid var(--accent,#8fc6a0);outline-offset:3px}
+.hub-rail-button.active{border-color:#42614c;background:#203127;color:#d4ead9;box-shadow:inset 0 0 0 1px #42614c44}
+.hub-rail-button.active::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#9ccaa7}
+.hub-rail-brand[data-tooltip],.hub-rail-button[data-tooltip],.hub-rail-account[data-tooltip]{position:relative}
+.hub-rail-brand[data-tooltip]::after,.hub-rail-button[data-tooltip]::after,.hub-rail-account[data-tooltip]::after{
+ position:absolute;z-index:400;left:calc(100% + 12px);top:50%;transform:translate(5px,-50%);
+ max-width:min(260px,calc(100vw - 92px));padding:8px 10px;border:1px solid #405247;border-radius:7px;
+ background:#19211c;color:#e5eee7;box-shadow:0 8px 24px #0005;font:600 11px/1.35 var(--body);
+ text-align:left;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;
+ transition:opacity .14s ease,transform .14s ease,visibility .14s ease;content:attr(data-tooltip)
+}
+.hub-rail-brand[data-tooltip]:hover::after,.hub-rail-brand[data-tooltip]:focus-visible::after,
+.hub-rail-button[data-tooltip]:hover::after,.hub-rail-button[data-tooltip]:focus-visible::after,
+.hub-rail-account[data-tooltip]:hover::after,.hub-rail-account[data-tooltip]:focus-visible::after{opacity:1;visibility:visible;transform:translate(0,-50%)}
+.settings-nav-item{min-height:41px;border:1px solid transparent;border-radius:7px;cursor:pointer;transition:background .14s ease,border-color .14s ease,color .14s ease,transform .14s ease}
+.settings-nav-item span{width:22px;min-width:22px;display:grid;place-items:center;color:inherit}
+.settings-nav-item:hover{border-color:color-mix(in srgb,var(--accent,#8fc6a0) 30%,transparent);background:color-mix(in srgb,var(--accent,#8fc6a0) 10%,var(--surface-2,#1b241e));color:var(--text,#e6eee8)}
+.settings-nav-item:focus-visible{outline:2px solid var(--accent,#8fc6a0);outline-offset:2px}
+.settings-nav-item.active{border-color:color-mix(in srgb,var(--accent,#8fc6a0) 38%,transparent);background:color-mix(in srgb,var(--accent,#8fc6a0) 16%,var(--surface-2,#1b241e));box-shadow:inset 3px 0 var(--accent,#8fc6a0)}
+.settings-nav-item .kerno-icon{width:17px;height:17px}
+body.light-theme .hub-rail-brand[data-tooltip]::after,body.light-theme .hub-rail-button[data-tooltip]::after,body.light-theme .hub-rail-account[data-tooltip]::after{border-color:#cbd9ce;background:#fff;color:#294434;box-shadow:0 8px 22px #274a3520}
+body.light-theme .hub-rail-button:hover,body.light-theme .hub-rail-button:focus-visible{border-color:#b7cdbd;background:#e7f0e9;color:#234a32}
+body.light-theme .hub-rail-button.active{border-color:#9dbda6;background:#e1eee4;color:#234a32}
+body.monochrome-theme .hub-rail-brand[data-tooltip]::after,body.monochrome-theme .hub-rail-button[data-tooltip]::after,body.monochrome-theme .hub-rail-account[data-tooltip]::after{border-color:#777;background:#171717;color:#fff}
+body.monochrome-theme .hub-rail-button:hover,body.monochrome-theme .hub-rail-button:focus-visible,body.monochrome-theme .hub-rail-button.active{border-color:#777;background:#292929;color:#fff}
+@media(max-width:680px){.hub-shell{grid-template-columns:56px minmax(0,1fr)}.hub-rail-button{width:35px;height:35px}.hub-rail-brand[data-tooltip]::after,.hub-rail-button[data-tooltip]::after,.hub-rail-account[data-tooltip]::after{left:calc(100% + 8px)}.settings-nav-item{min-height:36px}}
