@@ -75,7 +75,7 @@ The desktop application is the intended home for hands-on OS development:
 - QEMU machine configuration, boot controls, serial output, and diagnostics.
 - Host environment inspection and toolchain health checks.
 
-The desktop shell is intended to reuse Kerno's web-based interface. **Electron is a candidate for the first desktop prototype; the shell choice is not yet a finalized implementation decision.** Tauri remains an alternative to evaluate against packaging, performance, security, and native integration requirements.
+The first desktop implementation uses **Tauri 2 + Rust** with a Vite-powered frontend. Its isolated P0 workspace lives in `apps/desktop`; Windows developers can start native development mode with `./scripts/start-desktop.ps1`. See the [Kerno Desktop P0 guide](docs/kerno-desktop-p0.md).
 
 ### 2. Kerno Web — project and account hub
 
