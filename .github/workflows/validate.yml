@@ -65,6 +65,8 @@ jobs:
         run: node tests/audit-workbench.cjs
       - name: Audit dock, Explorer navigation and Settings drafts
         run: node tests/audit-dock-settings.cjs
+      - name: Audit file drag/drop, Machine workspace and contextual help
+        run: node tests/audit-file-dnd-machine-help.cjs
 
       - name: Audit refreshed workspace UX
         run: node tests/audit-workspace-ux.cjs
@@ -80,6 +82,9 @@ jobs:
 
       - name: Audit Auth bootstrap, Signup and editor stability
         run: node tests/audit-auth-ui-bootstrap.cjs
+
+      - name: Audit Auth, Settings exit and navigation interaction fixes
+        run: node tests/audit-auth-settings-nav-ux.cjs
 
       - name: Audit brand, auth stability and global themes
         run: node tests/audit-brand-theme-auth.cjs

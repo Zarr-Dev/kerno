@@ -14,6 +14,7 @@ let kernoAuthSubscription = null;
 let kernoAuthEventVersion = 0;
 let kernoCoreAuthEventsBound = false;
 let kernoSettingsBaseline = null;
+let kernoSettingsSaveInFlight = false;
 let database = null;
 let monacoLoad = null;
 let jszipLoad = null;
@@ -1493,7 +1494,207 @@ async function createProject(){
   state.project.activeMachineId=state.project.machines[0].id;syncMachineProfileToConfig(state.project);
   await saveProject(true);await openProject();notify(wizardText("Workspace OS berhasil dibuat","OS workspace created"),Object.keys(state.project.files).length+" "+wizardText("berkas awal berhasil dibuat","editable starter files generated")+".");
 }
-function renderTree(){const host=$("#sourceTree");if(!host||!state.project)return;host.innerHTML="";const root={dirs:{},files:[]};Object.keys(state.project.files).sort().forEach(path=>{let n=root;const parts=path.split("/");parts.slice(0,-1).forEach(dir=>{if(!n.dirs[dir])n.dirs[dir]={dirs:{},files:[]};n=n.dirs[dir];});n.files.push({path,name:parts[parts.length-1]});});function draw(parent,node){Object.keys(node.dirs).sort().forEach(name=>{const wrap=document.createElement("div");wrap.className="tree-folder";const head=document.createElement("button");head.className="tree-folder-head";head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';$("span:last-child",head).textContent=name;const content=document.createElement("div");content.className="folder-contents";head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};wrap.append(head,content);draw(content,node.dirs[name]);parent.append(wrap);});node.files.forEach(file=>{const b=document.createElement("button");b.className="tree-file"+(file.path===state.activeFile?" active":"");const ic=fileBadge(file.path);b.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span>';$("span:first-child",b).classList.add(ic[1]);$("span:first-child",b).textContent=ic[0];$(".tree-file-name",b).textContent=file.name;b.onclick=()=>openFile(file.path);parent.append(b);});}draw(host,root);$("#sourceCount").textContent=Object.keys(state.project.files).length+" files";$("#projectStorageSize").textContent=formatBytes(fileSize(state.project));}
+const KERNO_CRITICAL_PROJECT_DIRS=["boot","arch","kernel","src/boot","src/arch"];
+const KERNO_CRITICAL_PROJECT_FILES=["linker.ld","grub.cfg","boot.asm","boot.s","_start.asm","_start.s","entry.asm","entry.s","start.asm","start.s","kernel_entry.asm","kernel_entry.s"];
+function safeProjectRelativePath(path){
+  const normalized=normalizePath(path);
+  if(!normalized)return "";
+  const blocked=new Set(["__proto__","prototype","constructor"]);
+  return normalized.split("/").some(part=>blocked.has(part.toLowerCase()))?"":normalized;
+}
+function isCriticalProjectPath(path){
+  const normalized=normalizePath(path).toLowerCase();
+  if(!normalized)return false;
+  if(KERNO_CRITICAL_PROJECT_DIRS.some(dir=>normalized===dir||normalized.startsWith(dir+"/")))return true;
+  return KERNO_CRITICAL_PROJECT_FILES.includes(normalized.split("/").pop());
+}
+function clearSourceTreeDropState(host){
+  if(!host)return;
+  host.classList.remove("is-root-drop-target");
+  $$(".tree-folder.is-drop-target",host).forEach(folder=>folder.classList.remove("is-drop-target"));
+}
+function bindSourceTreeDnD(host){
+  if(!host||host.dataset.dndBound==="true")return;
+  host.dataset.dndBound="true";
+  const canAccept=transfer=>{
+    const types=Array.from(transfer&&transfer.types||[]);
+    return !!state.draggingTreePath||types.includes("application/x-kerno-project-file")||types.includes("Files");
+  };
+  host.addEventListener("dragover",event=>{
+    if(!canAccept(event.dataTransfer))return;
+    event.preventDefault();
+    clearSourceTreeDropState(host);
+    const folder=event.target.closest(".tree-folder[data-folder-path]");
+    if(folder)folder.classList.add("is-drop-target");
+    else host.classList.add("is-root-drop-target");
+    const internal=!!state.draggingTreePath||Array.from(event.dataTransfer.types||[]).includes("application/x-kerno-project-file");
+    event.dataTransfer.dropEffect=internal?"move":"copy";
+  });
+  host.addEventListener("dragleave",event=>{
+    if(event.relatedTarget&&host.contains(event.relatedTarget))return;
+    clearSourceTreeDropState(host);
+  });
+  host.addEventListener("drop",async event=>{
+    if(!canAccept(event.dataTransfer))return;
+    event.preventDefault();
+    clearSourceTreeDropState(host);
+    const folder=event.target.closest(".tree-folder[data-folder-path]");
+    const destination=folder?folder.dataset.folderPath:"";
+    const source=state.draggingTreePath||event.dataTransfer.getData("application/x-kerno-project-file");
+    if(source){await moveProjectFile(source,destination);return;}
+    if(event.dataTransfer.files&&event.dataTransfer.files.length)await importDroppedFiles(event.dataTransfer.files,destination);
+  });
+}
+async function moveProjectFile(sourcePath,targetDirectory){
+  if(!state.project)return false;
+  const source=safeProjectRelativePath(sourcePath),rawDirectory=normalizePath(targetDirectory||"");
+  const directory=rawDirectory?safeProjectRelativePath(rawDirectory):"";
+  if((rawDirectory&&!directory)||!source||!Object.prototype.hasOwnProperty.call(state.project.files,source)){
+    notify("File move cancelled","The source file is no longer in this project.","error");return false;
+  }
+  const name=source.split("/").pop();
+  const destination=safeProjectRelativePath(directory?directory+"/"+name:name);
+  if(!destination||destination.length>180||destination.endsWith("/")||binaryPath(destination)){
+    notify("Invalid destination","Choose a valid project folder for this source file.","error");return false;
+  }
+  if(source===destination){notify("File is already here",source);return false;}
+  if(Object.prototype.hasOwnProperty.call(state.project.files,destination)){
+    notify("File not moved","A file with that name already exists. Kerno will not overwrite it.","error");return false;
+  }
+  const critical=isCriticalProjectPath(source)||isCriticalProjectPath(destination);
+  if(critical){
+    const confirmed=await showInAppDialog({
+      title:"Move a critical OS file?",
+      message:"This file is part of the boot, architecture or linker structure. Moving it may break build paths or prevent the OS from booting. Continue only after reviewing the destination.",
+      confirmLabel:"Move file",cancelLabel:"Cancel",danger:true
+    });
+    if(confirmed!==true)return false;
+  }
+  syncEditor();
+  const content=state.project.files[source],oldModel=state.models[source];
+  if(oldModel){
+    if(state.editor&&state.editor.getModel()===oldModel)state.editor.setModel(null);
+    if(state.splitEditor&&state.splitEditor.getModel()===oldModel)state.splitEditor.setModel(null);
+    const timer=quickCheckTimers.get(oldModel);if(timer)clearTimeout(timer);
+    delete state.models[source];
+    try{oldModel.dispose();}catch(_){}
+  }
+  state.project.files[destination]=content;
+  delete state.project.files[source];
+  state.tabs=state.tabs.map(path=>path===source?destination:path);
+  if(state.activeFile===source)state.activeFile=destination;
+  if(state.splitFile===source)state.splitFile=destination;
+  renderTree();renderTabs();renderEditor();
+  if(state.editor)state.editor.setModel(state.activeFile?ensureModel(state.activeFile):null);
+  const splitSelect=$("#splitFileSelect");
+  if(splitSelect){
+    splitSelect.replaceChildren();
+    Object.keys(state.project.files).forEach(path=>{
+      const option=document.createElement("option");option.value=path;option.textContent=path;option.selected=path===state.splitFile;splitSelect.append(option);
+    });
+  }
+  if(state.splitEditor)state.splitEditor.setModel(state.splitFile?ensureModel(state.splitFile):null);
+  const saved=await saveProject(true);
+  if(state.editor)state.editor.layout();if(state.splitEditor)state.splitEditor.layout();
+  if(!saved){notify("File moved in this session","The project could not be saved to browser storage. Export a backup before leaving.","error");return false;}
+  notify("File moved",source+" → "+destination);
+  if(critical)notify("Review OS structure","Check bootloader, linker and source references after moving a critical file.","warning");
+  return true;
+}
+async function importDroppedFiles(fileList,targetDirectory){
+  if(!state.project)return 0;
+  const directory=normalizePath(targetDirectory||"");
+  const candidates=Array.from(fileList||[]).map(file=>{
+    const raw=file.webkitRelativePath||file.name||"";
+    return {file,path:safeProjectRelativePath(directory?directory+"/"+raw:raw)};
+  });
+  const critical=candidates.some(item=>item.path&&isCriticalProjectPath(item.path));
+  if(critical){
+    const confirmed=await showInAppDialog({
+      title:"Import into a critical OS folder?",
+      message:"These files target boot, architecture or linker paths. Importing them can change how the OS builds or boots. Continue?",
+      confirmLabel:"Import files",cancelLabel:"Cancel",danger:true
+    });
+    if(confirmed!==true)return 0;
+  }
+  let total=fileSize(state.project),skipped=0;
+  const added=[];
+  for(const item of candidates){
+    const file=item.file,path=item.path;
+    if(!path||path.length>180||path==="KernoProject.json"||/\.(zip|kerno)$/i.test(file.name)||binaryPath(path)||
+      Object.prototype.hasOwnProperty.call(state.project.files,path)||file.size>FILE_LIMIT||total+file.size>PROJECT_LIMIT){
+      skipped++;continue;
+    }
+    try{
+      const content=await file.text(),size=new Blob([content]).size;
+      if(size>FILE_LIMIT||total+size>PROJECT_LIMIT){skipped++;continue;}
+      state.project.files[path]=content;total+=size;added.push(path);
+    }catch(_){skipped++;}
+  }
+  if(!added.length){
+    notify("No files imported",skipped?"Unsupported, duplicate or oversized files were skipped.":"Drop plain-text source files into a project folder.");
+    return 0;
+  }
+  renderTree();
+  if(added[0])openFile(added[0]);
+  renderTabs();
+  const saved=await saveProject(true);
+  notify(saved?"Files imported":"Files imported in this session",added.length+" file(s) added"+(skipped?"; "+skipped+" skipped":"")+".",saved?"success":"warning");
+  return added.length;
+}
+function renderTree(){
+  const host=$("#sourceTree");
+  if(!host||!state.project)return;
+  bindSourceTreeDnD(host);
+  host.replaceChildren();
+  const root={dirs:{},files:[]};
+  Object.keys(state.project.files).sort().forEach(path=>{
+    let node=root;const parts=path.split("/");
+    parts.slice(0,-1).forEach(dir=>{
+      if(!node.dirs[dir])node.dirs[dir]={dirs:{},files:[]};
+      node=node.dirs[dir];
+    });
+    node.files.push({path,name:parts[parts.length-1]});
+  });
+  function draw(parent,node,prefix=""){
+    Object.keys(node.dirs).sort().forEach(name=>{
+      const directory=prefix?prefix+"/"+name:name;
+      const wrap=document.createElement("div");wrap.className="tree-folder";wrap.dataset.folderPath=directory;
+      const head=document.createElement("button");head.type="button";head.className="tree-folder-head";head.dataset.folderPath=directory;
+      head.innerHTML='<span class="folder-arrow">⌄</span><span class="folder-icon">▰</span><span></span>';
+      $("span:last-child",head).textContent=name;
+      const content=document.createElement("div");content.className="folder-contents";content.dataset.folderPath=directory;
+      head.onclick=()=>{content.classList.toggle("hidden");$(".folder-arrow",head).textContent=content.classList.contains("hidden")?"›":"⌄";};
+      wrap.append(head,content);draw(content,node.dirs[name],directory);parent.append(wrap);
+    });
+    node.files.forEach(file=>{
+      const button=document.createElement("button");button.type="button";
+      button.className="tree-file"+(file.path===state.activeFile?" active":"");
+      button.draggable=true;button.dataset.filePath=file.path;
+      const icon=fileBadge(file.path);
+      button.innerHTML='<span class="file-type-mark"></span><span class="tree-file-name"></span><span class="tree-file-dirty" aria-hidden="true"></span>';
+      $(".file-type-mark",button).classList.add(icon[1]);$(".file-type-mark",button).textContent=icon[0];
+      $(".tree-file-name",button).textContent=file.name;
+      $(".tree-file-dirty",button).hidden=true;
+      button.setAttribute("aria-label",file.path+"; drag to move into a folder");
+      button.onclick=()=>openFile(file.path);
+      button.addEventListener("dragstart",event=>{
+        state.draggingTreePath=file.path;
+        button.classList.add("is-dragging");
+        event.dataTransfer.effectAllowed="move";
+        event.dataTransfer.setData("application/x-kerno-project-file",file.path);
+        event.dataTransfer.setData("text/plain",file.path);
+      });
+      button.addEventListener("dragend",()=>{
+        state.draggingTreePath=null;button.classList.remove("is-dragging");clearSourceTreeDropState(host);
+      });
+      parent.append(button);
+    });
+  }
+  draw(host,root);
+  $("#sourceCount").textContent=Object.keys(state.project.files).length+" files";
+  $("#projectStorageSize").textContent=formatBytes(fileSize(state.project));
+}
 function renderTabs(){
   const host=$("#sourceTabs");if(!host||!state.project)return;
   host.replaceChildren();
@@ -1526,7 +1727,10 @@ function ensureModel(path){
   if(state.models[path])return state.models[path];
   const projectId=String(state.project.id||"");
   const uri=window.monaco.Uri.parse("file:///kerno/"+path.split("/").map(encodeURIComponent).join("/"));
-  const m=window.monaco.editor.getModel(uri)||window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
+  // Discard an orphaned URI model so an old project's content-change listener cannot intercept edits.
+  const orphan=window.monaco.editor.getModel(uri);
+  if(orphan){try{orphan.dispose();}catch(_){}}
+  const m=window.monaco.editor.createModel(state.project.files[path],langOf(path),uri);
   m.onDidChangeContent(()=>{
     // A Monaco model can outlive its originating project during a fast project switch.
     if(!state.project||String(state.project.id||"")!==projectId||state.models[path]!==m)return;
@@ -2170,7 +2374,11 @@ async function renderSettings(category){
     shortcuts:"Keyboard commands available throughout Kernel Studio."
   };
   const descriptionsId={general:"Atur siklus workspace, default proyek, dan perilaku penyimpanan.",appearance:"Atur tipografi, tema, warna aksen, kepadatan, dan skala antarmuka.",language:"Pilih bahasa yang digunakan pada antarmuka Kerno.",editor:"Atur perilaku Monaco, tampilan kode, dan kenyamanan penyuntingan.",architecture:"Tentukan target default proyek OS baru dan target workspace aktif.",memory:"Rencanakan RAM guest, reservasi kernel, ukuran halaman, dan penempatan linker.",emulator:"Atur mesin QEMU, tampilan, prosesor, jaringan, dan perilaku runtime.",toolchain:"Pilih compiler, assembler, linker, dan executable pengemasan image native.",storage:"Periksa penyimpanan lokal browser dan kelola cadangan proyek.",advanced:"Pasangkan layanan eksekusi lokal dan tinjau batas keamanannya.",boot:"Atur firmware, perilaku menu GRUB, dan argumen command-line kernel.",diagnostics:"Atur diagnostik compiler, log kernel, dan keluaran serial.",accessibility:"Tingkatkan keterbacaan antarmuka dan kurangi gerakan visual.",shortcuts:"Pintasan keyboard yang tersedia di Kernel Studio."};
-  if(!isAccount)$("#settingsDescription").textContent=activeLocale()==="id"?(descriptionsId[category]||"Konfigurasikan lingkungan pengembangan Kerno."):descriptions[category]||"Configure the Kerno development environment.";
+  if(!isAccount){
+    const description=activeLocale()==="id"?(descriptionsId[category]||"Konfigurasikan lingkungan pengembangan Kerno."):descriptions[category]||"Configure the Kerno development environment.";
+    const help=$("#settingsDescription");
+    if(help){help.dataset.help=description;help.title=description;help.setAttribute("aria-label","Category help: "+description);}
+  }
   const host=isAccount?$("#accountFields"):$("#settingsFields");
   if(!host)return;
   const s=state.settings;
@@ -2179,9 +2387,10 @@ async function renderSettings(category){
   const select=(key,items)=>'<select data-setting="'+key+'">'+items.map(item=>option(key,item[0],item[1])).join("")+'</select>';
   const input=(key,type,min,max,step,placeholder)=>'<input data-setting="'+key+'" type="'+type+'" value="'+esc(s[key])+'" '+(min!==undefined?'min="'+min+'"':"")+' '+(max!==undefined?'max="'+max+'"':"")+' '+(step!==undefined?'step="'+step+'"':"")+' '+(placeholder?'placeholder="'+esc(placeholder)+'"':"")+'/>';
   const check=key=>'<input data-setting="'+key+'" type="checkbox" '+(s[key]?"checked":"")+'/>';
-  const row=(label,description,control)=>'<div class="setting-row"><div class="setting-copy"><div class="setting-title-row"><strong>'+label+'</strong>'+kernoSettingHelp(label)+'</div><small>'+description+'</small></div><div class="setting-control">'+control+'</div></div>';
-  const group=(title,content,subtitle="")=>'<section class="settings-group"><div class="settings-group-heading"><h3>'+title+'</h3>'+(subtitle?'<p>'+subtitle+'</p>':"")+'</div>'+content+'</section>';
-  const note=(text)=>'<p class="setting-note">'+text+'</p>';
+  const help=(label,description)=>'<button class="kerno-help" type="button" data-help="'+esc(description)+'" aria-label="Help: '+esc(label)+'" title="'+esc(description)+'">!</button>';
+  const row=(label,description,control)=>'<div class="setting-row"><div class="setting-copy"><div class="setting-title-row"><strong>'+label+'</strong>'+help(label,description)+'</div></div><div class="setting-control">'+control+'</div></div>';
+  const group=(title,content,subtitle="")=>'<section class="settings-group"><div class="settings-group-heading"><h3>'+title+(subtitle?help(title,subtitle):"")+'</h3></div>'+content+'</section>';
+  const note=(text)=>'<div class="setting-note-inline">'+help("Additional information",text)+'</div>';
   const action=(id,label)=>'<button class="tool-button" id="'+id+'">'+label+'</button>';
   const activeOrDefault=(active,defaultKey)=>state.project?active:defaultKey;
   const archItems=[["x86_64","x86_64 · 64-bit PC"],["i686","i686 · 32-bit x86"],["aarch64","AArch64 · ARM 64-bit"],["riscv64","RISC-V 64-bit"]];
@@ -2782,10 +2991,27 @@ function validateSettings(){
   KernoLocalService.configure(s.localServiceUrl,s.localServiceToken);
 }
 async function applySettings(){
+  if(kernoSettingsSaveInFlight)return false;
+  kernoSettingsSaveInFlight=true;
+  try{
+    return await commitSettingsDraft();
+  }catch(error){
+    console.error("Kerno settings commit failed:",error);
+    notify(
+      state.settings.locale==="id"?"Pengaturan belum diterapkan":"Settings were not applied",
+      error&&error.message||"Periksa nilai pengaturan dan koneksi penyimpanan, lalu coba lagi.",
+      "error"
+    );
+    return false;
+  }finally{
+    kernoSettingsSaveInFlight=false;
+  }
+}
+async function commitSettingsDraft(){
   try{validateSettings();}catch(error){notify("Settings need attention",error.message,"error");return false;}
   const persisted=await saveSettings();if(!persisted)return false;
   applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
-  if(state.project){
+  if(state.settingsReturn==="app"&&state.project){
     const config=state.project.config;
     config.architecture=state.settings.projectArchitecture;
     config.firmware=state.settings.projectFirmware;
@@ -2864,9 +3090,8 @@ async function applySettings(){
   kernoSettingsBaseline=JSON.parse(JSON.stringify(state.settings));
   updateSettingsDirtyUI();
   notify("Settings applied","IDE preferences saved. Current-project OS settings remain separate from defaults for new projects.");
-  const destination=state.settingsReturn||"hub";
-  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
-  kernoSettingsBaseline=null;return true;
+  returnFromSettings();
+  return true;
 }
 
 function applyTheme(){
@@ -2940,8 +3165,15 @@ function restoreSettingsBaseline(){
   applyTheme();applyAccent();applyDensity();translate();applyEditorSettings();applyWorkspaceLayoutSettings();
 }
 function returnFromSettings(){
-  const destination=state.settingsReturn||"hub";kernoSettingsBaseline=null;
-  if(destination==="account"){show("account");renderSettings("account");}else show(destination);
+  const destination=state.settingsReturn||"hub";
+  kernoSettingsBaseline=null;
+  state.settingsReturn=null;
+  if(destination==="account"){
+    show("account");
+    void renderSettings("account");
+  }else{
+    show(destination);
+  }
 }
 async function requestSettingsExit(){
   if(!settingsHasChanges()){returnFromSettings();return true;}
@@ -3073,7 +3305,7 @@ function renderMachineProfiles(){
   const top=document.createElement("span");top.className="machine-profile-card-top";const title=document.createElement("strong");title.textContent=profile.name;
   const tag=document.createElement("small");tag.textContent=profile.id===state.project.activeMachineId?wizardText("AKTIF","ACTIVE"):wizardText("PROFIL","PROFILE");top.append(title,tag);
   const specs=document.createElement("span");specs.className="machine-profile-card-specs";specs.textContent=(profile.qemu.machine||"q35")+" · "+profile.memoryMiB+" MiB · "+(profile.qemu.vcpus||1)+" vCPU";
-  const desc=document.createElement("span");desc.className="machine-profile-card-sub";desc.textContent=profile.description||"Saved QEMU profile";card.append(top,specs,desc);card.onclick=()=>selectMachineProfile(profile.id);host.append(card);
+  card.append(top,specs);card.onclick=()=>selectMachineProfile(profile.id);host.append(card);
  });
  const summary=$("#machineProfileSummary");if(summary)summary.textContent=profiles.length+" "+wizardText("profil disimpan dalam proyek ini","profiles saved in this project")+(state.qemuRunning?" · "+wizardText("guest sedang berjalan","guest running"):"");
  $("#machineNewProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDuplicateProfileButton").disabled=!!state.qemuRunning||profiles.length>=MAX_MACHINE_PROFILES;$("#machineDeleteProfileButton").disabled=!!state.qemuRunning||profiles.length<=1;
@@ -3404,8 +3636,18 @@ function renderBuild(){
 }
 function updateProjectHeader(){if(!state.project)return;$("#activeProjectName").textContent=state.project.name;$("#activeTargetChip").textContent=state.project.config.architecture+" · "+state.project.config.bootloader.toUpperCase();}
 function switchWorkspace(name){if(window.KernoWorkbenchMove)window.KernoWorkbenchMove(name);["source","machine","tools","build"].forEach(x=>{const view=$("#"+x+"Workspace");if(view)view.classList.toggle("hidden",x!==name);});$$(".workspace-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.workspace===name));if(name==="machine"&&!state.localConnected)renderMachineEmpty(tr("connectQemuPrompt"));if(name==="tools"){renderToolsWorkspace();detectLocalService();}if(name==="build")renderBuild();if(name==="source"){state.editor&&state.editor.layout();state.splitEditor&&state.splitEditor.layout();}}
-function renderMachineEmpty(msg){const v=$("#machineViewport");v.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><p></p><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';$("strong",v).textContent=tr("noMachineSession");$("p",v).textContent=msg||tr("connectQemuPrompt");}
-function setServiceStatus(on,msg){state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";$("#machineControlNote").textContent=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";}
+function renderMachineEmpty(msg){
+  const viewport=$("#machineViewport");if(!viewport)return;
+  viewport.innerHTML='<div class="viewport-empty"><div class="monitor-glyph">▣</div><strong></strong><button class="kerno-help" type="button" aria-label="No machine session help">!</button><span class="viewport-hint">QEMU / VNC OUTPUT</span></div>';
+  $("strong",viewport).textContent=tr("noMachineSession");
+  const help=$(".kerno-help",viewport),description=msg||tr("connectQemuPrompt");
+  help.dataset.help=description;help.title=description;
+}
+function setServiceStatus(on,msg){
+  state.localConnected=on;$("#qemuStatusText").textContent=msg;$(".machine-status").classList.toggle("connected",on);$("#qemuStatusDot").style.background=on?"#77c99c":"#c58f62";
+  const help=$("#machineControlNote"),description=on?"Local service reachable. QEMU process control is delegated to the local runtime.":"QEMU is unavailable until Kerno Local Service is installed and connected.";
+  if(help){help.textContent="!";help.dataset.help=description;help.title=description;help.setAttribute("aria-label","Local service information");}
+}
 async function testService(){try{KernoLocalService.configure(state.settings.localServiceUrl,state.settings.localServiceToken);const h=await KernoLocalService.health();setServiceStatus(true,"Local service connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Connected · API "+(h.apiVersion||"unknown");notify("Local service connected");return true;}catch(e){setServiceStatus(false,"QEMU not connected");if($("#localServiceResult"))$("#localServiceResult").textContent="Unavailable · "+e.message;notify("Local service unavailable",e.message);return false;}}
 function stopQemuPolling(){
   if(state.qemuPollTimer){clearInterval(state.qemuPollTimer);state.qemuPollTimer=null;}
@@ -4524,7 +4766,6 @@ async function handleDemoSignup(event){
     $("#authLegalConsent")?.focus();
     return;
   }
-  if(hasSupabaseConfig()&&redirectLocalAuthToHosted({mode:"signup",action:"email_signup"}))return;
   if(hasSupabaseConfig()){
     const client=getSupabaseClient();
     if(!client){setAuthFeedback("Supabase belum siap. Periksa konfigurasi dan koneksi SDK.",true);return;}
@@ -4533,7 +4774,12 @@ async function handleDemoSignup(event){
       const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name,full_name:name,kerno_consent:consent},emailRedirectTo:authRedirectUrl()}});
       if(error)throw error;
       if(data&&data.session&&data.user)await finishSupabaseAuth(data.user);
-      else setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk ke Kerno.");
+      else {
+        const loginEmail=$("#authLoginEmail");
+        if(loginEmail)loginEmail.value=email;
+        showAuthScreen("login");
+        setAuthFeedback("Akun berhasil dibuat. Periksa email untuk menyelesaikan verifikasi, lalu masuk menggunakan alamat email tersebut.");
+      }
     }catch(error){clearPendingKernoConsent();setAuthFeedback(error.message||"Akun Supabase gagal dibuat.",true);}
     return;
   }
